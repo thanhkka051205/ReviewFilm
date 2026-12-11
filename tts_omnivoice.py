@@ -1,0 +1,264 @@
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import requests
+import soundfile as sf
+
+from config import OmniVoiceConfig, VoiceProfile
+from script_generator import ReviewScript
+
+
+EMOTION_SPEED_MAP = {
+    "neutral": 1.00,
+    "dramatic": 0.94,
+    "sad": 0.92,
+    "whisper": 0.93,
+    "excited": 1.07,
+    "humorous": 1.04,
+}
+
+
+def _split_sentences_for_pacing(text: str) -> List[str]:
+    """Split segment into short natural sentences/clauses for frame-accurate sub sync & breathing."""
+    clean = re.sub(r"\s+", " ", text).strip()
+    if not clean:
+        return []
+    parts = re.split(r"(?<=[.!?…])\s+", clean)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
+    """
+    Denoise, normalize to 24kHz mono PCM, and cap reference clip to 9.5 seconds
+    (OmniVoice's sweet spot for 80-100% zero-shot clone similarity).
+    """
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-i", str(src_path),
+        "-t", "9.5",
+        "-ac", "1", "-ar", "24000",
+        "-af", "highpass=f=80,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11",
+        str(out_wav),
+    ]
+    res = subprocess.run(cmd, capture_output=True)
+    if res.returncode == 0 and out_wav.exists():
+        return out_wav
+    return src_path
+
+
+class OmniVoiceSynthesizer:
+    """
+    Enhanced k2-fsa/OmniVoice synthesizer supporting:
+      - Multi-voice registry (VoiceProfile per voice_id)
+      - High-fidelity Voice Cloning (auto-denoised 3-10s ref + cached .pt prompt + num_step=40)
+      - Emotion-aware speed modulation & natural sentence breathing pauses
+      - Exact per-sentence timings (`sub_timings`) for 100% locked subtitle & frame sync
+    """
+
+    def __init__(self, cfg: OmniVoiceConfig, cache_dir: Optional[Path] = None) -> None:
+        self.cfg = cfg
+        self.cache_dir = cache_dir or Path("voice_cache")
+        self._model = None
+        self._prompt_cache: Dict[str, object] = {}
+
+    @staticmethod
+    def _can_normalize() -> bool:
+        try:
+            import tn  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def _get_profile(self, voice_id: str) -> VoiceProfile:
+        if voice_id in self.cfg.voices:
+            return self.cfg.voices[voice_id]
+        return VoiceProfile(
+            voice_id="default",
+            ref_audio=self.cfg.ref_audio,
+            ref_text=self.cfg.ref_text,
+            prompt_cache=self.cfg.voice_prompt_cache,
+            instruct=self.cfg.instruct,
+            speed=self.cfg.speed,
+        )
+
+    def _init_local(self) -> None:
+        if self._model is not None:
+            return
+        import torch
+        from omnivoice import OmniVoice
+
+        dtype_map = {
+            "float16": torch.float16,
+            "bfloat16": torch.bfloat16,
+            "float32": torch.float32,
+        }
+        device = (self.cfg.device or "auto").strip()
+        has_cuda = torch.cuda.is_available()
+        if device == "auto":
+            device = "cuda:0" if has_cuda else "cpu"
+        elif device.startswith("cuda") and not has_cuda:
+            print("[OmniVoice] PyTorch chưa hỗ trợ CUDA trên máy này -> tự động chuyển sang CPU (float32).")
+            device = "cpu"
+
+        dtype = dtype_map.get(self.cfg.dtype, torch.float16)
+        if device == "cpu" and dtype in (torch.float16, torch.bfloat16):
+            dtype = torch.float32
+
+        self._model = OmniVoice.from_pretrained(
+            self.cfg.model_id,
+            device_map=device,
+            dtype=dtype,
+        )
+
+    def _get_voice_clone_prompt(self, profile: VoiceProfile):
+        from omnivoice import VoiceClonePrompt
+
+        if profile.voice_id in self._prompt_cache:
+            return self._prompt_cache[profile.voice_id]
+
+        if profile.prompt_cache and Path(profile.prompt_cache).exists():
+            prompt = VoiceClonePrompt.load(profile.prompt_cache)
+            self._prompt_cache[profile.voice_id] = prompt
+            return prompt
+
+        if profile.ref_audio and Path(profile.ref_audio).exists():
+            ref_path = Path(profile.ref_audio)
+            if self.cfg.preprocess_ref_audio:
+                clean_wav = self.cache_dir / f"clean_{profile.voice_id}.wav"
+                ref_path = _preprocess_reference_audio(ref_path, clean_wav)
+
+            kwargs = {"ref_audio": str(ref_path)}
+            if profile.ref_text:
+                kwargs["ref_text"] = profile.ref_text
+            prompt = self._model.create_voice_clone_prompt(**kwargs)
+
+            save_path = Path(profile.prompt_cache) if profile.prompt_cache else (self.cache_dir / f"{profile.voice_id}.pt")
+            save_path.parent.mkdir(parents=True, exist_ok=True)
+            prompt.save(str(save_path))
+            self._prompt_cache[profile.voice_id] = prompt
+            return prompt
+
+        return None
+
+    def _synth_single_utterance(
+        self,
+        text: str,
+        profile: VoiceProfile,
+        emotion_tag: str,
+        out_wav: Path,
+    ) -> Tuple[np.ndarray, float]:
+        """Synthesize one sentence/clause and return (audio_array_24k, duration_sec)."""
+        eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(emotion_tag, 1.0)))
+
+        if self.cfg.mode == "api":
+            url = f"{self.cfg.api_url.rstrip('/')}/api/tts"
+            headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
+            payload = {"text": text, "speed": eff_speed}
+            if self.cfg.voice_name or profile.voice_id != "default":
+                payload["voice"] = self.cfg.voice_name or profile.voice_id
+            elif profile.instruct:
+                payload["instruct"] = profile.instruct
+            resp = requests.post(url, json=payload, headers=headers, timeout=180)
+            resp.raise_for_status()
+            out_wav.write_bytes(resp.content)
+            data, sr = sf.read(str(out_wav), dtype="float32")
+            return data, float(len(data) / sr)
+
+        self._init_local()
+        assert self._model is not None
+
+        gen_kwargs = {
+            "text": text,
+            "num_step": self.cfg.num_step,
+            "speed": eff_speed,
+            "normalize_text": self._can_normalize() if self.cfg.normalize_text else False,
+        }
+        clone_prompt = self._get_voice_clone_prompt(profile)
+        if clone_prompt is not None:
+            gen_kwargs["voice_clone_prompt"] = clone_prompt
+        elif profile.instruct:
+            gen_kwargs["instruct"] = profile.instruct
+
+        audio = self._model.generate(**gen_kwargs)
+        arr = np.asarray(audio[0], dtype=np.float32)
+        return arr, float(len(arr) / 24000.0)
+
+    def synthesize_segment_with_timings(
+        self,
+        text: str,
+        voice_id: str,
+        emotion_tag: str,
+        pause_ms: int,
+        out_wav: Path,
+    ) -> Tuple[float, List[dict]]:
+        """
+        Synthesize segment sentence-by-sentence, insert natural breathing pauses,
+        and return (total_duration_sec, per_sentence_timings).
+        """
+        out_wav.parent.mkdir(parents=True, exist_ok=True)
+        profile = self._get_profile(voice_id)
+        sentences = _split_sentences_for_pacing(text) or [text]
+
+        sr = 24000
+        pause_samples = int((max(0, pause_ms) / 1000.0) * sr)
+        silence = np.zeros(pause_samples, dtype=np.float32)
+
+        chunks: List[np.ndarray] = []
+        timings: List[dict] = []
+        cursor = 0.0
+
+        for idx, sent in enumerate(sentences):
+            tmp_wav = out_wav.with_name(f"{out_wav.stem}_s{idx}.wav")
+            arr, dur = self._synth_single_utterance(sent, profile, emotion_tag, tmp_wav)
+            if tmp_wav.exists():
+                tmp_wav.unlink(missing_ok=True)
+
+            chunks.append(arr)
+            timings.append(
+                {
+                    "text": sent,
+                    "start_offset": round(cursor, 3),
+                    "end_offset": round(cursor + dur, 3),
+                }
+            )
+            cursor += dur
+
+            if idx < len(sentences) - 1 and pause_samples > 0:
+                chunks.append(silence)
+                cursor += pause_samples / sr
+
+        full_audio = np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
+        sf.write(str(out_wav), full_audio, sr)
+        total_dur = round(float(len(full_audio) / sr), 3)
+        return total_dur, timings
+
+
+def synthesize_script_audio(
+    script: ReviewScript,
+    cfg: OmniVoiceConfig,
+    audio_dir: Path,
+) -> ReviewScript:
+    """Synthesize multi-voice OmniVoice narration with exact per-sentence timings."""
+    synth = OmniVoiceSynthesizer(cfg, cache_dir=audio_dir / "_voice_cache")
+    audio_dir.mkdir(parents=True, exist_ok=True)
+
+    for seg in script.segments:
+        wav_path = audio_dir / f"seg_{seg.segment_id:03d}.wav"
+        dur, timings = synth.synthesize_segment_with_timings(
+            text=seg.narration_text,
+            voice_id=seg.voice_id,
+            emotion_tag=seg.emotion_tag,
+            pause_ms=seg.pause_ms,
+            out_wav=wav_path,
+        )
+        seg.audio_path = str(wav_path)
+        seg.actual_audio_sec = dur
+        seg.sub_timings = timings
+
+    return script

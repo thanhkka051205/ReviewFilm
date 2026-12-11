@@ -1,0 +1,551 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from typing import Optional
+
+import gradio as gr
+from dotenv import load_dotenv
+
+from config import (
+    ClipRuleConfig,
+    LLMConfig,
+    OmniVoiceConfig,
+    ReviewConfig,
+    SubtitleConfig,
+    VideoOutputConfig,
+    VoiceProfile,
+)
+from metadata_generator import generate_seo_metadata, generate_thumbnail
+from scene_extractor import HighlightClip, extract_highlights, validate_clip_rules
+from script_generator import ReviewScript, generate_review_script
+from subtitle_engine import generate_multilingual_subtitles
+from tts_omnivoice import synthesize_script_audio
+from video_assembler import assemble_final_video
+from vision_analyzer import analyze_clips_with_vision
+
+if Path(".env").exists():
+    load_dotenv(".env", override=True)
+elif Path(".env.example").exists():
+    load_dotenv(".env.example", override=True)
+
+CONTENT_TYPE_CHOICES = [
+    ("Review / Tóm tắt Phim", "movie_review"),
+    ("Review Sản phẩm / Công nghệ / Thời trang", "product_review"),
+    ("Bình luận / Highlight Thể thao", "sports_highlight"),
+    ("Review / Kể chuyện Game", "gaming_recap"),
+    ("Vlog / Tài liệu / Khám phá", "vlog_documentary"),
+]
+
+
+def estimate_eta_html(
+    duration_min: float,
+    ken_burns: bool,
+    xfade_sec: float,
+    enable_vision: bool,
+    ov_mode: str,
+) -> str:
+    """Compute realistic completion time estimate in minutes."""
+    dur = float(duration_min)
+    # Base: scene scan (~0.4m) + whisper/script (~1.0m) + render (~0.25m/min of output)
+    vision_min = 0.6 if enable_vision else 0.1
+    tts_gpu_min = dur * 0.08
+    tts_cpu_min = dur * 1.4
+    render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec) > 0 else 0.0)
+    render_min = dur * 0.25 * render_mult
+
+    gpu_low = round(0.8 + vision_min + tts_gpu_min + render_min * 0.85, 1)
+    gpu_high = round(1.2 + vision_min + tts_gpu_min + render_min * 1.25, 1)
+    cpu_low = round(1.0 + vision_min + tts_cpu_min * 0.8 + render_min, 1)
+    cpu_high = round(1.5 + vision_min + tts_cpu_min * 1.2 + render_min * 1.4, 1)
+
+    mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA (CUDA)"
+    return (
+        f"<div class='eta-card'>"
+        f"<span>⏱️ <b>Ước tính hoàn thành ({dur:.1f} phút video):</b></span> "
+        f"<span class='eta-gpu'>~{gpu_low}–{gpu_high} phút ({mode_note})</span> "
+        f"<span class='eta-sep'>|</span> "
+        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU thường)</span>"
+        f"</div>"
+    )
+
+
+def _spinner_html(text: str, done: bool = False) -> str:
+    if done:
+        return f"<div class='status-pill status-done'>✅ {text}</div>"
+    return (
+        f"<div class='status-pill status-busy'>"
+        f"<span class='spin-ring'></span>"
+        f"<span>{text}</span>"
+        f"</div>"
+    )
+
+
+def _resolve_video_path(uploaded_video: Optional[str], local_path: str) -> Path:
+    if local_path and local_path.strip():
+        p = Path(local_path.strip().strip('"'))
+        if p.exists():
+            return p
+    if uploaded_video:
+        p = Path(uploaded_video)
+        if p.exists():
+            return p
+    raise FileNotFoundError("Vui lòng chọn file video hoặc nhập đúng đường dẫn video trên máy.")
+
+
+def _build_config(
+    video_path: Path, movie_title: str, content_type: str, duration_min: float, aspect_ratio: str,
+    max_clip_sec: float, min_gap_sec: float, anti_cid: bool, ken_burns: bool,
+    speed_factor: float, pitch_shift: float, xfade_sec: float,
+    blur_hardsub: bool, delogo_rect: str,
+    intro_card: bool, outro_card: bool, outro_cta_text: str,
+    enable_vision: bool, llm_provider: str, llm_model: str, llm_api_key: str, llm_base_url: str,
+    primary_lang: str, extra_langs: list[str], burn_in: bool, bilingual: bool,
+    ov_mode: str, ov_api_url: str, ref_audio: Optional[str], ref_text: str,
+    ref_audio_2: Optional[str], ref_text_2: str, multi_voice: bool,
+    instruct: str, voice_speed: float, clone_steps: int, pause_ms: int, preprocess_ref: bool,
+    bgm_file: Optional[str], orig_vol: float, bgm_vol: float,
+    output_dir: str,
+) -> ReviewConfig:
+    width, height = (1080, 1920) if aspect_ratio.startswith("9:16") else (1920, 1080)
+    primary_ref = ref_audio if ref_audio else (os.getenv("OMNIVOICE_REF_AUDIO") or None)
+    primary_text = (ref_text or "").strip() or None
+
+    voices = {
+        "default": VoiceProfile(
+            voice_id="default",
+            ref_audio=primary_ref,
+            ref_text=primary_text,
+            prompt_cache=os.getenv("OMNIVOICE_PROMPT_CACHE") or None,
+            instruct=(instruct or "").strip() or "male, low pitch, warm storytelling",
+            speed=float(voice_speed),
+        )
+    }
+    if ref_audio_2:
+        voices["mc_2"] = VoiceProfile(
+            voice_id="mc_2",
+            ref_audio=ref_audio_2,
+            ref_text=(ref_text_2 or "").strip() or None,
+            speed=float(voice_speed),
+        )
+
+    return ReviewConfig(
+        input_video=video_path,
+        output_dir=Path((output_dir or "").strip() or "output_review"),
+        movie_title=(movie_title or "").strip() or "Review Video",
+        content_type=content_type,  # type: ignore[arg-type]
+        multi_voice_dialogue=bool(multi_voice and ref_audio_2),
+        target_duration_sec=int(duration_min * 60),
+        script_language=primary_lang,
+        clips=ClipRuleConfig(
+            max_clip_sec=min(float(max_clip_sec), 14.0),
+            min_gap_sec=max(float(min_gap_sec), 8.0),
+        ),
+        omnivoice=OmniVoiceConfig(
+            mode=ov_mode,  # type: ignore[arg-type]
+            api_url=(ov_api_url or "").strip() or "http://localhost:8000",
+            ref_audio=primary_ref,
+            ref_text=primary_text,
+            instruct=(instruct or "").strip() or None,
+            speed=float(voice_speed),
+            num_step=int(clone_steps),
+            sentence_pause_ms=int(pause_ms),
+            preprocess_ref_audio=bool(preprocess_ref),
+            voices=voices,
+        ),
+        llm=LLMConfig(
+            provider=llm_provider,  # type: ignore[arg-type]
+            model=(llm_model or "").strip() or "gpt-4o-mini",
+            api_key=(llm_api_key or "").strip() or os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY"),
+            base_url=(llm_base_url or "").strip() or None,
+            enable_vision=enable_vision,
+        ),
+        subtitles=SubtitleConfig(
+            primary_lang=primary_lang,
+            extra_langs=[l for l in extra_langs if l != primary_lang],
+            burn_in=burn_in,
+            bilingual_burn_in=bilingual,
+        ),
+        video=VideoOutputConfig(
+            width=width,
+            height=height,
+            bgm_path=bgm_file if bgm_file else None,
+            orig_audio_volume=float(orig_vol),
+            bgm_volume=float(bgm_vol),
+            blur_hardsub=blur_hardsub,
+            delogo_rect=(delogo_rect or "").strip() or None,
+            anti_cid_slight_crop=anti_cid,
+            ken_burns=ken_burns,
+            speed_factor=float(speed_factor),
+            audio_pitch_shift=float(pitch_shift),
+            xfade_sec=float(xfade_sec),
+            intro_title_card=intro_card,
+            outro_cta_card=outro_card,
+            outro_cta_text=(outro_cta_text or "").strip() or "Đừng quên LIKE, SHARE & SUBSCRIBE!",
+        ),
+    )
+
+
+def step_generate_script(*args, progress=gr.Progress()):
+    (
+        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        primary_lang, extra_langs, burn_in, bilingual,
+        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
+        bgm_file, orig_vol, bgm_vol, output_dir,
+    ) = args
+
+    video_path = _resolve_video_path(uploaded_video, local_path)
+    cfg = _build_config(
+        video_path, movie_title, content_type, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        primary_lang, extra_langs, burn_in, bilingual,
+        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
+        bgm_file, orig_vol, bgm_vol, output_dir,
+    )
+    cfg.output_dir.mkdir(parents=True, exist_ok=True)
+
+    progress(0.15, desc="1/6 Đang phân tích cảnh highlight (≤14s, ≥8s)...")
+    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips)
+    (cfg.output_dir / "clips.json").write_text(
+        json.dumps([c.to_dict() for c in clips], ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    visual_desc = {}
+    if cfg.llm.enable_vision:
+        progress(0.45, desc="2/6 Vision AI đang đọc hình ảnh từng cảnh...")
+        visual_desc = analyze_clips_with_vision(
+            cfg.input_video, clips, cfg.llm, cfg.output_dir / "keyframes", cfg.script_language
+        )
+
+    progress(0.75, desc=f"3/6 Đang viết kịch bản {cfg.content_type} chuẩn Reviewer...")
+    script = generate_review_script(cfg, clips, visual_descriptions=visual_desc)
+    script_json_str = json.dumps(script.to_dict(), ensure_ascii=False, indent=2)
+    (cfg.output_dir / "script.json").write_text(script_json_str, encoding="utf-8")
+
+    clip_rows = [
+        [c.index, round(c.start, 2), round(c.end, 2), round(c.duration, 2), round(c.score, 2), visual_desc.get(c.index, c.reason)]
+        for c in clips
+    ]
+    msg = f"Đã trích xuất {len(clips)} cảnh & tạo {len(script.segments)} đoạn kịch bản ({cfg.content_type})."
+    return _spinner_html(msg, done=True), clip_rows, script_json_str
+
+
+def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
+    (
+        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        primary_lang, extra_langs, burn_in, bilingual,
+        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
+        bgm_file, orig_vol, bgm_vol, output_dir,
+    ) = args
+
+    video_path = _resolve_video_path(uploaded_video, local_path)
+    cfg = _build_config(
+        video_path, movie_title, content_type, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        primary_lang, extra_langs, burn_in, bilingual,
+        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
+        bgm_file, orig_vol, bgm_vol, output_dir,
+    )
+    clips_json_path = cfg.output_dir / "clips.json"
+    raw_clips = json.loads(clips_json_path.read_text(encoding="utf-8"))
+    clips = [
+        HighlightClip(
+            index=c["index"], start=c["start"], end=c["end"],
+            score=c["score"], reason=c.get("reason", "highlight"),
+        )
+        for c in raw_clips
+    ]
+    validate_clip_rules(clips, max_clip_sec=14.0, min_gap_sec=8.0)
+
+    script = ReviewScript.from_dict(json.loads(script_json_str))
+
+    progress(0.25, desc="4/6 Đang thuyết minh OmniVoice (lọc nhiễu clone + ngắt nhịp)...")
+    script = synthesize_script_audio(script, cfg.omnivoice, cfg.output_dir / "audio")
+
+    progress(0.55, desc="5/6 Đang đồng bộ phụ đề đa ngôn ngữ từng câu...")
+    sub_paths = generate_multilingual_subtitles(
+        script, cfg.subtitles, cfg.llm, cfg.output_dir / "subtitles",
+        width=cfg.video.width, height=cfg.video.height,
+        time_offset_sec=cfg.video.intro_duration_sec if cfg.video.intro_title_card else 0.0,
+    )
+
+    progress(0.75, desc="6/6 Đang dựng video hoàn chỉnh bằng FFmpeg...")
+    final_mp4 = cfg.output_dir / f"{cfg.movie_title.replace(' ', '_')}_review.mp4"
+    assemble_final_video(
+        cfg, clips, script, sub_paths, work_dir=cfg.output_dir / "tmp_ffmpeg", output_mp4=final_mp4
+    )
+
+    progress(0.92, desc="Đang tạo Metadata SEO & Thumbnail...")
+    meta_txt = generate_seo_metadata(cfg, script, cfg.output_dir)
+    thumb_jpg = generate_thumbnail(cfg.input_video, clips, cfg.movie_title, cfg.output_dir / "thumbnail.jpg")
+
+    out_files = [str(p) for k, p in sub_paths.items() if not k.startswith("_") and p.exists()]
+    out_files.append(str(meta_txt))
+    return _spinner_html(f"Hoàn tất! Video đã lưu tại: {final_mp4}", done=True), str(final_mp4), str(thumb_jpg), out_files
+
+
+def run_all_in_one(*args, progress=gr.Progress()):
+    _, clip_rows, script_json_str = step_generate_script(*args, progress=progress)
+    status_html, final_mp4, thumb_jpg, out_files = step_render_from_script(script_json_str, *args, progress=progress)
+    return status_html, clip_rows, script_json_str, final_mp4, thumb_jpg, out_files
+
+
+CUSTOM_CSS = """
+:root {
+  --studio-bg: #0b0f19;
+  --studio-card: #111827;
+  --studio-border: #1f2937;
+  --studio-accent: #f59e0b;
+  --studio-sky: #38bdf8;
+}
+body, .gradio-container {
+  background: var(--studio-bg) !important;
+  color: #f3f4f6 !important;
+  animation: fadeIn 0.35s ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes pulseAmber {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 18px 4px rgba(245, 158, 11, 0.25); }
+}
+@keyframes shimmerMove {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.spin-ring {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid rgba(56, 189, 248, 0.25);
+  border-top-color: #38bdf8;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+.eta-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.eta-gpu { color: #34d399; font-weight: 600; }
+.eta-cpu { color: #fbbf24; font-weight: 600; }
+.eta-sep { color: #64748b; }
+.status-pill {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+.status-busy {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+.status-done {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+button.primary {
+  background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
+  border: none !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  min-height: 44px !important;
+  animation: pulseAmber 2.8s infinite;
+  transition: transform 0.15s ease !important;
+}
+button.primary:hover { transform: translateY(-1px); }
+button.secondary { min-height: 44px !important; }
+.progress-bar-wrap .progress-bar {
+  background: linear-gradient(90deg, #f59e0b, #38bdf8, #818cf8, #f59e0b) !important;
+  background-size: 200% 100% !important;
+  animation: shimmerMove 1.4s linear infinite !important;
+}
+.generating {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.25) !important;
+}
+/* Mobile Responsive Adjustments */
+@media (max-width: 768px) {
+  .gradio-container { padding: 8px !important; }
+  .gr-row { flex-direction: column !important; gap: 10px !important; }
+  button.primary, button.secondary { width: 100% !important; font-size: 14px !important; }
+  .eta-card { font-size: 12px; padding: 8px 10px; }
+}
+"""
+
+STUDIO_THEME = gr.themes.Base(
+    primary_hue="amber",
+    secondary_hue="sky",
+    neutral_hue="slate",
+).set(
+    body_background_fill="#0b0f19",
+    block_background_fill="#111827",
+    block_border_color="#1f2937",
+    input_background_fill="#0f172a",
+    input_border_color="#334155",
+    body_text_color="#f3f4f6",
+    block_label_text_color="#cbd5e1",
+)
+
+with gr.Blocks(title="Auto Review Studio Pro") as demo:
+    gr.Markdown(
+        "# 🎬 Auto Review Studio Pro\n"
+        "Cắt cảnh **≤14s & ≥8s** • **5 Thể loại chuẩn 2026** • **Multi-Voice Clone** • **Khớp từng câu sub & khung hình** • **Hỗ trợ PC & Điện thoại**"
+    )
+
+    eta_banner = gr.HTML(
+        value=estimate_eta_html(6.0, False, 0.35, True, os.getenv("OMNIVOICE_MODE", "local"))
+    )
+
+    with gr.Row():
+        with gr.Column(scale=1):
+            local_path = gr.Textbox(label="Đường dẫn video trên máy (khuyên dùng cho mọi định dạng)", placeholder=r"D:\Movies\Inception.mp4")
+            uploaded_video = gr.File(label="Hoặc chọn / kéo thả video bất kỳ (.mp4, .mkv, .avi, .mov)", file_types=["video"])
+            with gr.Row():
+                movie_title = gr.Textbox(label="Tiêu đề / Tên chủ đề", value="Phim Review")
+                content_type = gr.Dropdown(choices=CONTENT_TYPE_CHOICES, value="movie_review", label="Thể loại nội dung")
+            with gr.Row():
+                duration_min = gr.Slider(3, 15, value=6, step=0.5, label="Thời lượng (phút)")
+                aspect_ratio = gr.Dropdown(["16:9 Ngang (YouTube 1080p)", "9:16 Dọc (TikTok / Shorts)"], value="16:9 Ngang (YouTube 1080p)", label="Khung hình")
+            output_dir = gr.Textbox(label="Thư mục xuất", value="output_review")
+
+            with gr.Accordion("Luật Cắt Cảnh & Anti-Content-ID Nâng Cao", open=False):
+                with gr.Row():
+                    max_clip_sec = gr.Slider(4, 14, value=14, step=0.5, label="Tối đa/cảnh (≤14s)")
+                    min_gap_sec = gr.Slider(8, 20, value=8, step=0.5, label="Cách nhau (≥8s)")
+                with gr.Row():
+                    anti_cid = gr.Checkbox(label="Crop nhẹ 4% viền", value=False)
+                    ken_burns = gr.Checkbox(label="Ken Burns (Zoom/Pan nhẹ)", value=False)
+                with gr.Row():
+                    speed_factor = gr.Slider(0.95, 1.15, value=1.03, step=0.01, label="Tốc độ hình (1.03x)")
+                    pitch_shift = gr.Slider(0.92, 1.08, value=1.02, step=0.01, label="Biến tấu pitch nền")
+                    xfade_sec = gr.Slider(0.0, 0.8, value=0.35, step=0.05, label="Chuyển cảnh xfade (s)")
+
+            with gr.Accordion("Che Hardsub / Logo & Intro / Outro CTA", open=False):
+                with gr.Row():
+                    blur_hardsub = gr.Checkbox(label="Làm mờ dải phụ đề cứng đáy màn hình", value=True)
+                    delogo_rect = gr.Textbox(label="Xóa logo (x=..:y=..:w=..:h=..)", placeholder="x=20:y=20:w=160:h=60")
+                with gr.Row():
+                    intro_card = gr.Checkbox(label="Chèn Intro Title Card (3s)", value=True)
+                    outro_card = gr.Checkbox(label="Chèn Outro CTA (4s)", value=True)
+                outro_cta_text = gr.Textbox(label="Nội dung Outro CTA", value="Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!")
+
+            with gr.Accordion("Vision AI, Kịch Bản & Phụ Đề", open=True):
+                enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
+                with gr.Row():
+                    llm_provider = gr.Dropdown(["openai", "gemini", "openai_compatible"], value=os.getenv("LLM_PROVIDER", "openai"), label="AI Provider")
+                    llm_model = gr.Textbox(label="Model", value=os.getenv("LLM_MODEL", "gpt-4o-mini"))
+                llm_api_key = gr.Textbox(label="API Key (tự đọc từ .env nếu để trống)", type="password", value=os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY") or "")
+                llm_base_url = gr.Textbox(label="Base URL (tuỳ chọn)", value=os.getenv("LLM_BASE_URL") or "")
+                with gr.Row():
+                    primary_lang = gr.Dropdown(["vi", "en", "zh", "ja", "ko"], value="vi", label="Ngôn ngữ chính")
+                    extra_langs = gr.CheckboxGroup(["vi", "en", "zh", "ja", "ko"], value=["vi", "en"], label="Phụ đề đa ngôn ngữ")
+                with gr.Row():
+                    burn_in = gr.Checkbox(label="Gắn cứng phụ đề", value=True)
+                    bilingual = gr.Checkbox(label="Phụ đề song ngữ", value=False)
+
+            with gr.Accordion("OmniVoice Clone (80–100%), Đa Giọng & Nhịp Thở", open=True):
+                with gr.Row():
+                    ov_mode = gr.Radio(["local", "api"], value=os.getenv("OMNIVOICE_MODE", "local"), label="OmniVoice Mode")
+                    voice_speed = gr.Slider(0.7, 1.5, value=1.02, step=0.02, label="Tốc độ đọc")
+                with gr.Row():
+                    clone_steps = gr.Slider(16, 56, value=40, step=4, label="Độ chi tiết Clone (num_step)")
+                    pause_ms = gr.Slider(0, 600, value=220, step=20, label="Ngắt nhịp giữa câu (ms)")
+                    preprocess_ref = gr.Checkbox(label="Tự lọc nhiễu & cắt chuẩn 9.5s giọng mẫu", value=True)
+                ov_api_url = gr.Textbox(label="API URL", value=os.getenv("OMNIVOICE_API_URL", "http://localhost:8000"))
+                ref_audio = gr.Audio(label="Giọng Clone chính (WAV/MP3 3–10s)", type="filepath")
+                ref_text = gr.Textbox(label="Transcript giọng chính", value=os.getenv("OMNIVOICE_REF_TEXT") or "")
+                multi_voice = gr.Checkbox(label="Bật Đa Giọng (2 MC tung hứng / chuyển giọng theo đoạn)", value=False)
+                ref_audio_2 = gr.Audio(label="Giọng Clone phụ #2 (mc_2, tuỳ chọn)", type="filepath")
+                ref_text_2 = gr.Textbox(label="Transcript giọng phụ #2", value="")
+                instruct = gr.Textbox(label="Voice Design (khi không dùng giọng mẫu)", value=os.getenv("OMNIVOICE_INSTRUCT", "male, low pitch, warm storytelling"))
+                bgm_file = gr.Audio(label="Nhạc nền BGM", type="filepath")
+                with gr.Row():
+                    orig_vol = gr.Slider(0.0, 0.5, value=0.12, step=0.02, label="Âm lượng gốc")
+                    bgm_vol = gr.Slider(0.0, 0.5, value=0.10, step=0.02, label="Âm lượng BGM")
+
+        with gr.Column(scale=1):
+            with gr.Row():
+                btn_all = gr.Button("🚀 Chạy Tự Động Tất Cả", variant="primary")
+                btn_script = gr.Button("📝 1. Phân Tích & Tạo Kịch Bản", variant="secondary")
+                btn_render = gr.Button("🎞️ 2. Dựng Video & Xuất Metadata", variant="secondary")
+            status_box = gr.HTML(value=_spinner_html("Sẵn sàng xử lý. Chọn video và bấm Chạy Tự Động!", done=True))
+            video_out = gr.Video(label="Video Hoàn Chỉnh (.mp4)")
+            with gr.Row():
+                thumb_out = gr.Image(label="Thumbnail Tự Động (.jpg)")
+                files_out = gr.File(label="Tải Phụ đề (.srt) & metadata.txt", file_count="multiple")
+            with gr.Tab("Kịch Bản AI (Có emotion_tag, voice_id, pause_ms)"):
+                script_editor = gr.Code(label="script.json", language="json", lines=16)
+            with gr.Tab("Cảnh Highlight & Mô Tả Vision"):
+                clips_table = gr.Dataframe(headers=["#", "Start", "End", "Dur", "Score", "Vision / Lý do"], interactive=False)
+
+    # Dynamic ETA updates
+    for ctrl in [duration_min, ken_burns, xfade_sec, enable_vision, ov_mode]:
+        ctrl.change(
+            estimate_eta_html,
+            inputs=[duration_min, ken_burns, xfade_sec, enable_vision, ov_mode],
+            outputs=[eta_banner],
+        )
+
+    common_inputs = [
+        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        primary_lang, extra_langs, burn_in, bilingual,
+        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
+        bgm_file, orig_vol, bgm_vol, output_dir,
+    ]
+    btn_script.click(
+        lambda: _spinner_html("Đang phân tích cảnh, đọc Vision AI & viết kịch bản...", done=False),
+        outputs=[status_box],
+    ).then(step_generate_script, inputs=common_inputs, outputs=[status_box, clips_table, script_editor])
+
+    btn_render.click(
+        lambda: _spinner_html("Đang thuyết minh OmniVoice & dựng video FFmpeg...", done=False),
+        outputs=[status_box],
+    ).then(step_render_from_script, inputs=[script_editor] + common_inputs, outputs=[status_box, video_out, thumb_out, files_out])
+
+    btn_all.click(
+        lambda: _spinner_html("Đang chạy tự động toàn bộ quy trình (có thể mất vài phút)...", done=False),
+        outputs=[status_box],
+    ).then(run_all_in_one, inputs=common_inputs, outputs=[status_box, clips_table, script_editor, video_out, thumb_out, files_out])
+
+
+if __name__ == "__main__":
+    demo.launch(server_name="127.0.0.1", server_port=None, inbrowser=True, theme=STUDIO_THEME, css=CUSTOM_CSS)

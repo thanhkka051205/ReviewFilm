@@ -1,0 +1,262 @@
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import List, Optional
+
+import numpy as np
+
+from config import ClipRuleConfig
+
+
+@dataclass
+class HighlightClip:
+    index: int
+    start: float
+    end: float
+    score: float
+    reason: str = "highlight"
+
+    @property
+    def duration(self) -> float:
+        return round(self.end - self.start, 3)
+
+    def to_dict(self) -> dict:
+        d = asdict(self)
+        d["duration"] = self.duration
+        return d
+
+
+def get_video_duration(video_path: Path) -> float:
+    """Return total video duration in seconds using ffprobe."""
+    cmd = [
+        "ffprobe",
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "json",
+        str(video_path),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+    data = json.loads(res.stdout)
+    return float(data["format"]["duration"])
+
+
+def detect_scene_changes(video_path: Path, threshold: float = 0.32) -> List[float]:
+    """Use FFmpeg scdet/scene filter to find visual cut timestamps."""
+    cmd = [
+        "ffmpeg",
+        "-hide_banner",
+        "-i",
+        str(video_path),
+        "-vf",
+        f"select='gt(scene,{threshold})',showinfo",
+        "-f",
+        "null",
+        "-",
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    timestamps: List[float] = []
+    pattern = re.compile(r"pts_time:(\d+(?:\.\d+)?)")
+    for line in res.stderr.splitlines():
+        if "showinfo" in line:
+            m = pattern.search(line)
+            if m:
+                timestamps.append(float(m.group(1)))
+    return sorted(set(timestamps))
+
+
+def compute_audio_rms_profile(
+    video_path: Path, window_sec: float = 2.0, sample_rate: int = 8000
+) -> np.ndarray:
+    """Stream mono PCM from FFmpeg and compute RMS energy per window."""
+    cmd = [
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(video_path),
+        "-vn",
+        "-ac",
+        "1",
+        "-ar",
+        str(sample_rate),
+        "-f",
+        "s16le",
+        "pipe:1",
+    ]
+    res = subprocess.run(cmd, capture_output=True, check=True)
+    samples = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32) / 32768.0
+    if len(samples) == 0:
+        return np.zeros(1, dtype=np.float32)
+
+    win_samples = int(window_sec * sample_rate)
+    n_windows = max(1, len(samples) // win_samples)
+    trimmed = samples[: n_windows * win_samples].reshape(n_windows, win_samples)
+    rms = np.sqrt(np.mean(trimmed ** 2, axis=1))
+    max_rms = float(np.max(rms)) if np.max(rms) > 0 else 1.0
+    return rms / max_rms
+
+
+def validate_clip_rules(
+    clips: List[HighlightClip],
+    max_clip_sec: float = 14.0,
+    min_gap_sec: float = 8.0,
+) -> None:
+    """Strictly verify copyright/fair-use rules: each clip <= 14s and gap >= 8s."""
+    ordered = sorted(clips, key=lambda c: c.start)
+    for i, clip in enumerate(ordered):
+        dur = clip.end - clip.start
+        if dur <= 0:
+            raise ValueError(f"Clip {clip.index} has non-positive duration: {dur:.3f}s")
+        if dur > max_clip_sec + 1e-3:
+            raise ValueError(
+                f"Rule violation: Clip {clip.index} duration {dur:.2f}s > {max_clip_sec}s"
+            )
+        if i > 0:
+            prev = ordered[i - 1]
+            gap = clip.start - prev.end
+            if gap < min_gap_sec - 1e-3:
+                raise ValueError(
+                    f"Rule violation: Gap between clip {prev.index} ({prev.end:.2f}s) "
+                    f"and clip {clip.index} ({clip.start:.2f}s) is {gap:.2f}s < {min_gap_sec}s"
+                )
+
+
+def select_compliant_highlights(
+    video_duration: float,
+    target_total_sec: float,
+    scene_cuts: List[float],
+    audio_rms: Optional[np.ndarray],
+    rules: ClipRuleConfig,
+    audio_window_sec: float = 2.0,
+) -> List[HighlightClip]:
+    """
+    Select highlight clips across the movie timeline such that:
+    - Every clip has duration in [min_clip_sec, max_clip_sec] (<= 14.0s)
+    - Every adjacent pair in source timeline has gap >= min_gap_sec (>= 8.0s)
+    - Total selected clip duration covers target_total_sec (or maximum feasible)
+    """
+    max_clip = min(rules.max_clip_sec, 14.0)
+    min_clip = min(rules.min_clip_sec, max_clip)
+    min_gap = max(rules.min_gap_sec, 8.0)
+
+    # Build candidate segments around scene cuts or regular grid
+    candidates: List[tuple[float, float, float, str]] = []
+    step = max_clip * 0.75
+    t = 0.0
+    cut_set = np.array(scene_cuts, dtype=np.float32) if scene_cuts else np.array([])
+
+    while t + min_clip <= video_duration:
+        # Snap end to a nearby scene cut if within [min_clip, max_clip], else cap at max_clip
+        end = min(t + max_clip, video_duration)
+        if len(cut_set) > 0:
+            in_range = cut_set[(cut_set >= t + min_clip) & (cut_set <= t + max_clip)]
+            if len(in_range) > 0:
+                end = float(in_range[-1])
+
+        dur = end - t
+        if dur > max_clip:
+            end = t + max_clip
+            dur = max_clip
+
+        if dur >= min_clip:
+            # Score by audio energy + scene cut density
+            audio_score = 0.5
+            if audio_rms is not None and len(audio_rms) > 0:
+                i0 = max(0, int(t / audio_window_sec))
+                i1 = min(len(audio_rms), max(i0 + 1, int(end / audio_window_sec)))
+                audio_score = float(np.mean(audio_rms[i0:i1]))
+
+            cut_density = 0.0
+            if len(cut_set) > 0:
+                cuts_in_win = np.sum((cut_set >= t) & (cut_set <= end))
+                cut_density = min(1.0, float(cuts_in_win) / 4.0)
+
+            score = round(0.65 * audio_score + 0.35 * cut_density, 4)
+            reason = "high_action_audio" if audio_score >= 0.55 else "scene_progression"
+            candidates.append((t, end, score, reason))
+
+        t += step
+
+    # Stratified selection across timeline buckets so review spans whole film
+    n_buckets = max(6, int(target_total_sec / max_clip))
+    bucket_len = video_duration / n_buckets if video_duration > 0 else 1.0
+    buckets: List[List[tuple[float, float, float, str]]] = [[] for _ in range(n_buckets)]
+    for cand in candidates:
+        b_idx = min(n_buckets - 1, int(cand[0] / bucket_len))
+        buckets[b_idx].append(cand)
+
+    # Sort each bucket by score descending
+    for b in buckets:
+        b.sort(key=lambda x: x[2], reverse=True)
+
+    selected_raw: List[tuple[float, float, float, str]] = []
+    total_dur = 0.0
+
+    def conflicts_with_selected(s: float, e: float) -> bool:
+        for ss, ee, _, _ in selected_raw:
+            # Must maintain >= min_gap on both sides
+            if not (e + min_gap <= ss or s >= ee + min_gap):
+                return True
+        return False
+
+    # Round-robin across buckets first for even story coverage
+    round_idx = 0
+    while total_dur < target_total_sec:
+        added_any = False
+        for b in buckets:
+            if round_idx < len(b):
+                cand = b[round_idx]
+                if not conflicts_with_selected(cand[0], cand[1]):
+                    selected_raw.append(cand)
+                    total_dur += cand[1] - cand[0]
+                    added_any = True
+                    if total_dur >= target_total_sec:
+                        break
+        if not added_any:
+            # Check if any deeper candidates remain in any bucket
+            if all(round_idx >= len(b) for b in buckets):
+                break
+        round_idx += 1
+
+    # Sort chronologically and assign indices
+    selected_raw.sort(key=lambda x: x[0])
+    clips = [
+        HighlightClip(
+            index=i + 1,
+            start=round(s, 3),
+            end=round(min(e, s + max_clip), 3),
+            score=sc,
+            reason=rs,
+        )
+        for i, (s, e, sc, rs) in enumerate(selected_raw)
+    ]
+
+    validate_clip_rules(clips, max_clip_sec=max_clip, min_gap_sec=min_gap)
+    return clips
+
+
+def extract_highlights(
+    video_path: Path,
+    target_duration_sec: float,
+    rules: ClipRuleConfig,
+) -> List[HighlightClip]:
+    """Analyze video and return compliant highlight clips."""
+    duration = get_video_duration(video_path)
+    scene_cuts = detect_scene_changes(video_path, threshold=rules.scene_threshold)
+    audio_rms = compute_audio_rms_profile(video_path)
+    # Request slightly more footage (~1.15x) so FFmpeg assembler has spare compliant clips
+    return select_compliant_highlights(
+        video_duration=duration,
+        target_total_sec=target_duration_sec * 1.15,
+        scene_cuts=scene_cuts,
+        audio_rms=audio_rms,
+        rules=rules,
+    )
