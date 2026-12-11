@@ -306,18 +306,51 @@ def run_all_in_one(*args, progress=gr.Progress()):
 
 
 CUSTOM_CSS = """
-:root {
-  --studio-bg: #0b0f19;
-  --studio-card: #111827;
-  --studio-border: #1f2937;
+:root, .dark, body, .gradio-container {
+  --studio-bg: #090d16;
+  --studio-card: #121928;
+  --studio-input: #0c1220;
+  --studio-border: #223047;
   --studio-accent: #f59e0b;
   --studio-sky: #38bdf8;
+
+  --background-fill-primary: #0f1624 !important;
+  --background-fill-secondary: #121928 !important;
+  --block-background-fill: #121928 !important;
+  --block-border-color: #223047 !important;
+  --block-label-background-fill: #182235 !important;
+  --block-label-border-color: #2a3a54 !important;
+  --block-label-text-color: #cbd5e1 !important;
+  --block-title-text-color: #f8fafc !important;
+  --panel-background-fill: #121928 !important;
+  --panel-border-color: #223047 !important;
+  --input-background-fill: #0c1220 !important;
+  --input-background-fill-focus: #0f172a !important;
+  --input-border-color: #2b3b55 !important;
+  --input-border-color-focus: #f59e0b !important;
+  --body-text-color: #f1f5f9 !important;
+  --body-text-color-subdued: #94a3b8 !important;
+  --color-accent: #f59e0b !important;
+  --color-accent-soft: rgba(245, 158, 11, 0.16) !important;
+  --border-color-primary: #223047 !important;
+  --button-secondary-background-fill: #1a2436 !important;
+  --button-secondary-background-fill-hover: #24324a !important;
+  --button-secondary-border-color: #334155 !important;
+  --button-secondary-text-color: #f1f5f9 !important;
+  --checkbox-background-color: #0c1220 !important;
+  --checkbox-border-color: #475569 !important;
+  --table-odd-background-fill: #0f1624 !important;
+  --table-even-background-fill: #141d2e !important;
+  --table-border-color: #223047 !important;
 }
+
 body, .gradio-container {
-  background: var(--studio-bg) !important;
-  color: #f3f4f6 !important;
+  background: radial-gradient(circle at top left, #131d33 0%, #090d16 55%, #070a12 100%) !important;
+  color: #f1f5f9 !important;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif !important;
   animation: fadeIn 0.35s ease-out;
 }
+
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
@@ -327,13 +360,99 @@ body, .gradio-container {
   100% { transform: rotate(360deg); }
 }
 @keyframes pulseAmber {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
-  50% { box-shadow: 0 0 18px 4px rgba(245, 158, 11, 0.25); }
+  0%, 100% { box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3); }
+  50% { box-shadow: 0 4px 22px rgba(245, 158, 11, 0.55); }
 }
 @keyframes shimmerMove {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
+
+/* Fix Gradio 6 Dropdown Popup & Inputs (no white-on-white!) */
+ul.options, .options, [role="listbox"], .gradio-dropdown ul.options {
+  background: #131c2e !important;
+  border: 1px solid #334155 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.72) !important;
+  padding: 4px !important;
+}
+ul.options li.item, .options .item, [role="option"] {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  border-radius: 6px !important;
+  padding: 9px 12px !important;
+  font-size: 13.5px !important;
+}
+ul.options li.item:hover,
+ul.options li.item.active,
+.options .item:hover,
+[role="option"]:hover,
+[role="option"][aria-selected="true"] {
+  background: rgba(245, 158, 11, 0.18) !important;
+  color: #fbbf24 !important;
+}
+input, textarea, select, .wrap-inner, .secondary-wrap {
+  background-color: #0c1220 !important;
+  color: #f1f5f9 !important;
+  border-color: #2b3b55 !important;
+}
+input::placeholder, textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* File Upload Dropzone & Cards */
+.block, .form, .accordion {
+  background: rgba(18, 25, 40, 0.88) !important;
+  border: 1px solid #223047 !important;
+  border-radius: 12px !important;
+}
+.upload-container, [data-testid="file"] .wrap {
+  background: #0c1220 !important;
+  border: 1.5px dashed #334155 !important;
+  border-radius: 10px !important;
+  color: #cbd5e1 !important;
+}
+.upload-container:hover, [data-testid="file"] .wrap:hover {
+  border-color: #f59e0b !important;
+}
+
+/* Hero Banner */
+.hero-header {
+  background: linear-gradient(135deg, rgba(24, 34, 56, 0.95), rgba(13, 19, 33, 0.98));
+  border: 1px solid #283852;
+  border-left: 4px solid #f59e0b;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.hero-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+.hero-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hero-badge {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #7dd3fc;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.hero-badge.amber {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
 .spin-ring {
   display: inline-block;
   width: 16px;
@@ -346,10 +465,10 @@ body, .gradio-container {
   margin-right: 8px;
 }
 .eta-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95));
-  border: 1px solid #334155;
-  border-radius: 10px;
-  padding: 10px 14px;
+  background: linear-gradient(135deg, rgba(24, 34, 56, 0.92), rgba(15, 23, 42, 0.96));
+  border: 1px solid #2c3d59;
+  border-radius: 12px;
+  padding: 11px 16px;
   font-size: 13px;
   color: #e2e8f0;
   display: flex;
@@ -361,9 +480,9 @@ body, .gradio-container {
 .eta-cpu { color: #fbbf24; font-weight: 600; }
 .eta-sep { color: #64748b; }
 .status-pill {
-  padding: 10px 14px;
+  padding: 11px 15px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -378,17 +497,31 @@ body, .gradio-container {
   border: 1px solid rgba(16, 185, 129, 0.4);
   color: #6ee7b7;
 }
+
 button.primary {
   background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
   border: none !important;
   color: #ffffff !important;
   font-weight: 700 !important;
-  min-height: 44px !important;
+  min-height: 46px !important;
+  border-radius: 10px !important;
   animation: pulseAmber 2.8s infinite;
-  transition: transform 0.15s ease !important;
+  transition: transform 0.15s ease, filter 0.15s ease !important;
 }
-button.primary:hover { transform: translateY(-1px); }
-button.secondary { min-height: 44px !important; }
+button.primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+button.secondary {
+  background: #1a2436 !important;
+  border: 1px solid #334155 !important;
+  color: #e2e8f0 !important;
+  min-height: 46px !important;
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+button.secondary:hover {
+  background: #24324a !important;
+  border-color: #475569 !important;
+}
+
 .progress-bar-wrap .progress-bar {
   background: linear-gradient(90deg, #f59e0b, #38bdf8, #818cf8, #f59e0b) !important;
   background-size: 200% 100% !important;
@@ -396,35 +529,65 @@ button.secondary { min-height: 44px !important; }
 }
 .generating {
   border-color: #f59e0b !important;
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.25) !important;
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.25) !important;
 }
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .gradio-container { padding: 8px !important; }
+  .hero-header { padding: 12px 14px; }
+  .hero-title { font-size: 18px; }
   .gr-row { flex-direction: column !important; gap: 10px !important; }
   button.primary, button.secondary { width: 100% !important; font-size: 14px !important; }
-  .eta-card { font-size: 12px; padding: 8px 10px; }
+  .eta-card { font-size: 12px; padding: 9px 12px; }
 }
 """
 
-STUDIO_THEME = gr.themes.Base(
+STUDIO_THEME = gr.themes.Default(
     primary_hue="amber",
     secondary_hue="sky",
     neutral_hue="slate",
 ).set(
-    body_background_fill="#0b0f19",
-    block_background_fill="#111827",
-    block_border_color="#1f2937",
-    input_background_fill="#0f172a",
-    input_border_color="#334155",
-    body_text_color="#f3f4f6",
+    body_background_fill="#090d16",
+    body_background_fill_dark="#090d16",
+    background_fill_primary="#0f1624",
+    background_fill_primary_dark="#0f1624",
+    background_fill_secondary="#121928",
+    background_fill_secondary_dark="#121928",
+    block_background_fill="#121928",
+    block_background_fill_dark="#121928",
+    block_border_color="#223047",
+    block_border_color_dark="#223047",
+    input_background_fill="#0c1220",
+    input_background_fill_dark="#0c1220",
+    input_border_color="#2b3b55",
+    input_border_color_dark="#2b3b55",
+    body_text_color="#f1f5f9",
+    body_text_color_dark="#f1f5f9",
     block_label_text_color="#cbd5e1",
+    block_label_text_color_dark="#cbd5e1",
+    block_title_text_color="#f8fafc",
+    block_title_text_color_dark="#f8fafc",
+    button_secondary_background_fill="#1a2436",
+    button_secondary_background_fill_dark="#1a2436",
+    button_secondary_text_color="#f1f5f9",
+    button_secondary_text_color_dark="#f1f5f9",
 )
 
 with gr.Blocks(title="Auto Review Studio Pro") as demo:
-    gr.Markdown(
-        "# 🎬 Auto Review Studio Pro\n"
-        "Cắt cảnh **≤14s & ≥8s** • **5 Thể loại chuẩn 2026** • **Multi-Voice Clone** • **Khớp từng câu sub & khung hình** • **Hỗ trợ PC & Điện thoại**"
+    gr.HTML(
+        """
+        <div class="hero-header">
+          <div class="hero-title">🎬 Auto Review Studio Pro</div>
+          <div class="hero-badges">
+            <span class="hero-badge amber">✂️ Cắt cảnh ≤14s &amp; ≥8s</span>
+            <span class="hero-badge">🎭 5 Thể loại chuẩn 2026</span>
+            <span class="hero-badge">🎙️ OmniVoice Clone 80–100%</span>
+            <span class="hero-badge">⏱️ Khớp từng câu sub &amp; khung hình</span>
+            <span class="hero-badge">📱 PC &amp; Điện thoại</span>
+          </div>
+        </div>
+        """
     )
 
     eta_banner = gr.HTML(

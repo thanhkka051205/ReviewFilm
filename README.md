@@ -53,4 +53,3 @@ python main.py --input "movie.mp4" --title "Tên Phim" --duration 360 --lang vi 
 ```bash
 python -m unittest discover -s tests
 ```
-"# ReviewFilm" 
