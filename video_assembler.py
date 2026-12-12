@@ -196,6 +196,7 @@ def _cut_normalized_clip(
     out_mp4: Path,
     cfg: ReviewConfig,
     override_speed: Optional[float] = None,
+    cancel_event: Optional[threading.Event] = None,
 ) -> None:
     """Cut a single <=14s clip with optional delogo, hardsub blur, Ken Burns, speed & pitch shift."""
     speed = float(override_speed if override_speed is not None else cfg.video.speed_factor)
@@ -216,7 +217,15 @@ def _cut_normalized_clip(
     if cfg.video.mirror_flip:
         base_filters.append("hflip")
     if cfg.video.color_grade_anti_cid:
-        base_filters.append("eq=contrast=1.05:saturation=1.08:brightness=0.02,unsharp=5:5:0.35")
+        br = getattr(cfg.video, "color_brightness", 0.0)
+        ct = getattr(cfg.video, "color_contrast", 1.04)
+        st = getattr(cfg.video, "color_saturation", 1.08)
+        sh = getattr(cfg.video, "color_sharpness", 0.35)
+        base_filters.append(f"eq=brightness={br:.3f}:contrast={ct:.3f}:saturation={st:.3f}")
+        if sh > 0.02:
+            base_filters.append(f"unsharp=5:5:{sh:.2f}")
+        if getattr(cfg.video, "color_vignette", False):
+            base_filters.append("vignette=PI/5")
 
     if cfg.video.ken_burns:
         # Subtle 1.00 -> 1.06 smooth zoom while preserving full-bleed resolution
@@ -265,7 +274,15 @@ def _cut_normalized_clip(
         f"{safe_source_dur:.3f}",
     ]
 
-    if cfg.video.blur_hardsub:
+    ad_blur_hit = False
+    if getattr(cfg, "ad_skip_mode", "off") == "manual" and getattr(cfg, "ad_skip_action", "cut") == "blur" and getattr(cfg, "ad_skip_ranges", ""):
+        from scene_extractor import parse_exclude_ranges
+        for zs, ze in parse_exclude_ranges(cfg.ad_skip_ranges, clip.end + 10.0, edge_pad_sec=0.3):
+            if not (clip.end <= zs or clip.start >= ze):
+                ad_blur_hit = True
+                break
+
+    if cfg.video.blur_hardsub or ad_blur_hit:
         pct = cfg.video.hardsub_region_pct
         base_chain = ",".join(base_filters)
         fc = (
@@ -300,7 +317,7 @@ def _cut_normalized_clip(
             str(out_mp4),
         ]
     )
-    _run_ffmpeg(cmd)
+    _run_ffmpeg(cmd, cancel_event=cancel_event)
 
 
 def _concat_with_xfade(
@@ -358,7 +375,7 @@ def _concat_with_xfade(
             str(out_mp4),
         ]
     )
-    _run_ffmpeg(cmd)
+    _run_ffmpeg(cmd, cancel_event=cancel_event)
 
 
 def assemble_final_video(
@@ -646,5 +663,5 @@ def assemble_final_video(
             cmd.extend([f"-metadata:s:s:{offset}", f"language={iso_code}"])
 
     cmd.extend(["-shortest", "-movflags", "+faststart", str(output_mp4)])
-    _run_ffmpeg(cmd)
+    _run_ffmpeg(cmd, cancel_event=cancel_event)
     return output_mp4

@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import gc
 import json
 import re
-from dataclasses import asdict, dataclass, field
 import threading
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from config import ContentType, LLMConfig, ReviewConfig, check_cancelled
+from config import ContentType, LLMConfig, ReviewConfig, ReviewStyle, check_cancelled
 from scene_extractor import HighlightClip
 
 
@@ -16,12 +17,25 @@ PLATFORM_SAFE_REPLACEMENTS = [
     (r"\bma túy\b", "chất cấm"),
     (r"\btự tử\b", "tự kết liễu"),
     (r"\bxác chết\b", "cái xác"),
-    (r"\bmáu me\b", "chất lỏng màu đỏ"),
+    (r"\bmáu me\b", "thương tích đầy mình"),
     (r"\bgiết chết\b", "cho đăng xuất"),
     (r"\bgiết\b", "cho bay màu"),
     (r"\bchết\b", "bay màu"),
 ]
 
+ABBREV_REPLACEMENTS = [
+    (r"\bDr\.\s*", "Bác sĩ "),
+    (r"\bMr\.\s*", "Ông "),
+    (r"\bMrs\.\s*", "Bà "),
+    (r"\bMs\.\s*", "Cô "),
+    (r"\bProf\.\s*", "Giáo sư "),
+    (r"\bTP\.\s*", "Thành phố "),
+]
+
+GENERIC_FORBIDDEN_RE = re.compile(
+    r"\b(nam chính|nữ chính|nhân vật chính|nam áo trắng|nữ áo trắng|chàng trai kia|cô gái kia|lão giả|lão già áo trắng|người đàn ông kia)\b",
+    flags=re.IGNORECASE,
+)
 
 FOREIGN_SCRIPT_RE = re.compile(
     r"[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f\u0400-\u04ff]+"
@@ -50,15 +64,19 @@ def _detect_transcript_language(transcript: Optional[List[dict]]) -> str:
 
 def _sanitize_for_tts_and_platform(text: str, target_lang: str = "vi") -> str:
     """
-    Normalize text so Vietnamese TTS (Edge-TTS / OmniVoice) never stutters or chokes:
+    Normalize text so TTS never stutters or chokes:
+    - Strip leading colons/bullets (v0.4.3)
+    - Expand Dr./Mr./TP. abbreviations (v0.3.7)
     - Platform-safe word replacements
     - Convert dashes/symbols (&, %, /) into natural spoken phrasing
     - Strip unreadable brackets, quotes, markdown, and leftover CJK/Kana/Hangul glyphs when target_lang == 'vi'
-    - Fix punctuation spacing
     """
-    out = text
-    for pat, repl in PLATFORM_SAFE_REPLACEMENTS:
-        out = re.sub(pat, repl, out, flags=re.IGNORECASE)
+    out = re.sub(r"^[\s:;\-–—•*#]+", "", str(text or "")).strip()
+    if target_lang == "vi":
+        for pat, repl in PLATFORM_SAFE_REPLACEMENTS:
+            out = re.sub(pat, repl, out, flags=re.IGNORECASE)
+        for pat, repl in ABBREV_REPLACEMENTS:
+            out = re.sub(pat, repl, out, flags=re.IGNORECASE)
 
     out = out.replace("&", " và ").replace("%", " phần trăm")
     out = re.sub(r"\s*[—–]+\s*", ", ", out)
@@ -74,30 +92,50 @@ def _sanitize_for_tts_and_platform(text: str, target_lang: str = "vi") -> str:
     out = re.sub(r"([,.!?;:])(?=\S)", r"\1 ", out)
     out = re.sub(r"([,.!?;:])\s*\1+", r"\1", out)
     out = re.sub(r"\s+", " ", out).strip()
+    out = re.sub(r"^[\s:;\-–—•]+", "", out).strip()
     return out
 
 
 CONTENT_PERSONAS: Dict[ContentType, str] = {
     "movie_review": (
         "Bạn là Reviewer Phim triệu view kiểu hiện đại trên YouTube/TikTok (nhịp nhanh, gãy gọn, đời thường, sắc sảo). "
-        "Mở đầu bằng 1 câu hook đánh thẳng vào tò mò trong 3 giây đầu. Tả đúng hành động đang diễn ra trên khung hình, "
-        "pha chút nhận xét thẳng thắn/hài hước tự nhiên như đang kể chuyện cho bạn bè nghe."
+        "Mở đầu bằng 1 câu hook đánh thẳng vào tò mò trong 3 giây đầu. Kể thẳng diễn biến đang xảy ra trên khung hình, "
+        "pha nhận xét sắc bén tự nhiên như đang kể chuyện cho bạn bè nghe."
     ),
-    "product_review": (
-        "Bạn là Reviewer Sản phẩm / Công nghệ / Thời trang thực chiến (nói thẳng vào trải nghiệm thật, đáng tiền hay không, điểm ăn tiền nhất là gì). "
-        "Bám sát chi tiết nhìn thấy trên khung hình, không quảng cáo sáo rỗng."
+    "anime_recap": (
+        "Bạn là Reviewer Anime / Hoạt hình 3D Tiên Hiệp chuyên nghiệp, am hiểu tu vi, tông môn, chiêu thức. "
+        "Giọng kể nhiệt huyết, gãy gọn, nắm bắt cực nhanh từng pha giao đấu, đột phá cảnh giới và cú lật kèo."
     ),
-    "sports_highlight": (
-        "Bạn là Bình luận viên thể thao hiện đại, bắt nhịp cực nhanh theo từng pha bóng/tình huống trên sân, "
-        "nhấn mạnh bước ngoặt trận đấu với năng lượng bùng nổ nhưng câu ngắn gọn, dễ nghe."
+    "short_drama": (
+        "Bạn là người kể chuyện Phim Ngắn / Drama tổng tài, báo thù, xuyên không với nhịp dồn dập, bắt đúng cao trào, "
+        "vả mặt cực gắt, nhấn mạnh mâu thuẫn nhân vật rõ ràng ngay từng giây."
     ),
-    "gaming_recap": (
+    "documentary": (
+        "Bạn là người dẫn chuyện khám phá/tài liệu hiện đại, giọng gần gũi, thông minh, dẫn dắt mạch lạc theo hình ảnh, "
+        "không lên gân hay triết lý rườm rà."
+    ),
+    "gaming_story": (
         "Bạn là Streamer / Storyteller chuyên tóm tắt cốt truyện và gameplay game, văn phong cuốn, gãy gọn, "
         "bắt đúng pha combat và plot twist trên màn hình."
     ),
-    "vlog_documentary": (
-        "Bạn là người dẫn chuyện khám phá/tài liệu hiện đại, giọng gần gũi, thông minh, dẫn dắt mạch lạc theo hình ảnh, "
-        "không lên gân hay triết lý rườm rà."
+}
+
+REVIEW_STYLE_GUIDES: Dict[ReviewStyle, str] = {
+    "storyteller": (
+        "PHONG CÁCH KỂ CHUYỆN CUỐN HÚT: Kể mạch lạc theo trình tự nhân-quả của cảnh, giữ nhịp liên tục, "
+        "giọng tự nhiên, kịch tính vừa đủ, kết nối mượt giữa các phân cảnh."
+    ),
+    "concise": (
+        "PHONG CÁCH NGẮN GỌN, SÚC TÍCH: Bám sát diễn biến, câu nào cũng phải có thông tin mới, tuyệt đối không lan man, "
+        "không tả thừa dáng đi/ánh mắt/không khí; chỉ chêm 1 nhận xét ngắn sắc lẹm ở điểm bước ngoặt."
+    ),
+    "witty": (
+        "PHONG CÁCH HÀI HƯỚC, CHÂM BIẾM: Thẳng thắn, hơi gắt và cà khịa đúng chỗ ('gáy sớm ăn gì', 'pha xử lý đi vào lòng đất'), "
+        "nhưng vẫn giữ mạch cốt truyện rõ ràng, nghe đến đâu hiểu ngay đến đó."
+    ),
+    "deep_analysis": (
+        "PHONG CÁCH PHÂN TÍCH CHIỀU SÂU: Vừa kể diễn biến trên cảnh vừa bóc tách động cơ nhân vật, ẩn ý chi tiết và bước ngoặt tâm lý, "
+        "kết bài có đánh giá tổng thể bộ phim rõ ràng."
     ),
 }
 
@@ -120,7 +158,7 @@ class ScriptSegment:
     emotion_tag: str = "neutral"  # neutral | dramatic | excited | sad | humorous | whisper
     voice_id: str = "default"
     pause_ms: int = 220
-    sub_timings: List[dict] = field(default_factory=list)  # Exact per-sentence timings from TTS
+    sub_timings: List[dict] = field(default_factory=list)
 
 
 @dataclass
@@ -176,12 +214,39 @@ def parse_srt_file(srt_path: Path) -> List[dict]:
     return entries
 
 
+def _split_long_whisper_segment(start: float, end: float, text: str) -> List[dict]:
+    """v0.3.11: Split overly long Whisper segments (>8s or multi-sentence) into clean sentence cues."""
+    clean = re.sub(r"\s+", " ", text).strip()
+    if not clean:
+        return []
+    dur = max(0.2, end - start)
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", clean) if s.strip()]
+    if len(sentences) <= 1 and dur <= 8.5:
+        return [{"start": round(start, 2), "end": round(end, 2), "text": clean}]
+
+    if len(sentences) <= 1:
+        # Split long single run-on clause by commas or word count
+        words = clean.split()
+        chunk_sz = max(6, len(words) // max(2, int(dur // 5.0)))
+        sentences = [" ".join(words[i : i + chunk_sz]) for i in range(0, len(words), chunk_sz)]
+
+    total_chars = max(1, sum(len(s) for s in sentences))
+    out: List[dict] = []
+    cur = start
+    for idx, sent in enumerate(sentences):
+        share = dur * (len(sent) / total_chars)
+        nxt = end if idx == len(sentences) - 1 else min(end, cur + max(0.4, share))
+        out.append({"start": round(cur, 2), "end": round(nxt, 2), "text": sent})
+        cur = nxt
+    return out
+
+
 def transcribe_video_whisper(
     video_path: Path,
     model_size: str = "base",
     cancel_event: Optional[threading.Event] = None,
 ) -> List[dict]:
-    """Transcribe source video dialogue using faster-whisper with FFmpeg PCM decoding."""
+    """Transcribe source video dialogue using faster-whisper with FFmpeg PCM decoding & memory cleanup."""
     check_cancelled(cancel_event)
     try:
         import subprocess
@@ -190,6 +255,7 @@ def transcribe_video_whisper(
     except ImportError:
         return []
 
+    model = None
     try:
         cmd = [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
@@ -207,18 +273,34 @@ def transcribe_video_whisper(
         check_cancelled(cancel_event)
         model = WhisperModel(model_size, device="auto", compute_type="int8")
         segments, _ = model.transcribe(audio_np, vad_filter=True)
-        out = []
+        out: List[dict] = []
+        last_norm = ""
         for s in segments:
             check_cancelled(cancel_event)
-            if s.text.strip():
-                out.append({"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()})
+            txt = s.text.strip()
+            if not txt:
+                continue
+            for item in _split_long_whisper_segment(float(s.start), float(s.end), txt):
+                norm = item["text"].lower()
+                # v0.3.10: Deduplicate consecutive identical subtitle lines
+                if norm and norm != last_norm:
+                    out.append(item)
+                    last_norm = norm
         return out
     except Exception as exc:
         if exc.__class__.__name__ == "RenderCancelledError":
             raise
         return []
-
-
+    finally:
+        if model is not None:
+            del model
+        gc.collect()
+        try:
+            import torch
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
 
 def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
@@ -230,34 +312,27 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
     if not title or title.lower() in ("phim review", "review video", "video"):
         return ""
 
-    gemini_key = llm_cfg.api_key if llm_cfg.provider == "gemini" else None
-    if gemini_key:
+    if llm_cfg.provider == "gemini" and llm_cfg.api_key:
         try:
             from google import genai
             from google.genai import types
 
-            client = genai.Client(api_key=gemini_key)
-            q_prompt = (
-                f"Hãy tìm kiếm thông tin chính xác về '{title}' (phim / hoạt hình / truyện). "
-                "Liệt kê ngắn gọn bằng tiếng Việt:\n"
-                "1. Tên chuẩn của nhân vật chính và các nhân vật xuất hiện liên quan.\n"
-                "2. Cách xưng hô, phe phái / tông môn / gia tộc, chiêu thức / bảo vật đặc trưng.\n"
-                "3. Tóm tắt nhanh diễn biến chính của tập/phần này để reviewer kể đúng tên và đúng cốt truyện."
+            client = genai.Client(api_key=llm_cfg.api_key)
+            resp = client.models.generate_content(
+                model=llm_cfg.model or "gemini-2.5-flash",
+                contents=(
+                    f"Tra cứu nhanh thông tin phim/truyện '{title}': liệt kê chính xác tên các nhân vật chính và phụ, "
+                    "mối quan hệ/xưng hô giữa các nhân vật, tên tông môn/chiêu thức/địa danh đặc trưng (viết chuẩn Hán-Việt nếu là phim Trung/tiên hiệp), "
+                    "và tóm tắt ngắn bối cảnh cốt truyện."
+                ),
+                config=types.GenerateContentConfig(
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                    temperature=0.2,
+                ),
             )
-            for m in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon"):
-                try:
-                    resp = client.models.generate_content(
-                        model=m,
-                        contents=q_prompt,
-                        config=types.GenerateContentConfig(
-                            tools=[types.Tool(google_search=types.GoogleSearch())],
-                            temperature=0.2,
-                        ),
-                    )
-                    if resp.text and resp.text.strip():
-                        return resp.text.strip()[:2500]
-                except Exception:
-                    continue
+            txt = (resp.text or "").strip()
+            if txt:
+                return txt[:2500]
         except Exception:
             pass
 
@@ -270,52 +345,37 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
             f"https://html.duckduckgo.com/html/?q={q}",
             headers={"User-Agent": "Mozilla/5.0"},
         )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
-        snippets = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', html, flags=re.DOTALL)
-        cleaned = [re.sub(r"<[^>]+>", "", s).strip() for s in snippets[:6]]
-        return " | ".join(c for c in cleaned if c)[:2000]
+        with urllib.request.urlopen(req, timeout=8) as r:
+            html_txt = r.read().decode("utf-8", errors="ignore")
+        snippets = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', html_txt, flags=re.S)
+        clean = [re.sub(r"<[^>]+>", "", s).strip() for s in snippets[:5]]
+        if clean:
+            return " | ".join(clean)[:1800]
     except Exception:
-        return ""
+        pass
+    return ""
 
 
 def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> dict:
-    """Call OpenAI, Gemini, or OpenAI-compatible LLM with retry & fallback on 503/429."""
+    if not llm_cfg.api_key:
+        raise RuntimeError(
+            "LLM API key is missing. Set OPENAI_API_KEY or GEMINI_API_KEY in your .env file or UI."
+        )
+
     if llm_cfg.provider == "gemini":
-        import time
         from google import genai
         from google.genai import types
 
         client = genai.Client(api_key=llm_cfg.api_key)
-        candidates = [llm_cfg.model]
-        for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-4-hydrogen"):
-            if fb not in candidates:
-                candidates.append(fb)
-
-        last_err = None
-        for model_name in candidates:
-            for attempt in range(3):
-                try:
-                    resp = client.models.generate_content(
-                        model=model_name,
-                        contents=user_prompt,
-                        config=types.GenerateContentConfig(
-                            system_instruction=system_prompt,
-                            temperature=llm_cfg.temperature,
-                            response_mime_type="application/json",
-                        ),
-                    )
-                    return json.loads(resp.text)
-                except Exception as exc:
-                    last_err = exc
-                    msg = str(exc)
-                    if "404" in msg or "NOT_FOUND" in msg:
-                        break
-                    if "503" in msg or "429" in msg or "UNAVAILABLE" in msg or "RESOURCE_EXHAUSTED" in msg:
-                        time.sleep(2.5 * (attempt + 1))
-                        continue
-                    raise
-        raise RuntimeError(f"Gemini API tạm thời quá tải (503/429) ở tất cả model dự phòng: {last_err}")
+        resp = client.models.generate_content(
+            model=llm_cfg.model,
+            contents=f"{system_prompt}\n\n{user_prompt}",
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=llm_cfg.temperature,
+            ),
+        )
+        return json.loads(resp.text)
 
     from openai import OpenAI
 
@@ -329,8 +389,125 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
             {"role": "user", "content": user_prompt},
         ],
     )
-    raw = resp.choices[0].message.content or "{}"
-    return json.loads(raw)
+    return json.loads(resp.choices[0].message.content)
+
+
+def _summarize_long_transcript(transcript: List[dict], movie_title: str, llm_cfg: LLMConfig) -> str:
+    """v0.2.88: For long movies (>250 subtitle lines), summarize dialogue in chunks so AI retains full plot."""
+    if not transcript or len(transcript) <= 250:
+        return ""
+    chunk_size = 180
+    summaries: List[str] = []
+    for i in range(0, min(len(transcript), 900), chunk_size):
+        chunk = transcript[i : i + chunk_size]
+        lines = [f"[{c['start']:.0f}s] {c['text']}" for c in chunk]
+        try:
+            res = _call_llm_json(
+                llm_cfg,
+                "Tóm tắt ngắn gọn mạch truyện và tên nhân vật xuất hiện trong đoạn phụ đề phim. Trả về JSON: {\"summary\": \"...\"}",
+                json.dumps({"movie": movie_title, "lines": lines}, ensure_ascii=False),
+            )
+            if res.get("summary"):
+                summaries.append(str(res["summary"]).strip())
+        except Exception:
+            continue
+    return " | ".join(summaries)[:2600]
+
+
+def _deduplicate_adjacent_sentences(segments: List[ScriptSegment]) -> List[ScriptSegment]:
+    """v0.3.1: Remove accidental repeated boundary sentence between consecutive segments."""
+    prev_last = ""
+    for seg in segments:
+        sents = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", seg.narration_text) if s.strip()]
+        if sents and prev_last and sents[0].lower() == prev_last.lower():
+            sents = sents[1:]
+            if sents:
+                seg.narration_text = " ".join(sents)
+        if sents:
+            prev_last = sents[-1]
+    return segments
+
+
+def _audit_and_refine_segments(
+    cfg: ReviewConfig,
+    segments: List[ScriptSegment],
+    clip_map: Dict[int, dict],
+    lore_context: str,
+    eff_speed: float,
+    cancel_event: Optional[threading.Event] = None,
+) -> List[ScriptSegment]:
+    """
+    v0.4.5 + v0.3.15 + v0.3.6:
+    Audit each generated block for:
+    1) Generic forbidden terms ('nam chính', 'nữ chính', 'nam áo trắng'...)
+    2) Severe duration overshoot (>1.35x clip duration) or undershoot (<0.40x)
+    Rewrite ONLY the flagged blocks so pacing & scene sync stay tight without spoilers.
+    """
+    wps = 2.9 * eff_speed
+    flagged = []
+    for seg in segments:
+        clip_dur = sum(clip_map.get(cid, {}).get("duration_sec", 8.0) for cid in seg.clip_indices)
+        words = len(seg.narration_text.split())
+        est_sec = words / max(1.5, wps)
+        has_generic = bool(GENERIC_FORBIDDEN_RE.search(seg.narration_text))
+        too_long = clip_dur > 4.0 and est_sec > clip_dur * 1.35
+        too_short = clip_dur > 6.0 and est_sec < clip_dur * 0.35
+        if has_generic or too_long or too_short:
+            target_w = max(12, int(round(clip_dur * wps)))
+            flagged.append(
+                {
+                    "segment_id": seg.segment_id,
+                    "clip_indices": seg.clip_indices,
+                    "clips": [clip_map.get(cid, {}) for cid in seg.clip_indices],
+                    "current_text": seg.narration_text,
+                    "target_words": target_w,
+                    "issues": [
+                        x
+                        for x, cond in (
+                            ("contains_generic_pronoun", has_generic),
+                            ("too_long_vs_video", too_long),
+                            ("too_short_vs_video", too_short),
+                        )
+                        if cond
+                    ],
+                }
+            )
+
+    if not flagged:
+        return segments
+
+    check_cancelled(cancel_event)
+    try:
+        fix_res = _call_llm_json(
+            cfg.llm,
+            (
+                "Bạn là biên tập viên kịch bản review phim ngôi thứ 3. Hãy viết lại CHỈ những đoạn bị gắn cờ dưới đây sao cho: "
+                "1) Tuyệt đối không dùng 'nam chính', 'nữ chính', 'nhân vật chính', 'nam áo trắng', 'người đàn ông kia' — bắt buộc gọi đúng TÊN RIÊNG từ character_roster/lore_context hoặc vai trò cụ thể. "
+                "2) Bám sát đúng diễn biến đang chiếu trong clips của đoạn đó, KHÔNG kể trước sự việc của cảnh sau. "
+                "3) Số từ bám sát target_words để khớp khít với độ dài đoạn hình. "
+                "Trả về JSON: {\"segments\": [{\"segment_id\": 1, \"narration_text\": \"...\"}]}"
+            ),
+            json.dumps(
+                {
+                    "movie_title": cfg.movie_title,
+                    "character_roster": cfg.character_roster,
+                    "lore_context": lore_context[:1200],
+                    "flagged_segments": flagged[:12],
+                },
+                ensure_ascii=False,
+            ),
+        )
+        fixed_map = {
+            int(item["segment_id"]): _sanitize_for_tts_and_platform(str(item["narration_text"]), target_lang=cfg.script_language)
+            for item in fix_res.get("segments", [])
+            if item.get("narration_text")
+        }
+        for seg in segments:
+            if seg.segment_id in fixed_map and fixed_map[seg.segment_id]:
+                seg.narration_text = fixed_map[seg.segment_id]
+    except Exception:
+        pass
+    return segments
 
 
 def generate_review_script(
@@ -341,8 +518,8 @@ def generate_review_script(
     cancel_event: Optional[threading.Event] = None,
 ) -> ReviewScript:
     """
-    Generate a smooth, frame-synced review script for any content_type,
-    with emotion tags, natural pacing pauses, and optional multi-voice assignment.
+    Generate a smooth, frame-synced review script for any content_type & review_style,
+    with story adherence control, anti-spoiler per-block auditing, and TTS sanitization.
     """
     if transcript is None:
         if cfg.source_srt and cfg.source_srt.exists():
@@ -351,57 +528,65 @@ def generate_review_script(
             transcript = transcribe_video_whisper(cfg.input_video, cfg.whisper_model, cancel_event=cancel_event)
 
     clip_summaries = []
+    clip_map: Dict[int, dict] = {}
     for c in clips:
         nearby_lines = [
             t["text"]
             for t in (transcript or [])
             if t["end"] >= c.start - 5.0 and t["start"] <= c.end + 5.0
         ]
-        clip_summaries.append(
-            {
-                "clip_index": c.index,
-                "time_range": f"{c.start:.1f}s - {c.end:.1f}s",
-                "duration_sec": c.duration,
-                "reason": c.reason,
-                "visual_description": (visual_descriptions or {}).get(c.index, ""),
-                "dialogue_context": " | ".join(nearby_lines[:4]) if nearby_lines else "",
-            }
-        )
+        summary_item = {
+            "clip_index": c.index,
+            "time_range": f"{c.start:.1f}s - {c.end:.1f}s",
+            "duration_sec": c.duration,
+            "reason": c.reason,
+            "visual_description": (visual_descriptions or {}).get(c.index, ""),
+            "dialogue_context": " | ".join(nearby_lines[:4]) if nearby_lines else "",
+        }
+        clip_summaries.append(summary_item)
+        clip_map[c.index] = summary_item
 
     eff_speed = max(0.75, min(1.6, float(cfg.omnivoice.speed or 1.12)))
     lore_context = ""
     if getattr(cfg.llm, "enable_web_search", True):
         lore_context = search_movie_lore(cfg.movie_title, cfg.llm)
 
+    long_plot_summary = _summarize_long_transcript(transcript or [], cfg.movie_title, cfg.llm)
+
+    # v0.4.0: Calibrated word rate matching speaking speed
     target_words = int((cfg.target_duration_sec / 60.0) * 175 * eff_speed)
     lang_label = "Vietnamese" if cfg.script_language == "vi" else cfg.script_language
     persona = CONTENT_PERSONAS.get(cfg.content_type, CONTENT_PERSONAS["movie_review"])
+    style_guide = REVIEW_STYLE_GUIDES.get(getattr(cfg, "review_style", "storyteller"), REVIEW_STYLE_GUIDES["storyteller"])
+    adherence = max(1, min(10, int(getattr(cfg, "story_adherence", 8))))
+    adherence_note = (
+        f"MỨC BÁM PHIM = {adherence}/10: "
+        + (
+            "Ưu tiên tối đa kể sát diễn biến cốt truyện trên từng cảnh, nhận xét thật thưa và ngắn."
+            if adherence >= 8
+            else ("Cân bằng giữa kể diễn biến và chen nhận xét/phân tích." if adherence >= 5 else "Bình luận, phân tích và pha trò nhiều hơn bên cạnh việc bám mạch truyện.")
+        )
+    )
     available_voices = list(cfg.omnivoice.voices.keys()) or ["default"]
 
     system_prompt = (
-        f"{persona} Write in {lang_label}. "
-        "PHONG CÁCH GIỌNG VĂN BẮT BUỘC: Giọng kể chuyện của reviewer người miền Bắc — thẳng thắn, tự nhiên, hơi gắt và thô bạo một chút cho cuốn, đậm chất đời thường (dùng tự nhiên kiểu: 'nói thẳng ra là', 'căng đét', 'gáy sớm ăn gì', 'không nói nhiều', 'toang thật sự'). "
+        f"{persona} {style_guide} {adherence_note} Write in {lang_label}. "
+        "PHONG CÁCH GIỌNG VĂN BẮT BUỘC: Giọng kể chuyện của reviewer người miền Bắc — thẳng thắn, tự nhiên, hơi gắt nhẹ cho cuốn, đậm chất đời thường. "
         "QUY TẮC BẮT BUỘC VỀ NGÔI KỂ, TÊN NHÂN VẬT & NHỊP ĐỌC LIÊN TỤC: "
         "1) CẤM TUYỆT ĐỐI NGÔI KỂ THỨ 1: Không bao giờ xưng 'tôi', 'mình', 'tao', 'chúng tôi' trong lời dẫn chuyện. BẮT BUỘC dùng ngôi kể thứ 3. "
-        "2) CẤM TUYỆT ĐỐI CÁC TỪ CHUNG CHUNG: Cấm hoàn toàn các từ 'nam chính', 'nữ chính', 'nhân vật chính', 'chàng trai kia', 'cô gái kia', 'lão già', 'lão giả', 'một cao thủ', 'nam áo trắng', 'lão già áo trắng'. " 
-        "BẮT BUỘC gọi đúng TÊN RIÊNG của nhân vật, tông môn, chiêu thức lấy từ movie_lore_context, title và dialogue_context/SRT (ví dụ: Vương Lâm, Thanh Thủy, Diêu gia, Lôi Tiên Điện, Hô Phong, Hoán Vũ...). Nếu SRT bị lỗi nghe nhầm chính tả (vd 'Nhiêu Gia' -> 'Diêu gia', 'hồ phông' -> 'Hô Phong'), hãy tự đối chiếu movie_lore_context để sửa lại cho chuẩn! "
-        "3) CẤM TUYỆT ĐỐI tả kỹ thuật quay phim ('góc quay', 'máy quay', 'ống kính', 'khung hình', 'cận cảnh', 'toàn cảnh'). "
-        "4) BÁM SÁT KHUNG HÌNH & CỐT TRUYỆN: Chỉ kể hành động cốt truyện chính và diễn biến nhân vật đang diễn ra trên cảnh đó; CẤM tả dáng đi, ánh mắt, không khí rườm rà và CẤM bịa chuyện không có trên hình. NGHE ĐẾN ĐÂU HIỂU NGAY ĐẾN ĐÓ & ĐỌC KHÔNG NGỪNG: Mỗi đoạn phải kể thẳng AI đang làm GÌ với AI và TẠI SAO ngay tại cảnh đó theo mạch nhân-quả liên tục ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...', 'Thế là...'). Câu ngắn dứt khoát, nối đuôi nhau liên tục không nghỉ chết như video review mẫu! "
-        "BỘ TỪ KHÓA THEO THỂ LOẠI PHIM (tự nhận diện thể loại phù hợp nhất): "
-        "- Hành động/Võ thuật: nghẹt thở, mãn nhãn, cận chiến khốc liệt, tung đòn chí mạng, cuộc thanh trừng, không một động tác thừa. "
-        "- Tâm lý/Trinh thám/Giật gân: hack não, cú bẻ lái không tưởng, thao túng tâm lý, chiếc mặt nạ hoàn hảo, lật tẩy chân tướng, rợn tóc gáy. "
-        "- Kinh dị/Sinh tồn: rùng rợn, ám ảnh tột độ, không gian ngột ngạt, ranh giới sinh tử, cơn ác mộng thực sự mới bắt đầu. "
-        "- Tình cảm/Chữa lành: thanh xuân rực rỡ, duyên phận trớ trêu, vết thương lòng, vỡ òa cảm xúc, day dứt khôn nguôi. "
-        "- Viễn tưởng/Tiên hiệp/Anime: thế giới quan đồ sộ, nghịch thiên cải mệnh, thức tỉnh sức mạnh, bùng nổ, trận chiến hủy thiên diệt địa. "
-        "- Hài hước/Đời thường: dở khóc dở cười, tình huống tréo ngoe, pha xử lý đi vào lòng đất, cười ra nước mắt. "
+        "2) CẤM TUYỆT ĐỐI CÁC TỪ CHUNG CHUNG: Cấm hoàn toàn các từ 'nam chính', 'nữ chính', 'nhân vật chính', 'chàng trai kia', 'cô gái kia', 'lão già', 'lão giả', 'một cao thủ', 'nam áo trắng', 'lão già áo trắng'. "
+        "BẮT BUỘC gọi đúng TÊN RIÊNG của nhân vật, tông môn, chiêu thức lấy từ movie_lore_context, character_roster_override, title và dialogue_context/SRT. Nếu SRT bị lỗi nghe nhầm chính tả, hãy tự đối chiếu movie_lore_context để sửa lại cho chuẩn! Nếu không chắc tên một nhân vật phụ, gọi theo vai trò cụ thể chứ không đoán bừa. "
+        "3) CẤM TUYỆT ĐỐI tả kỹ thuật quay phim ('góc quay', 'máy quay', 'ống kính', 'khung hình', 'cận cảnh', 'toàn cảnh') và CẤM tả dáng đi, ánh mắt, không khí rườm rà. "
+        "4) BÁM SÁT CẢNH HIỆN TẠI & CHỐNG SPOILER: Mỗi đoạn chỉ kể đúng AI đang làm GÌ với AI và TẠI SAO ở ngay clip đó, TUYỆT ĐỐI không kể trước sự việc của đoạn phim sau! Nối mạch mượt giữa các cảnh cách quãng ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...'). Câu ngắn dứt khoát, đọc liên tục không nghỉ chết. "
         "CẤU TRÚC KỊCH BẢN: "
-        "- Đoạn 1 (Hook 3-5s đầu): Mở đầu gây sốc hoặc hỏi ngược đánh thẳng vào tình huống éo le nhất. "
-        "- Thân bài: Kể mạch truyện liền mạch, dùng từ nối chuyển cảnh mượt ('Tưởng chừng đã an toàn nhưng không', 'Mọi chuyện bắt đầu vượt tầm kiểm soát', 'Nút thắt dần được hé lộ'). "
-        "- Đoạn cuối (Kết & CTA): Đúc kết ngắn gọn + 1 câu hỏi mở kích thích người xem bình luận. "
+        "- Đoạn 1 (Hook 3-5s đầu): Mở đầu gây tò mò đánh thẳng vào tình huống éo le, nêu tình huống + vai trò trước rồi mới gọi tên nhân vật. "
+        "- Thân bài: Kể mạch truyện liền mạch theo từng khối clip. "
+        "- Đoạn cuối (Kết & Đánh giá): Đúc kết ngắn gọn đánh giá tổng thể bộ phim + 1 câu hỏi mở kích thích bình luận. "
         "LÁCH TỪ NHẠY CẢM & TỐI ƯU TTS: "
-        "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, hiếp dâm, ma túy, xác chết -> thay bằng: đăng xuất, bay màu, tự kết liễu, xâm hại, chất cấm, cái xác (với chiêu thức tu tiên như huyết hải thì giữ tự nhiên là huyết hải, không dịch ngô nghê thành chất lỏng màu đỏ). "
-        "- Viết câu ngắn 15-25 từ, ngắt nghỉ rõ bằng dấu phẩy và dấu chấm, KHÔNG dùng ký tự đặc biệt (*, #, ...). Phiên âm dễ đọc nếu gặp tên khó. "
-        "XỬ LÝ ĐA NGÔN NGỮ & CHỐNG VẤP CHỮ TTS: Nếu phụ đề/thoại gốc là tiếng Trung, Nhật, Hàn, Anh hoặc bất kỳ tiếng nước ngoài nào, BẮT BUỘC dịch & chuyển ngữ 100% sang tiếng Việt chuẩn tự nhiên. TUYỆT ĐỐI KHÔNG để sót chữ tượng hình (汉字, かな, 한글) hay câu ngoại ngữ nguyên gốc trong narration_text. Tên nhân vật/tông môn/địa danh nước ngoài phải chuyển sang phiên âm Hán-Việt chuẩn (vd: 王林 -> Vương Lâm) hoặc phiên âm dễ đọc tiếng Việt. Không dùng số La Mã (II, III -> phần 2, phần 3), không dùng ký hiệu (&, %, /, ~, ngoặc đơn), ngắt câu bằng dấu phẩy/chấm rõ ràng để giọng đọc không bao giờ vấp chữ." "Return strict JSON matching the requested schema."
+        "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, hiếp dâm, ma túy, xác chết -> thay bằng: cho bay màu, đăng xuất, tự kết liễu, xâm hại, chất cấm, cái xác (với chiêu thức tu tiên như huyết hải thì giữ tự nhiên là huyết hải). "
+        "- KHÔNG viết tắt kiểu 'Dr.', 'Mr.', 'Mrs.', 'TP.', KHÔNG để dấu ':' hay '-' ở đầu câu, KHÔNG dùng số La Mã hoặc ký tự đặc biệt (*, #, ...). "
+        "XỬ LÝ ĐA NGÔN NGỮ: Nếu ngôn ngữ đầu ra là tiếng Việt, dịch & chuyển ngữ 100% sang tiếng Việt chuẩn, tên nhân vật viết chữ Latin (Hán-Việt), TUYỆT ĐỐI không để sót chữ Hán/Hàn/Nhật. "
+        "Return strict JSON matching the requested schema."
     )
 
     voice_instruction = (
@@ -412,11 +597,14 @@ def generate_review_script(
 
     user_prompt = json.dumps(
         {
-            "task": f"Write a complete {cfg.content_type} narration script.",
+            "task": f"Write a complete {cfg.content_type} narration script in '{getattr(cfg, 'review_style', 'storyteller')}' style.",
             "title": cfg.movie_title,
             "movie_lore_context": lore_context,
+            "long_movie_plot_summary": long_plot_summary,
             "character_roster_override": cfg.character_roster,
             "content_type": cfg.content_type,
+            "review_style": getattr(cfg, "review_style", "storyteller"),
+            "story_adherence": adherence,
             "target_duration_sec": cfg.target_duration_sec,
             "target_total_words": target_words,
             "language": cfg.script_language,
@@ -424,12 +612,12 @@ def generate_review_script(
             "available_clips": clip_summaries,
             "instructions": [
                 "Group consecutive clip_index values into cohesive narrative segments.",
-                "Every segment's narration_text MUST describe or react to the exact visual_description of its clip_indices.",
+                "Every segment's narration_text MUST match the exact visual_description of its clip_indices without spoiling later clips.",
                 f"Total narration word count across all segments MUST be close to {target_words} words (~{cfg.target_duration_sec}s).",
                 "Assign emotion_tag from: neutral, dramatic, excited, sad, humorous, whisper.",
-                "Assign pause_ms between 10 and 40 for fast, continuous non-stop narration matching the sample video.",
+                "Assign pause_ms between 10 and 40 for fast, continuous non-stop narration.",
                 voice_instruction,
-                "Output JSON: {\"segments\": [{\"segment_id\": 1, \"clip_indices\": [1, 2], \"narration_text\": \"...\", \"estimated_duration_sec\": 14.0, \"emotion_tag\": \"dramatic\", \"voice_id\": \"default\", \"pause_ms\": 220}]}",
+                'Output JSON: {"segments": [{"segment_id": 1, "clip_indices": [1, 2], "narration_text": "...", "estimated_duration_sec": 14.0, "emotion_tag": "dramatic", "voice_id": "default", "pause_ms": 20}]}',
             ],
         },
         ensure_ascii=False,
@@ -478,6 +666,9 @@ def generate_review_script(
         for idx, seg in enumerate(raw_segments)
         if seg.get("narration_text") and seg.get("clip_indices")
     ]
+
+    segments = _audit_and_refine_segments(cfg, segments, clip_map, lore_context, eff_speed, cancel_event=cancel_event)
+    segments = _deduplicate_adjacent_sentences(segments)
 
     return ReviewScript(
         movie_title=cfg.movie_title,

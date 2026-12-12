@@ -63,6 +63,7 @@ def _split_text_to_chunks(text: str, max_chars: int = 42) -> List[str]:
     clean = _clean_sub_text(text)
     if not clean:
         return []
+    clean = re.sub(r"\b(Dr|Mr|Mrs|Ms|Prof|TP|St)\.\s+", r"\1. ", clean, flags=re.IGNORECASE)
     words = clean.split()
     chunks: List[str] = []
     buf: List[str] = []

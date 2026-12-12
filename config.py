@@ -10,52 +10,64 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class RenderCancelledError(Exception):
-    """Raised when the user cancels an active generation/render job."""
+    """Raised immediately when the user clicks Cancel/Stop."""
 
 
 def check_cancelled(cancel_event: Optional[threading.Event]) -> None:
     if cancel_event is not None and cancel_event.is_set():
-        raise RenderCancelledError("Đã hủy tạo video theo yêu cầu của bạn.")
+        raise RenderCancelledError("Đã hủy tiến trình theo yêu cầu của bạn.")
 
 
 def run_cancellable_subprocess(
     cmd: List[str],
     cancel_event: Optional[threading.Event] = None,
-    text: bool = True,
+    poll_interval: float = 0.05,
 ) -> subprocess.CompletedProcess:
-    """Run a subprocess and terminate it promptly if cancel_event is set."""
+    """Run subprocess (e.g., ffmpeg) while polling cancel_event so Stop kills it within 50ms."""
     check_cancelled(cancel_event)
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=text,
     )
-    if cancel_event is None:
-        stdout, stderr = proc.communicate()
-        return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
-
-    while proc.poll() is None:
-        if cancel_event.is_set():
-            proc.terminate()
-            try:
-                proc.wait(timeout=0.35)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
-            raise RenderCancelledError("Đã hủy tiến trình FFmpeg theo yêu cầu.")
-        time.sleep(0.05)
-
-    stdout, stderr = proc.communicate()
-    return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+    try:
+        while True:
+            ret = proc.poll()
+            if ret is not None:
+                stdout_b, stderr_b = proc.communicate()
+                if ret != 0:
+                    err_text = stderr_b.decode("utf-8", errors="ignore") if stderr_b else ""
+                    raise subprocess.CalledProcessError(ret, cmd, output=stdout_b, stderr=stderr_b)
+                return subprocess.CompletedProcess(cmd, ret, stdout_b, stderr_b)
+            if cancel_event is not None and cancel_event.is_set():
+                proc.terminate()
+                try:
+                    proc.wait(timeout=0.4)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                raise RenderCancelledError("Đã hủy tiến trình FFmpeg ngay lập tức.")
+            time.sleep(poll_interval)
+    except BaseException:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        raise
 
 
 ContentType = Literal[
     "movie_review",
-    "product_review",
-    "sports_highlight",
-    "gaming_recap",
-    "vlog_documentary",
+    "anime_recap",
+    "short_drama",
+    "documentary",
+    "gaming_story",
+]
+
+ReviewStyle = Literal[
+    "storyteller",
+    "concise",
+    "witty",
+    "deep_analysis",
 ]
 
 
@@ -164,15 +176,23 @@ class VideoOutputConfig(BaseModel):
     crop_top_pct: float = Field(default=0.10, ge=0.0, le=0.25)
     blur_hardsub: bool = False
     hardsub_region_pct: float = Field(default=0.16, ge=0.05, le=0.35)
+    auto_detect_sub_region: bool = False
     delogo_rect: Optional[str] = None
 
     anti_cid_slight_crop: bool = True
     mirror_flip: bool = False
     color_grade_anti_cid: bool = True
+    color_brightness: float = Field(default=0.0, ge=-0.25, le=0.25)
+    color_contrast: float = Field(default=1.04, ge=0.75, le=1.35)
+    color_saturation: float = Field(default=1.08, ge=0.60, le=1.60)
+    color_sharpness: float = Field(default=0.35, ge=0.0, le=1.5)
+    color_vignette: bool = False
+
     ken_burns: bool = False
     speed_factor: float = Field(default=1.03, ge=0.95, le=1.15)
     audio_pitch_shift: float = Field(default=1.02, ge=0.92, le=1.08)
     xfade_sec: float = Field(default=0.20, ge=0.0, le=1.0)
+    auto_h264_proxy: bool = True
 
     intro_title_card: bool = True
     intro_duration_sec: float = Field(default=3.0, ge=1.0, le=6.0)
@@ -186,6 +206,8 @@ class ReviewConfig(BaseModel):
     output_dir: Path = Path("output_review")
     movie_title: str = "Review Video"
     content_type: ContentType = "movie_review"
+    review_style: ReviewStyle = "storyteller"
+    story_adherence: int = Field(default=8, ge=1, le=10)
     multi_voice_dialogue: bool = False
     duration_mode: Literal["auto", "manual"] = "auto"
     target_coverage_pct: int = Field(default=65, ge=25, le=90)
@@ -195,9 +217,16 @@ class ReviewConfig(BaseModel):
     source_srt: Optional[Path] = None
     generate_metadata: bool = True
     character_roster: List[Dict[str, str]] = Field(default_factory=list)
-    ad_skip_mode: Literal['off', 'auto', 'manual'] = 'off'
-    ad_skip_ranges: str = ''
+    ad_skip_mode: Literal["off", "auto", "manual"] = "off"
+    ad_skip_ranges: str = ""
+    ad_skip_action: Literal["cut", "blur"] = "cut"
     elastic_av_sync: bool = True
+
+    # Thumbnail options (v0.3.23)
+    thumb_black_bars: bool = False
+    thumb_bar_top_text: str = ""
+    thumb_bar_bottom_text: str = ""
+    thumb_timestamp_sec: Optional[float] = None
 
     clips: ClipRuleConfig = Field(default_factory=ClipRuleConfig)
     omnivoice: OmniVoiceConfig = Field(default_factory=OmniVoiceConfig)

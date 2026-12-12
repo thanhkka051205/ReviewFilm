@@ -24,11 +24,13 @@ from config import (
     VoiceProfile,
     check_cancelled,
 )
-from metadata_generator import generate_seo_metadata, generate_thumbnail
+from metadata_generator import generate_seo_metadata, generate_thumbnail, load_thumbnail_preset, save_thumbnail_preset
 from scene_extractor import (
     HighlightClip,
     check_media_health,
     compute_auto_target_duration,
+    detect_hardsub_region,
+    ensure_h264_working_copy,
     extract_highlights,
     get_video_duration,
     validate_clip_rules,
@@ -240,6 +242,9 @@ def _build_config(
     instruct: str, voice_speed: float, clone_steps: int, pause_ms: int, preprocess_ref: bool,
     bgm_file: Optional[str], orig_vol: float, bgm_vol: float,
     elastic_av_sync: bool, ad_skip_mode: str, ad_skip_ranges: str, use_char_roster: bool, char_roster_df,
+    review_style: str, story_adherence: int, ad_skip_action: str, auto_h264_proxy: bool,
+    color_brightness: float, color_contrast: float, color_saturation: float, color_sharpness: float, color_vignette: bool,
+    thumb_black_bars: bool, thumb_bar_top_text: str, thumb_bar_bottom_text: str,
     staging_dir: Path,
 ) -> ReviewConfig:
     width, height = (1080, 1920) if aspect_ratio.startswith("9:16") else (1920, 1080)
@@ -287,10 +292,16 @@ def _build_config(
         script_language=primary_lang,
         whisper_model=(whisper_model or "base").strip(),
         source_srt=Path(source_srt_file) if source_srt_file else None,
+        review_style=(review_style or "storyteller"),  # type: ignore[arg-type]
+        story_adherence=int(story_adherence or 8),
         character_roster=parsed_roster,
-        ad_skip_mode=ad_skip_mode or 'off',
-        ad_skip_ranges=(ad_skip_ranges or '').strip(),
+        ad_skip_mode=ad_skip_mode or "off",
+        ad_skip_ranges=(ad_skip_ranges or "").strip(),
+        ad_skip_action=(ad_skip_action or "cut"),  # type: ignore[arg-type]
         elastic_av_sync=bool(elastic_av_sync),
+        thumb_black_bars=bool(thumb_black_bars),
+        thumb_bar_top_text=(thumb_bar_top_text or "").strip(),
+        thumb_bar_bottom_text=(thumb_bar_bottom_text or "").strip(),
         clips=ClipRuleConfig(
             max_clip_sec=min(float(max_clip_sec), 14.0),
             min_gap_sec=max(float(min_gap_sec), 8.0),
@@ -336,10 +347,16 @@ def _build_config(
             anti_cid_slight_crop=bool(anti_cid),
             mirror_flip=bool(mirror_flip),
             color_grade_anti_cid=bool(color_grade_anti_cid),
+            color_brightness=float(color_brightness or 0.0),
+            color_contrast=float(color_contrast or 1.04),
+            color_saturation=float(color_saturation or 1.08),
+            color_sharpness=float(color_sharpness or 0.35),
+            color_vignette=bool(color_vignette),
             ken_burns=bool(ken_burns),
             speed_factor=float(speed_factor),
             audio_pitch_shift=float(pitch_shift),
             xfade_sec=float(xfade_sec),
+            auto_h264_proxy=bool(auto_h264_proxy),
             intro_title_card=intro_card,
             outro_cta_card=outro_card,
             outro_cta_text=(outro_cta_text or "").strip() or "Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!",
@@ -359,6 +376,9 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
         elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
+        review_style, story_adherence, ad_skip_action, auto_h264_proxy,
+        color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette,
+        thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text,
     ) = args
 
     check_cancelled(CANCEL_EVENT)
@@ -372,13 +392,23 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df, staging_dir,
+        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
+        review_style, story_adherence, ad_skip_action, auto_h264_proxy,
+        color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette,
+        thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text, staging_dir,
     )
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
 
     check_cancelled(CANCEL_EVENT)
+    if cfg.video.auto_h264_proxy:
+        progress(0.08, desc="0/6 Kiểm tra codec video (tạo bản H.264 nếu là AV1/VP9)...")
+        cfg.input_video = ensure_h264_working_copy(cfg.input_video, cfg.output_dir / "proxy", cancel_event=CANCEL_EVENT)
     progress(0.15, desc="1/6 Đang phân tích cảnh highlight (≤14s, ≥8s)...")
-    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips, cancel_event=CANCEL_EVENT, ad_skip_mode=cfg.ad_skip_mode, ad_skip_ranges=cfg.ad_skip_ranges)
+    clips = extract_highlights(
+        cfg.input_video, cfg.target_duration_sec, cfg.clips,
+        ad_skip_mode=cfg.ad_skip_mode, ad_skip_ranges=cfg.ad_skip_ranges, ad_skip_action=cfg.ad_skip_action,
+        cancel_event=CANCEL_EVENT,
+    )
     (cfg.output_dir / "clips.json").write_text(
         json.dumps([c.to_dict() for c in clips], ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -421,6 +451,9 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
         elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
+        review_style, story_adherence, ad_skip_action, auto_h264_proxy,
+        color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette,
+        thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text,
     ) = args
 
     check_cancelled(CANCEL_EVENT)
@@ -434,7 +467,10 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df, staging_dir,
+        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
+        review_style, story_adherence, ad_skip_action, auto_h264_proxy,
+        color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette,
+        thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text, staging_dir,
     )
 
     clips_json_path = cfg.output_dir / "clips.json"
@@ -489,6 +525,8 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
     check_cancelled(CANCEL_EVENT)
     progress(0.92, desc="Đang tạo Metadata SEO & Thumbnail...")
     meta_txt, seo_data = generate_seo_metadata(cfg, script, cfg.output_dir)
+    if cfg.video.auto_h264_proxy:
+        cfg.input_video = ensure_h264_working_copy(cfg.input_video, cfg.output_dir / "proxy", cancel_event=CANCEL_EVENT)
     thumb_jpg = generate_thumbnail(
         cfg.input_video,
         clips,
@@ -499,6 +537,10 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         crop_bottom_pct=cfg.video.crop_bottom_pct if cfg.video.crop_remove_hardsub else 0.14,
         crop_top_pct=cfg.video.crop_top_pct if cfg.video.crop_remove_hardsub else 0.0,
         llm_cfg=cfg.llm,
+        black_bars=cfg.thumb_black_bars,
+        bar_top_text=cfg.thumb_bar_top_text,
+        bar_bottom_text=cfg.thumb_bar_bottom_text,
+        timestamp_sec=cfg.thumb_timestamp_sec,
     )
 
     out_files = [str(p) for k, p in sub_paths.items() if not k.startswith("_") and p.exists()]
@@ -506,13 +548,14 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
     return str(final_mp4), str(thumb_jpg), out_files, _format_seo_html(seo_data)
 
 
-def prepare_confirmation(action_type: str, *args):
+def prepare_confirmation(action_type: str, last_style: str, script_json_str: str, *args):
     """Show pre-run warning & confirmation box and hide the 3 main action buttons."""
     (
         uploaded_video, local_path, source_srt_file, whisper_model, movie_title, content_type,
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         *_rest,
     ) = args
+    cur_style = args[58] if len(args) > 58 else "storyteller"
     # Extract ov_mode from fixed position near end
     ov_mode = args[37]
     ref_audio = args[40]
@@ -543,6 +586,11 @@ def prepare_confirmation(action_type: str, *args):
             warnings.append(f"⚠️ <b>Cảnh báo file phim:</b> {hw_msg}")
     except Exception:
         pass
+    if action_type in ("all", "render") and (script_json_str or "").strip() and last_style and cur_style and last_style != cur_style:
+        warnings.append(
+            f"⚠️ <b>Đã đổi phong cách Review ({last_style} → {cur_style}):</b> "
+            "Kịch bản cũ vẫn dùng văn phong trước đó. Nếu bấm <b>Chạy Tự Động Tất Cả</b>, app sẽ tự viết lại lời bình mới!"
+        )
     if not warnings:
         warnings.append("✅ <b>Cấu hình ổn định:</b> Sẵn sàng xử lý ngay.")
 
@@ -606,6 +654,7 @@ def request_cancel_generation():
 
 def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json_str: str, *args, progress=gr.Progress()):
     staging_dir = _ensure_staging_dir(staging_dir_str)
+    cur_style = args[58] if len(args) > 58 else "storyteller"
     try:
         if action_type == "script":
             msg, clip_rows, new_script_json = _step_generate_script_internal(staging_dir, *args, progress=progress)
@@ -621,6 +670,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
                 gr.update(visible=True),   # action_row restored
                 gr.update(visible=False),  # processing_box hidden
                 gr.update(visible=False),  # save_confirm_row
+                cur_style,
             )
 
         if action_type == "render":
@@ -639,6 +689,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
                 gr.update(visible=True),   # action_row restored
                 gr.update(visible=False),  # processing_box hidden
                 gr.update(visible=True),   # save_confirm_row shown
+                gr.update(),
             )
 
         # Default: "all"
@@ -658,6 +709,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=True),   # save_confirm_row shown
+            cur_style,
         )
 
     except RenderCancelledError as exc:
@@ -673,6 +725,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=False),  # save_confirm_row
+            gr.update(),
         )
     except Exception as exc:
         return (
@@ -687,8 +740,53 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=False),  # save_confirm_row
+            gr.update(),
         )
 
+
+
+
+def _auto_detect_sub_ui(uploaded_video, local_path: str):
+    try:
+        vp = _resolve_video_path(uploaded_video, local_path)
+        bot, top = detect_hardsub_region(vp)
+        return int(round(bot * 100)), int(round(top * 100)), _spinner_html(f"Đã dò xong vùng phụ đề cứng: Đáy {int(round(bot*100))}%, Trên {int(round(top*100))}%.", state="done")
+    except Exception as exc:
+        return gr.update(), gr.update(), _spinner_html(f"Không dò được vùng sub: {exc}", state="warn")
+
+
+def _ad_skip_pill_html(mode: str, ranges: str) -> str:
+    if mode == "auto":
+        return "<span style='display:inline-block;padding:4px 10px;border-radius:999px;background:#064e3b;color:#6ee7b7;font-size:12px;font-weight:700;'>BẬT · Tự động bỏ đầu/đuôi</span>"
+    if mode == "manual":
+        cnt = len([x for x in (ranges or "").split(",") if "-" in x])
+        return f"<span style='display:inline-block;padding:4px 10px;border-radius:999px;background:#78350f;color:#fcd34d;font-size:12px;font-weight:700;'>BẬT · Thủ công ({cnt} mốc)</span>"
+    return "<span style='display:inline-block;padding:4px 10px;border-radius:999px;background:#1e293b;color:#94a3b8;font-size:12px;font-weight:700;'>TẮT</span>"
+
+
+def _repick_thumbnail_frame(
+    staging_dir_str: str, uploaded_video, local_path: str, movie_title: str,
+    crop_remove_hardsub: bool, crop_bottom_pct: int, crop_top_pct: int,
+    thumb_black_bars: bool, thumb_bar_top_text: str, thumb_bar_bottom_text: str,
+    ts_sec: float,
+):
+    try:
+        stage_dir = _ensure_staging_dir(staging_dir_str)
+        vp = _resolve_video_path(uploaded_video, local_path)
+        title = (movie_title or "").strip() or vp.stem.replace("_", " ")
+        out_jpg = stage_dir / "thumbnail.jpg"
+        generate_thumbnail(
+            vp, [], title, out_jpg,
+            crop_bottom_pct=(float(crop_bottom_pct or 0) / 100.0) if crop_remove_hardsub else 0.14,
+            crop_top_pct=(float(crop_top_pct or 0) / 100.0) if crop_remove_hardsub else 0.0,
+            black_bars=bool(thumb_black_bars),
+            bar_top_text=thumb_bar_top_text,
+            bar_bottom_text=thumb_bar_bottom_text,
+            timestamp_sec=float(ts_sec or 10.0),
+        )
+        return str(out_jpg), _spinner_html(f"Đã cập nhật Thumbnail tại giây {float(ts_sec):.1f}s!", state="done")
+    except Exception as exc:
+        return gr.update(), _spinner_html(f"Lỗi đổi khung hình Thumbnail: {exc}", state="warn")
 
 def _pick_save_path_native(default_filename: str) -> Optional[str]:
     """Open native OS Save File dialog (Windows Explorer) so user chooses where to save."""
@@ -1169,6 +1267,7 @@ STUDIO_THEME = gr.themes.Default(
 with gr.Blocks(title="Auto Review Studio Pro") as demo:
     pending_action_state = gr.State("")
     staging_dir_state = gr.State("")
+    last_script_style_state = gr.State("")
 
     gr.HTML(
         """
@@ -1209,6 +1308,18 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
             with gr.Row():
                 movie_title = gr.Textbox(label="Tiêu đề / Tên chủ đề", value="Phim Review")
                 content_type = gr.Dropdown(choices=CONTENT_TYPE_CHOICES, value="movie_review", label="Thể loại nội dung")
+            with gr.Row():
+                review_style = gr.Dropdown(
+                    [
+                        ("Kể chuyện cuốn hút (Storyteller)", "storyteller"),
+                        ("Ngắn gọn, súc tích (Concise)", "concise"),
+                        ("Hài hước, châm biếm (Witty)", "witty"),
+                        ("Phân tích chiều sâu (Deep Analysis)", "deep_analysis"),
+                    ],
+                    value="storyteller",
+                    label="Phong cách Review",
+                )
+                story_adherence = gr.Slider(1, 10, value=8, step=1, label="🎯 Độ bám phim (8-10: kể sát cảnh; 1-4: bình luận nhiều)")
             duration_mode = gr.Radio(
                 ["🤖 Tự động (giữ 60–70% nội dung & cao trào)", "🎚️ Tùy chỉnh phút"],
                 value="🤖 Tự động (giữ 60–70% nội dung & cao trào)",
@@ -1231,6 +1342,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 with gr.Row() as crop_pct_row:
                     crop_bottom_pct = gr.Slider(0, 30, value=18, step=1, label="Cắt đáy bỏ Hardsub (%)")
                     crop_top_pct = gr.Slider(0, 20, value=10, step=1, label="Cắt mép trên bỏ tiêu đề/logo (%)")
+                    btn_detect_sub = gr.Button("🔍 Tự dò vùng Sub", size="sm")
                 with gr.Row():
                     color_grade_anti_cid = gr.Checkbox(label="🎨 Chỉnh màu & độ nét nhẹ (đổi hash khung hình)", value=True)
                     mirror_flip = gr.Checkbox(label="🪞 Lật gương ngang (hflip lách bản quyền)", value=False)
@@ -1244,8 +1356,22 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                     delogo_rect = gr.Textbox(label="Xóa logo góc (x=..:y=..:w=..:h=..)", placeholder="x=20:y=20:w=160:h=60")
                 with gr.Row():
                     elastic_av_sync = gr.Checkbox(label="⏱️ Co giãn nhẹ tốc độ hình (±15%) cho khớp khít đầu-cuối giọng đọc", value=True)
+                    auto_h264_proxy = gr.Checkbox(label="⚡ Tự tạo bản H.264 nếu phim là AV1/VP9 (chạy nhanh hơn)", value=True)
+                with gr.Row():
                     ad_skip_mode = gr.Radio([("Tắt", "off"), ("Tự động bỏ đầu/đuôi", "auto"), ("Thủ công (mốc giây)", "manual")], value="off", label="🧹 Xóa QC / Đoạn thừa")
-                ad_skip_ranges = gr.Textbox(label="Mốc giây cần bỏ (vd: 0-15, 1140-1200)", placeholder="0-15, 1140-1200", visible=False)
+                    ad_skip_pill = gr.HTML(value=_ad_skip_pill_html("off", ""))
+                with gr.Row():
+                    ad_skip_ranges = gr.Textbox(label="Mốc giây cần bỏ/che (vd: 0-15, 1140-1200)", placeholder="0-15, 1140-1200", visible=False)
+                    ad_skip_action = gr.Radio([("Cắt bỏ đoạn", "cut"), ("Che chữ dải đáy", "blur")], value="cut", label="Cách xử lý mốc QC", visible=False)
+                with gr.Accordion("🎨 Chỉnh màu & Sắc nét Video (v0.2.93)", open=False):
+                    with gr.Row():
+                        color_brightness = gr.Slider(-0.20, 0.20, value=0.0, step=0.01, label="Độ sáng")
+                        color_contrast = gr.Slider(0.80, 1.30, value=1.04, step=0.01, label="Tương phản")
+                        color_saturation = gr.Slider(0.70, 1.50, value=1.08, step=0.02, label="Độ rực màu")
+                    with gr.Row():
+                        color_sharpness = gr.Slider(0.0, 1.2, value=0.35, step=0.05, label="Độ nét (Unsharp)")
+                        color_vignette = gr.Checkbox(label="Tối góc nhẹ (Vignette)", value=False)
+                        btn_reset_color = gr.Button("🔄 Đặt lại màu mặc định", size="sm")
                 with gr.Row():
                     intro_card = gr.Checkbox(label="Chèn Intro Title Card (3s)", value=True)
                     outro_card = gr.Checkbox(label="Chèn Outro CTA (4s)", value=True)
@@ -1340,8 +1466,20 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 btn_confirm_save = gr.Button("💾 Xác nhận & Lưu video vào máy", variant="primary")
                 btn_discard_video = gr.Button("🗑️ Hủy bỏ video này", variant="secondary")
 
+            with gr.Accordion("🖼️ Ảnh Bìa Dải Đen + Chữ & Mẫu Preset (v0.3.23)", open=False):
+                thumb_black_bars = gr.Checkbox(label="Thêm Dải đen trên/dưới + Chữ trên dải", value=False)
+                with gr.Row():
+                    thumb_bar_top_text = gr.Textbox(label="Chữ dải trên (dùng {movie_title} để tự đổi tên phim)", placeholder="Review Phim: {movie_title}", value="Review Phim: {movie_title}")
+                    thumb_bar_bottom_text = gr.Textbox(label="Chữ dải dưới (tùy chọn)", placeholder="TÓM TẮT TRỌN BỘ")
+                with gr.Row():
+                    btn_save_thumb_preset = gr.Button("💾 Lưu mẫu ảnh bìa", size="sm")
+                    btn_load_thumb_preset = gr.Button("📂 Nạp mẫu ảnh bìa", size="sm")
             with gr.Row():
-                thumb_out = gr.Image(label="Thumbnail Viral (.jpg — Chỉ lưu khi bạn xác nhận lưu video)")
+                with gr.Column():
+                    thumb_out = gr.Image(label="Thumbnail Viral (.jpg — Chỉ lưu khi bạn xác nhận lưu video)")
+                    with gr.Row():
+                        thumb_ts_picker = gr.Number(value=15.0, minimum=0.0, label="Giây lấy khung hình khác")
+                        btn_repick_thumb = gr.Button("🖼️ Đổi khung hình Thumbnail", size="sm")
                 files_out = gr.File(label="Phụ đề (.srt) & metadata.txt", file_count="multiple")
             seo_preview_html = gr.HTML(visible=False)
             with gr.Tab("Kịch Bản AI (Có emotion_tag, voice_id, pause_ms)"):
@@ -1351,9 +1489,37 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
 
     # Dynamic Show / Hide Controls
     ad_skip_mode.change(
-        lambda m: gr.update(visible=(m == "manual")),
-        inputs=[ad_skip_mode],
-        outputs=[ad_skip_ranges],
+        lambda m, r: (gr.update(visible=(m == "manual")), gr.update(visible=(m == "manual")), _ad_skip_pill_html(m, r)),
+        inputs=[ad_skip_mode, ad_skip_ranges],
+        outputs=[ad_skip_ranges, ad_skip_action, ad_skip_pill],
+    )
+    ad_skip_ranges.change(
+        lambda m, r: _ad_skip_pill_html(m, r),
+        inputs=[ad_skip_mode, ad_skip_ranges],
+        outputs=[ad_skip_pill],
+    )
+    btn_detect_sub.click(
+        _auto_detect_sub_ui,
+        inputs=[uploaded_video, local_path],
+        outputs=[crop_bottom_pct, crop_top_pct, status_box],
+    )
+    btn_reset_color.click(
+        lambda: (0.0, 1.04, 1.08, 0.35, False),
+        outputs=[color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette],
+    )
+    btn_save_thumb_preset.click(
+        lambda b, t, bt: (save_thumbnail_preset(Path("thumbnail_preset.json"), b, t, bt, "ALL IN ONE", "{movie_title}"), _spinner_html("Đã lưu mẫu ảnh bìa!", state="done"))[1],
+        inputs=[thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text],
+        outputs=[status_box],
+    )
+    btn_load_thumb_preset.click(
+        lambda: (lambda d: (bool(d.get("black_bars", False)), d.get("bar_top_text", "Review Phim: {movie_title}"), d.get("bar_bottom_text", "")))(load_thumbnail_preset(Path("thumbnail_preset.json"))),
+        outputs=[thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text],
+    )
+    btn_repick_thumb.click(
+        _repick_thumbnail_frame,
+        inputs=[staging_dir_state, uploaded_video, local_path, movie_title, crop_remove_hardsub, crop_bottom_pct, crop_top_pct, thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text, thumb_ts_picker],
+        outputs=[thumb_out, status_box],
     )
     use_char_roster.change(
         lambda on: gr.update(visible=bool(on)),
@@ -1414,13 +1580,16 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
         elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
+        review_style, story_adherence, ad_skip_action, auto_h264_proxy,
+        color_brightness, color_contrast, color_saturation, color_sharpness, color_vignette,
+        thumb_black_bars, thumb_bar_top_text, thumb_bar_bottom_text,
     ]
 
     # Step A: Clicking any run button opens the warning & confirmation box
     for btn, act in [(btn_all, "all"), (btn_script, "script"), (btn_render, "render")]:
         btn.click(
-            lambda *a, _act=act: prepare_confirmation(_act, *a),
-            inputs=common_inputs,
+            lambda lstyle, sjson, *a, _act=act: prepare_confirmation(_act, lstyle, sjson, *a),
+            inputs=[last_script_style_state, script_editor] + common_inputs,
             outputs=[pending_action_state, action_row, confirm_box, confirm_summary_html, status_box],
         )
 
@@ -1441,6 +1610,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
             staging_dir_state, status_box, clips_table, script_editor,
             video_out, thumb_out, files_out, seo_preview_html,
             action_row, processing_box, save_confirm_row,
+            last_script_style_state,
         ],
     )
 

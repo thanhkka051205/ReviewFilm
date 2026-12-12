@@ -194,6 +194,35 @@ def _fit_font_to_width(
     return _load_clean_font(min_size)
 
 
+def save_thumbnail_preset(
+    preset_path: Path,
+    black_bars: bool,
+    bar_top_text: str,
+    bar_bottom_text: str,
+    top_line: str,
+    main_line: str,
+) -> Path:
+    preset_path.parent.mkdir(parents=True, exist_ok=True)
+    data = {
+        "black_bars": bool(black_bars),
+        "bar_top_text": bar_top_text or "Review Phim: {movie_title}",
+        "bar_bottom_text": bar_bottom_text or "",
+        "top_line": top_line or "ALL IN ONE",
+        "main_line": main_line or "{movie_title}",
+    }
+    preset_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return preset_path
+
+
+def load_thumbnail_preset(preset_path: Path) -> dict:
+    if not preset_path.exists():
+        return {}
+    try:
+        return json.loads(preset_path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def generate_thumbnail(
     video_path: Path,
     clips: List[HighlightClip],
@@ -204,6 +233,10 @@ def generate_thumbnail(
     crop_bottom_pct: float = 0.16,
     crop_top_pct: float = 0.0,
     llm_cfg: Optional[LLMConfig] = None,
+    black_bars: bool = False,
+    bar_top_text: Optional[str] = None,
+    bar_bottom_text: Optional[str] = None,
+    timestamp_sec: Optional[float] = None,
 ) -> Path:
     """
     Extract climax frame with hardsub/titles cropped out, optionally enhance via Gemini
@@ -212,7 +245,7 @@ def generate_thumbnail(
     """
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
     best_clip = max(clips, key=lambda c: c.score) if clips else None
-    ts = (best_clip.start + best_clip.duration * 0.5) if best_clip else 10.0
+    ts = float(timestamp_sec) if (timestamp_sec is not None and timestamp_sec >= 0) else ((best_clip.start + best_clip.duration * 0.5) if best_clip else 10.0)
 
     # 4K 16:9 canvas (3840x2160)
     tw, th = 3840, 2160
@@ -332,6 +365,22 @@ def generate_thumbnail(
         stroke_width=20,
         stroke_fill=(0, 0, 0),
     )
+
+    # v0.3.23: Optional Top/Bottom Black Bars with custom text (auto-swapping {movie_title})
+    if black_bars:
+        bar_h = 240
+        d.rectangle([(0, 0), (tw, bar_h)], fill=(8, 10, 16))
+        d.rectangle([(0, th - bar_h), (tw, th)], fill=(8, 10, 16))
+        t_txt = (bar_top_text or f"Review Phim: {movie_title}").replace("{movie_title}", movie_title).strip()
+        b_txt = (bar_bottom_text or "").replace("{movie_title}", movie_title).strip()
+        if t_txt:
+            bf_top = _fit_font_to_width(d, t_txt, start_size=108, max_width=tw - 220, min_size=56)
+            tb = d.textbbox((0, 0), t_txt, font=bf_top)
+            d.text(((tw - (tb[2] - tb[0])) // 2, (bar_h - (tb[3] - tb[1])) // 2 - 8), t_txt, font=bf_top, fill=(250, 204, 21))
+        if b_txt:
+            bf_bot = _fit_font_to_width(d, b_txt, start_size=96, max_width=tw - 220, min_size=52)
+            bb2 = d.textbbox((0, 0), b_txt, font=bf_bot)
+            d.text(((tw - (bb2[2] - bb2[0])) // 2, th - bar_h + (bar_h - (bb2[3] - bb2[1])) // 2 - 8), b_txt, font=bf_bot, fill=(255, 255, 255))
 
     # Save crisp 4K JPEG while keeping file size <= 1.95 MB (YouTube thumbnail limit is 2MB)
     for q in (94, 90, 86, 82, 76):

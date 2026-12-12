@@ -45,13 +45,17 @@ EMOTION_SPEED_MAP = {
 }
 
 
+_ABBREV_DOT_RE = re.compile(r"\b(Dr|Mr|Mrs|Ms|Prof|TP|St)\.", flags=re.IGNORECASE)
+
+
 def _split_sentences_for_pacing(text: str) -> List[str]:
-    """Split segment into short natural sentences/clauses for frame-accurate sub sync & breathing."""
+    """Split segment into short natural sentences/clauses without breaking after Dr./Mr./TP. (v0.3.1)."""
     clean = re.sub(r"\s+", " ", text).strip()
     if not clean:
         return []
-    parts = re.split(r"(?<=[.!?…])\s+", clean)
-    return [p.strip() for p in parts if p.strip() and any(ch.isalnum() for ch in p)]
+    protected = _ABBREV_DOT_RE.sub(lambda m: m.group(1) + "<DOT>", clean)
+    parts = re.split(r"(?<=[.!?…])\s+", protected)
+    return [p.replace("<DOT>", ".").strip() for p in parts if p.strip() and any(ch.isalnum() for ch in p)]
 
 
 def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
@@ -238,11 +242,38 @@ class OmniVoiceSynthesizer:
 
         if self.cfg.mode == "edge_tts":
             edge_v = self.cfg.edge_voice if profile.voice_id == "default" else "vi-VN-HoaiMyNeural"
+            alt_voice_map = {
+                "vi-VN-NamMinhNeural": "vi-VN-HoaiMyNeural",
+                "vi-VN-HoaiMyNeural": "vi-VN-NamMinhNeural",
+                "en-US-AndrewNeural": "en-US-JennyNeural",
+                "en-US-GuyNeural": "en-US-JennyNeural",
+                "en-US-JennyNeural": "en-US-GuyNeural",
+            }
+            candidates = [edge_v]
+            if edge_v in alt_voice_map:
+                candidates.append(alt_voice_map[edge_v])
+            for cand_v in candidates:
+                try:
+                    return _synth_edge_tts_wav(text, cand_v, eff_speed, out_wav, cancel_event=cancel_event)
+                except Exception as exc:
+                    if exc.__class__.__name__ == "RenderCancelledError":
+                        raise
+                    print(f"[Edge-TTS] Giọng {cand_v} tạm lỗi ở 1 câu ({exc}), thử giọng dự phòng...")
+            # v0.3.16: Try gTTS fallback for this single sentence before falling back to local, keep edge_tts for next sentence
             try:
-                return _synth_edge_tts_wav(text, edge_v, eff_speed, out_wav, cancel_event=cancel_event)
-            except Exception as exc:
-                print(f"[Edge-TTS] Tạm nghẽn kết nối ({exc}) -> Tự động chuyển sang OmniVoice Local!")
-                self.cfg.mode = "local"
+                from gtts import gTTS
+                lang_code = edge_v.split("-")[0] if "-" in edge_v else "vi"
+                tmp_mp3 = out_wav.with_suffix(".gtts.mp3")
+                gTTS(text=text, lang=lang_code).save(str(tmp_mp3))
+                subprocess.run(
+                    ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(tmp_mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
+                    check=True, capture_output=True,
+                )
+                tmp_mp3.unlink(missing_ok=True)
+                data, sr = sf.read(str(out_wav), dtype="float32")
+                return data, float(len(data) / sr)
+            except Exception:
+                print("[Edge-TTS] Dùng OmniVoice Local tạm cho câu này, câu sau quay lại Edge-TTS.")
 
         if self.cfg.mode == "api":
             url = f"{self.cfg.api_url.rstrip('/')}/api/tts"

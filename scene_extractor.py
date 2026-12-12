@@ -6,9 +6,10 @@ import subprocess
 import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import numpy as np
+from PIL import Image
 
 from config import ClipRuleConfig, check_cancelled, run_cancellable_subprocess
 
@@ -48,6 +49,158 @@ def get_video_duration(video_path: Path) -> float:
     return float(data["format"]["duration"])
 
 
+def get_video_codec(video_path: Path) -> str:
+    """Return primary video stream codec_name (e.g. h264, hevc, av1, vp9)."""
+    try:
+        cmd = [
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "json",
+            str(video_path),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        if res.returncode == 0:
+            streams = json.loads(res.stdout).get("streams", [])
+            if streams:
+                return str(streams[0].get("codec_name", "")).lower()
+    except Exception:
+        pass
+    return ""
+
+
+def _pick_h264_encoder() -> List[str]:
+    """Prefer hardware H.264 encoder (NVENC/QSV/AMF) when available, else fast CPU libx264."""
+    try:
+        res = subprocess.run(["ffmpeg", "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=5)
+        txt = res.stdout or ""
+        if "h264_nvenc" in txt:
+            return ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "22"]
+        if "h264_qsv" in txt:
+            return ["-c:v", "h264_qsv", "-preset", "veryfast", "-global_quality", "22"]
+        if "h264_amf" in txt:
+            return ["-c:v", "h264_amf", "-quality", "speed"]
+    except Exception:
+        pass
+    return ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "20"]
+
+
+def ensure_h264_working_copy(
+    video_path: Path,
+    work_dir: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Path:
+    """
+    v0.3.9: If source video uses AV1/VP9 (very slow random seek in FFmpeg),
+    transcode a fast H.264 working copy once so scene detection, preview, and cutting run smoothly.
+    """
+    codec = get_video_codec(video_path)
+    if codec not in {"av1", "vp9", "vp8"}:
+        return video_path
+
+    work_dir.mkdir(parents=True, exist_ok=True)
+    proxy_path = work_dir / f"{video_path.stem}_h264_work.mp4"
+    if proxy_path.exists() and proxy_path.stat().st_size > 1024 * 100:
+        return proxy_path
+
+    enc_args = _pick_h264_encoder()
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-i",
+        str(video_path),
+        *enc_args,
+        "-g",
+        "30",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "160k",
+        "-movflags",
+        "+faststart",
+        str(proxy_path),
+    ]
+    try:
+        run_cancellable_subprocess(cmd, cancel_event=cancel_event)
+        if proxy_path.exists() and proxy_path.stat().st_size > 0:
+            return proxy_path
+    except Exception:
+        if proxy_path.exists():
+            proxy_path.unlink(missing_ok=True)
+        raise
+    return video_path
+
+
+def detect_hardsub_region(
+    video_path: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[float, float]:
+    """
+    v0.3.7: Sample 5 frames across the video and measure bright high-contrast subtitle
+    pixel density in the bottom 32% & top 20% to suggest optimal (crop_bottom_pct, crop_top_pct).
+    """
+    dur = max(1.0, get_video_duration(video_path))
+    sample_ts = [dur * r for r in (0.15, 0.35, 0.55, 0.75, 0.88)]
+    bot_ratios: List[float] = []
+    top_ratios: List[float] = []
+    tmp_dir = video_path.parent / ".sub_probe"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    try:
+        for i, ts in enumerate(sample_ts):
+            check_cancelled(cancel_event)
+            out_img = tmp_dir / f"probe_{i}.jpg"
+            cmd = [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-ss", f"{ts:.2f}", "-i", str(video_path),
+                "-frames:v", "1", "-vf", "scale=640:-2",
+                str(out_img),
+            ]
+            run_cancellable_subprocess(cmd, cancel_event=cancel_event)
+            if not out_img.exists():
+                continue
+            arr = np.asarray(Image.open(out_img).convert("L"), dtype=np.uint8)
+            h, w = arr.shape
+            # Check bottom 30% in 2% bands from bottom up
+            bright = arr > 225
+            # Focus on horizontal center 70% where subtitles sit
+            c0, c1 = int(w * 0.15), int(w * 0.85)
+            max_bot_pct = 0.12
+            for pct in range(6, 30, 2):
+                y0 = max(0, int(h * (1.0 - pct / 100.0)))
+                y1 = max(y0 + 1, int(h * (1.0 - (pct - 2) / 100.0)))
+                band_density = float(np.mean(bright[y0:y1, c0:c1]))
+                if band_density > 0.035:
+                    max_bot_pct = max(max_bot_pct, (pct + 2) / 100.0)
+            bot_ratios.append(min(0.28, max_bot_pct))
+
+            max_top_pct = 0.04
+            for pct in range(4, 20, 2):
+                y0 = max(0, int(h * ((pct - 2) / 100.0)))
+                y1 = max(y0 + 1, int(h * (pct / 100.0)))
+                band_density = float(np.mean(bright[y0:y1, c0:c1]))
+                if band_density > 0.045:
+                    max_top_pct = max(max_top_pct, (pct + 2) / 100.0)
+            top_ratios.append(min(0.18, max_top_pct))
+    finally:
+        for f in tmp_dir.glob("probe_*.jpg"):
+            f.unlink(missing_ok=True)
+        try:
+            tmp_dir.rmdir()
+        except OSError:
+            pass
+
+    rec_bot = round(float(np.median(bot_ratios)), 2) if bot_ratios else 0.18
+    rec_top = round(float(np.median(top_ratios)), 2) if top_ratios else 0.10
+    return rec_bot, rec_top
 
 
 def check_media_health(video_path: Path) -> Optional[str]:
@@ -77,11 +230,12 @@ def check_media_health(video_path: Path) -> Optional[str]:
     return None
 
 
-def parse_exclude_ranges(raw: str, total_dur: float) -> List[tuple[float, float]]:
-    """Parse manual ad/intro skip ranges like '0-15, 1140-1200' or '0:00-0:15'."""
+def parse_exclude_ranges(raw: str, total_dur: float, edge_pad_sec: float = 0.5) -> List[tuple[float, float]]:
+    """Parse manual ad/intro skip ranges like '0-15, 1140-1200' or '0:00-0:15' with clean edge padding."""
     out: List[tuple[float, float]] = []
     if not raw or not raw.strip():
         return out
+
     def _to_sec(tok: str) -> float:
         tok = tok.strip()
         if ":" in tok:
@@ -91,6 +245,7 @@ def parse_exclude_ranges(raw: str, total_dur: float) -> List[tuple[float, float]
             if len(parts) == 3:
                 return parts[0] * 3600 + parts[1] * 60 + parts[2]
         return float(tok)
+
     for item in raw.split(","):
         if "-" not in item:
             continue
@@ -98,13 +253,17 @@ def parse_exclude_ranges(raw: str, total_dur: float) -> List[tuple[float, float]
         try:
             s, e = _to_sec(a), _to_sec(b)
             if e > s >= 0:
-                out.append((max(0.0, s), min(total_dur, e)))
+                out.append((max(0.0, s - edge_pad_sec), min(total_dur, e + edge_pad_sec)))
         except ValueError:
             continue
     return out
 
 
-def detect_scene_changes(video_path: Path, threshold: float = 0.32, cancel_event: Optional[threading.Event] = None) -> List[float]:
+def detect_scene_changes(
+    video_path: Path,
+    threshold: float = 0.32,
+    cancel_event: Optional[threading.Event] = None,
+) -> List[float]:
     """Use FFmpeg scdet/scene filter to find visual cut timestamps."""
     cmd = [
         "ffmpeg",
@@ -117,10 +276,11 @@ def detect_scene_changes(video_path: Path, threshold: float = 0.32, cancel_event
         "null",
         "-",
     ]
-    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=True)
+    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event)
+    stderr_txt = res.stderr.decode("utf-8", errors="ignore") if isinstance(res.stderr, (bytes, bytearray)) else str(res.stderr or "")
     timestamps: List[float] = []
     pattern = re.compile(r"pts_time:(\d+(?:\.\d+)?)")
-    for line in res.stderr.splitlines():
+    for line in stderr_txt.splitlines():
         if "showinfo" in line:
             m = pattern.search(line)
             if m:
@@ -129,7 +289,10 @@ def detect_scene_changes(video_path: Path, threshold: float = 0.32, cancel_event
 
 
 def compute_audio_rms_profile(
-    video_path: Path, window_sec: float = 2.0, sample_rate: int = 8000, cancel_event: Optional[threading.Event] = None
+    video_path: Path,
+    window_sec: float = 2.0,
+    sample_rate: int = 8000,
+    cancel_event: Optional[threading.Event] = None,
 ) -> np.ndarray:
     """Stream mono PCM from FFmpeg and compute RMS energy per window."""
     cmd = [
@@ -148,9 +311,9 @@ def compute_audio_rms_profile(
         "s16le",
         "pipe:1",
     ]
-    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=False)
+    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event)
     if res.returncode != 0:
-        raise RuntimeError('FFmpeg audio RMS failed')
+        raise RuntimeError("FFmpeg audio RMS failed")
     samples = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32) / 32768.0
     if len(samples) == 0:
         return np.zeros(1, dtype=np.float32)
@@ -208,8 +371,9 @@ def select_compliant_highlights(
     audio_rms: Optional[np.ndarray],
     rules: ClipRuleConfig,
     audio_window_sec: float = 2.0,
-    ad_skip_mode: str = 'off',
-    ad_skip_ranges: str = '',
+    ad_skip_mode: str = "off",
+    ad_skip_ranges: str = "",
+    ad_skip_action: str = "cut",
 ) -> List[HighlightClip]:
     """
     Select highlight clips across the movie timeline such that:
@@ -221,11 +385,23 @@ def select_compliant_highlights(
     min_clip = min(rules.min_clip_sec, max_clip)
     min_gap = max(rules.min_gap_sec, 8.0)
 
+    # Pre-compute ad/intro skip zones once (if action == 'cut')
+    skip_zones: List[tuple[float, float]] = []
+    if ad_skip_action == "cut":
+        if ad_skip_mode == "manual" and ad_skip_ranges:
+            skip_zones = parse_exclude_ranges(ad_skip_ranges, video_duration, edge_pad_sec=0.5)
+        elif ad_skip_mode == "auto" and video_duration > 90:
+            skip_zones = [
+                (0.0, min(8.5, video_duration * 0.025)),
+                (max(0.0, video_duration - min(12.5, video_duration * 0.03)), video_duration),
+            ]
+
     # Build candidate segments around scene cuts or regular grid
     candidates: List[tuple[float, float, float, str]] = []
     step = max_clip * 0.75
     t = 0.0
     cut_set = np.array(scene_cuts, dtype=np.float32) if scene_cuts else np.array([])
+    skipped_ad_candidates = 0
 
     while t + min_clip <= video_duration:
         # Snap end to a nearby scene cut if within [min_clip, max_clip], else cap at max_clip
@@ -241,6 +417,12 @@ def select_compliant_highlights(
             dur = max_clip
 
         if dur >= min_clip:
+            # Skip ad / intro-outro bumper ranges cleanly without stalling loop
+            if skip_zones and any(not (end <= zs or t >= ze) for zs, ze in skip_zones):
+                skipped_ad_candidates += 1
+                t += step
+                continue
+
             # Score by audio mean+peak energy + scene cut density + climax/hook arc boost
             audio_score = 0.5
             peak_score = 0.5
@@ -266,17 +448,12 @@ def select_compliant_highlights(
                 reason = "high_action_audio"
             else:
                 reason = "scene_progression"
-            # Skip ad / intro-outro bumper ranges if configured
-        skip_zones: List[tuple[float, float]] = []
-        if ad_skip_mode == "manual" and ad_skip_ranges:
-            skip_zones = parse_exclude_ranges(ad_skip_ranges, video_duration)
-        elif ad_skip_mode == "auto" and video_duration > 90:
-            skip_zones = [(0.0, min(8.0, video_duration * 0.02)), (max(0.0, video_duration - min(12.0, video_duration * 0.03)), video_duration)]
-        if any(not (end <= zs or start >= ze) for zs, ze in skip_zones):
-            continue
-        candidates.append((t, end, score, reason))
+            candidates.append((t, end, score, reason))
 
         t += step
+
+    if ad_skip_mode != "off":
+        print(f"[AdSkip] Mode={ad_skip_mode} ({ad_skip_action}) | Vùng loại trừ={len(skip_zones)} | Đã bỏ qua {skipped_ad_candidates} đoạn ứng viên.")
 
     # Stratified selection across timeline buckets so review spans whole film
     n_buckets = max(6, int(target_total_sec / max_clip))
@@ -295,7 +472,6 @@ def select_compliant_highlights(
 
     def conflicts_with_selected(s: float, e: float) -> bool:
         for ss, ee, _, _ in selected_raw:
-            # Must maintain >= min_gap on both sides
             if not (e + min_gap <= ss or s >= ee + min_gap):
                 return True
         return False
@@ -314,7 +490,6 @@ def select_compliant_highlights(
                     if total_dur >= target_total_sec:
                         break
         if not added_any:
-            # Check if any deeper candidates remain in any bucket
             if all(round_idx >= len(b) for b in buckets):
                 break
         round_idx += 1
@@ -339,16 +514,23 @@ def select_compliant_highlights(
 def extract_highlights(
     video_path: Path,
     target_duration_sec: float,
-    rules: ClipRuleConfig, cancel_event: Optional[threading.Event] = None) -> List[HighlightClip]:
+    rules: ClipRuleConfig,
+    ad_skip_mode: str = "off",
+    ad_skip_ranges: str = "",
+    ad_skip_action: str = "cut",
+    cancel_event: Optional[threading.Event] = None,
+) -> List[HighlightClip]:
     """Analyze video and return compliant highlight clips."""
     duration = get_video_duration(video_path)
-    scene_cuts = detect_scene_changes(video_path, threshold=rules.scene_threshold)
-    audio_rms = compute_audio_rms_profile(video_path)
-    # Request slightly more footage (~1.15x) so FFmpeg assembler has spare compliant clips
+    scene_cuts = detect_scene_changes(video_path, threshold=rules.scene_threshold, cancel_event=cancel_event)
+    audio_rms = compute_audio_rms_profile(video_path, cancel_event=cancel_event)
     return select_compliant_highlights(
         video_duration=duration,
         target_total_sec=target_duration_sec * 1.15,
         scene_cuts=scene_cuts,
         audio_rms=audio_rms,
         rules=rules,
+        ad_skip_mode=ad_skip_mode,
+        ad_skip_ranges=ad_skip_ranges,
+        ad_skip_action=ad_skip_action,
     )
