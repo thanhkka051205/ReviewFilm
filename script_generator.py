@@ -23,12 +23,56 @@ PLATFORM_SAFE_REPLACEMENTS = [
 ]
 
 
-def _sanitize_for_tts_and_platform(text: str) -> str:
-    """Apply platform-safe word replacements and remove TTS-breaking symbols (*, #, ...)."""
+FOREIGN_SCRIPT_RE = re.compile(
+    r"[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f\u0400-\u04ff]+"
+)
+
+
+def _detect_transcript_language(transcript: Optional[List[dict]]) -> str:
+    """Detect dominant language/script of source SRT or Whisper transcript."""
+    if not transcript:
+        return "unknown"
+    sample = " ".join(t.get("text", "") for t in transcript[:40])
+    if re.search(r"[\u3040-\u30ff]", sample):
+        return "ja"
+    if re.search(r"[\uac00-\ud7af]", sample):
+        return "ko"
+    if re.search(r"[\u4e00-\u9fff]", sample):
+        return "zh"
+    if re.search(r"[\u0e00-\u0e7f]", sample):
+        return "th"
+    if re.search(r"[\u0400-\u04ff]", sample):
+        return "ru"
+    if re.search(r"[ăâđêôơưĂÂĐÊÔƠƯáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]", sample):
+        return "vi"
+    return "en_or_latin"
+
+
+def _sanitize_for_tts_and_platform(text: str, target_lang: str = "vi") -> str:
+    """
+    Normalize text so Vietnamese TTS (Edge-TTS / OmniVoice) never stutters or chokes:
+    - Platform-safe word replacements
+    - Convert dashes/symbols (&, %, /) into natural spoken phrasing
+    - Strip unreadable brackets, quotes, markdown, and leftover CJK/Kana/Hangul glyphs when target_lang == 'vi'
+    - Fix punctuation spacing
+    """
     out = text
     for pat, repl in PLATFORM_SAFE_REPLACEMENTS:
         out = re.sub(pat, repl, out, flags=re.IGNORECASE)
-    out = out.replace("*", "").replace("#", "").replace("...", ".")
+
+    out = out.replace("&", " và ").replace("%", " phần trăm")
+    out = re.sub(r"\s*[—–]+\s*", ", ", out)
+    out = re.sub(r"--+", ", ", out)
+    out = out.replace("...", ".").replace("..", ".")
+    out = re.sub(r"(?<=\S)/(?=\S)", ", ", out)
+    out = re.sub(r'[*#_~`【】「」『』()\[\]{}"“”‘’<>|\\]', " ", out)
+
+    if target_lang == "vi":
+        out = FOREIGN_SCRIPT_RE.sub(" ", out)
+
+    out = re.sub(r"\s+([,.!?;:])", r"\1", out)
+    out = re.sub(r"([,.!?;:])(?=\S)", r"\1 ", out)
+    out = re.sub(r"([,.!?;:])\s*\1+", r"\1", out)
     out = re.sub(r"\s+", " ", out).strip()
     return out
 
@@ -289,7 +333,7 @@ def generate_review_script(
         "LÁCH TỪ NHẠY CẢM & TỐI ƯU TTS: "
         "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, máu me, hiếp dâm, ma túy, xác chết -> thay bằng: đăng xuất, bay màu, tự kết liễu, chất lỏng màu đỏ, xâm hại, chất cấm, cái xác. "
         "- Viết câu ngắn 15-25 từ, ngắt nghỉ rõ bằng dấu phẩy và dấu chấm, KHÔNG dùng ký tự đặc biệt (*, #, ...). Phiên âm dễ đọc nếu gặp tên khó. "
-        "Return strict JSON matching the requested schema."
+        "XỬ LÝ ĐA NGÔN NGỮ & CHỐNG VẤP CHỮ TTS: Nếu phụ đề/thoại gốc là tiếng Trung, Nhật, Hàn, Anh hoặc bất kỳ tiếng nước ngoài nào, BẮT BUỘC dịch & chuyển ngữ 100% sang tiếng Việt chuẩn tự nhiên. TUYỆT ĐỐI KHÔNG để sót chữ tượng hình (汉字, かな, 한글) hay câu ngoại ngữ nguyên gốc trong narration_text. Tên nhân vật/tông môn/địa danh nước ngoài phải chuyển sang phiên âm Hán-Việt chuẩn (vd: 王林 -> Vương Lâm) hoặc phiên âm dễ đọc tiếng Việt. Không dùng số La Mã (II, III -> phần 2, phần 3), không dùng ký hiệu (&, %, /, ~, ngoặc đơn), ngắt câu bằng dấu phẩy/chấm rõ ràng để giọng đọc không bao giờ vấp chữ." "Return strict JSON matching the requested schema."
     )
 
     voice_instruction = (
@@ -306,6 +350,7 @@ def generate_review_script(
             "target_duration_sec": cfg.target_duration_sec,
             "target_total_words": target_words,
             "language": cfg.script_language,
+            "detected_source_dialogue_language": _detect_transcript_language(transcript),
             "available_clips": clip_summaries,
             "instructions": [
                 "Group consecutive clip_index values into cohesive narrative segments.",
@@ -321,17 +366,46 @@ def generate_review_script(
     )
 
     data = _call_llm_json(cfg.llm, system_prompt, user_prompt)
+    raw_segments = data.get("segments", [])
+    if cfg.script_language == "vi" and any(
+        FOREIGN_SCRIPT_RE.search(str(s.get("narration_text", ""))) for s in raw_segments
+    ):
+        fix_prompt = json.dumps(
+            {
+                "task": "Translate and transliterate ALL remaining foreign characters (Chinese/Japanese/Korean/etc.) into natural Vietnamese so Vietnamese TTS reads smoothly with zero stuttering.",
+                "segments": [
+                    {"segment_id": s.get("segment_id"), "narration_text": s.get("narration_text")}
+                    for s in raw_segments
+                ],
+                "output_format": {"segments": [{"segment_id": 1, "narration_text": "..."}]},
+            },
+            ensure_ascii=False,
+        )
+        try:
+            fixed = _call_llm_json(
+                cfg.llm,
+                "You are a Vietnamese localization & TTS editor. Output 100% pure Vietnamese text with Sino-Vietnamese character names and zero foreign characters or symbols. Return strict JSON.",
+                fix_prompt,
+            )
+            fixed_map = {int(x["segment_id"]): str(x["narration_text"]) for x in fixed.get("segments", []) if x.get("narration_text")}
+            for s in raw_segments:
+                sid = int(s.get("segment_id", 0))
+                if sid in fixed_map:
+                    s["narration_text"] = fixed_map[sid]
+        except Exception:
+            pass
+
     segments = [
         ScriptSegment(
             segment_id=int(seg.get("segment_id", idx + 1)),
             clip_indices=[int(x) for x in seg["clip_indices"]],
-            narration_text=_sanitize_for_tts_and_platform(str(seg["narration_text"])),
+            narration_text=_sanitize_for_tts_and_platform(str(seg["narration_text"]), target_lang=cfg.script_language),
             estimated_duration_sec=float(seg.get("estimated_duration_sec", 12.0)),
             emotion_tag=str(seg.get("emotion_tag", "neutral")),
             voice_id=str(seg.get("voice_id", "default")),
             pause_ms=int(seg.get("pause_ms", cfg.omnivoice.sentence_pause_ms)),
         )
-        for idx, seg in enumerate(data.get("segments", []))
+        for idx, seg in enumerate(raw_segments)
         if seg.get("narration_text") and seg.get("clip_indices")
     ]
 

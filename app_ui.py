@@ -1041,7 +1041,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         with gr.Column(scale=1):
             local_path = gr.Textbox(label="Đường dẫn video trên máy (khuyên dùng cho mọi định dạng)", placeholder=r"D:\Movies\Inception.mp4")
             uploaded_video = gr.File(label="Hoặc chọn / kéo thả video bất kỳ (.mp4, .mkv, .avi, .mov)", file_types=["video"])
-            source_srt_file = gr.File(label="File phụ đề .srt gốc có sẵn (tùy chọn — bỏ qua Whisper để chạy nhanh hơn)", file_types=[".srt"])
+            source_srt_file = gr.File(label="File phụ đề .srt gốc (hỗ trợ mọi ngôn ngữ: Trung, Nhật, Hàn, Anh... — tự dịch sang tiếng Việt chuẩn)", file_types=[".srt"])
             whisper_model = gr.Dropdown(
                 [
                     ("Whisper base (Nhanh, nhẹ ~140MB — Khuyên dùng CPU)", "base"),

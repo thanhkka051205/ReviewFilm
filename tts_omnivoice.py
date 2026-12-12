@@ -11,7 +11,7 @@ import requests
 import soundfile as sf
 
 from config import OmniVoiceConfig, VoiceProfile, check_cancelled
-from script_generator import ReviewScript
+from script_generator import ReviewScript, _sanitize_for_tts_and_platform
 
 
 VALID_OMNIVOICE_EN_INSTRUCTS = {
@@ -51,7 +51,7 @@ def _split_sentences_for_pacing(text: str) -> List[str]:
     if not clean:
         return []
     parts = re.split(r"(?<=[.!?…])\s+", clean)
-    return [p.strip() for p in parts if p.strip()]
+    return [p.strip() for p in parts if p.strip() and any(ch.isalnum() for ch in p)]
 
 
 def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
@@ -278,7 +278,8 @@ class OmniVoiceSynthesizer:
         """
         out_wav.parent.mkdir(parents=True, exist_ok=True)
         profile = self._get_profile(voice_id)
-        sentences = _split_sentences_for_pacing(text) or [text]
+        clean_text = _sanitize_for_tts_and_platform(text, target_lang="vi") or text
+        sentences = _split_sentences_for_pacing(clean_text) or [clean_text]
 
         sr = 24000
         pause_samples = int((max(0, pause_ms) / 1000.0) * sr)
