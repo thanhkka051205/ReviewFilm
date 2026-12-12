@@ -219,6 +219,66 @@ def transcribe_video_whisper(
         return []
 
 
+
+
+def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
+    """
+    Search the web for exact character names, relationships, sects, skills, and plot context
+    for `movie_title` so the script uses 100% accurate names & honorifics (never 'nam chính').
+    """
+    title = (movie_title or "").strip()
+    if not title or title.lower() in ("phim review", "review video", "video"):
+        return ""
+
+    gemini_key = llm_cfg.api_key if llm_cfg.provider == "gemini" else None
+    if gemini_key:
+        try:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=gemini_key)
+            q_prompt = (
+                f"Hãy tìm kiếm thông tin chính xác về '{title}' (phim / hoạt hình / truyện). "
+                "Liệt kê ngắn gọn bằng tiếng Việt:\n"
+                "1. Tên chuẩn của nhân vật chính và các nhân vật xuất hiện liên quan.\n"
+                "2. Cách xưng hô, phe phái / tông môn / gia tộc, chiêu thức / bảo vật đặc trưng.\n"
+                "3. Tóm tắt nhanh diễn biến chính của tập/phần này để reviewer kể đúng tên và đúng cốt truyện."
+            )
+            for m in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon"):
+                try:
+                    resp = client.models.generate_content(
+                        model=m,
+                        contents=q_prompt,
+                        config=types.GenerateContentConfig(
+                            tools=[types.Tool(google_search=types.GoogleSearch())],
+                            temperature=0.2,
+                        ),
+                    )
+                    if resp.text and resp.text.strip():
+                        return resp.text.strip()[:2500]
+                except Exception:
+                    continue
+        except Exception:
+            pass
+
+    try:
+        import urllib.parse
+        import urllib.request
+
+        q = urllib.parse.quote_plus(f"{title} nhân vật cốt truyện")
+        req = urllib.request.Request(
+            f"https://html.duckduckgo.com/html/?q={q}",
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+        snippets = re.findall(r'class="result__snippet"[^>]*>(.*?)</a>', html, flags=re.DOTALL)
+        cleaned = [re.sub(r"<[^>]+>", "", s).strip() for s in snippets[:6]]
+        return " | ".join(c for c in cleaned if c)[:2000]
+    except Exception:
+        return ""
+
+
 def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> dict:
     """Call OpenAI, Gemini, or OpenAI-compatible LLM with retry & fallback on 503/429."""
     if llm_cfg.provider == "gemini":
@@ -308,7 +368,12 @@ def generate_review_script(
             }
         )
 
-    target_words = int((cfg.target_duration_sec / 60.0) * 170)
+    eff_speed = max(0.75, min(1.6, float(cfg.omnivoice.speed or 1.12)))
+    lore_context = ""
+    if getattr(cfg.llm, "enable_web_search", True):
+        lore_context = search_movie_lore(cfg.movie_title, cfg.llm)
+
+    target_words = int((cfg.target_duration_sec / 60.0) * 175 * eff_speed)
     lang_label = "Vietnamese" if cfg.script_language == "vi" else cfg.script_language
     persona = CONTENT_PERSONAS.get(cfg.content_type, CONTENT_PERSONAS["movie_review"])
     available_voices = list(cfg.omnivoice.voices.keys()) or ["default"]
@@ -316,9 +381,12 @@ def generate_review_script(
     system_prompt = (
         f"{persona} Write in {lang_label}. "
         "PHONG CÁCH GIỌNG VĂN BẮT BUỘC: Giọng kể chuyện của reviewer người miền Bắc — thẳng thắn, tự nhiên, hơi gắt và thô bạo một chút cho cuốn, đậm chất đời thường (dùng tự nhiên kiểu: 'nói thẳng ra là', 'căng đét', 'gáy sớm ăn gì', 'không nói nhiều', 'toang thật sự'). "
-        "QUY TẮC TÊN NHÂN VẬT & CẤM TẢ GÓC QUAY: "
-        "1) BẮT BUỘC đọc đúng TÊN NHÂN VẬT, TÔNG MÔN, ĐỊA DANH lấy từ title và dialogue_context/SRT (ví dụ: Vương Lâm, Hứa Mộc, Diêu gia, Lôi Tiên Điện...). TUYỆT ĐỐI CẤM gọi chung chung kiểu 'lão già áo trắng', 'chàng trai áo xanh', 'kẻ áo đỏ'. "
-        "2) TUYỆT ĐỐI CẤM tả kỹ thuật quay phim hay ngoại hình vô nghĩa (CẤM các từ: 'góc quay', 'máy quay', 'ống kính', 'khung hình', 'lia cận', 'đảo góc', 'toàn cảnh'). Chỉ kể DIỄN BIẾN CỐT TRUYỆN, HÀNH ĐỘNG, ÂM MƯU và CẢM XÚC! "
+        "QUY TẮC BẮT BUỘC VỀ NGÔI KỂ, TÊN NHÂN VẬT & NHỊP ĐỌC LIÊN TỤC: "
+        "1) CẤM TUYỆT ĐỐI NGÔI KỂ THỨ 1: Không bao giờ xưng 'tôi', 'mình', 'tao', 'chúng tôi' trong lời dẫn chuyện. BẮT BUỘC dùng ngôi kể thứ 3. "
+        "2) CẤM TUYỆT ĐỐI CÁC TỪ CHUNG CHUNG: Cấm hoàn toàn các từ 'nam chính', 'nữ chính', 'nhân vật chính', 'chàng trai kia', 'cô gái kia', 'lão già', 'lão giả', 'một cao thủ', 'nam áo trắng', 'lão già áo trắng'. " 
+        "BẮT BUỘC gọi đúng TÊN RIÊNG của nhân vật, tông môn, chiêu thức lấy từ movie_lore_context, title và dialogue_context/SRT (ví dụ: Vương Lâm, Thanh Thủy, Diêu gia, Lôi Tiên Điện, Hô Phong, Hoán Vũ...). Nếu SRT bị lỗi nghe nhầm chính tả (vd 'Nhiêu Gia' -> 'Diêu gia', 'hồ phông' -> 'Hô Phong'), hãy tự đối chiếu movie_lore_context để sửa lại cho chuẩn! "
+        "3) CẤM TUYỆT ĐỐI tả kỹ thuật quay phim ('góc quay', 'máy quay', 'ống kính', 'khung hình', 'cận cảnh', 'toàn cảnh'). "
+        "4) NGHE ĐẾN ĐÂU HIỂU NGAY ĐẾN ĐÓ & ĐỌC KHÔNG NGỪNG: Mỗi đoạn phải kể thẳng AI đang làm GÌ với AI và TẠI SAO ngay tại cảnh đó theo mạch nhân-quả liên tục ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...', 'Thế là...'). Câu ngắn dứt khoát, nối đuôi nhau liên tục không nghỉ chết như video review mẫu! "
         "BỘ TỪ KHÓA THEO THỂ LOẠI PHIM (tự nhận diện thể loại phù hợp nhất): "
         "- Hành động/Võ thuật: nghẹt thở, mãn nhãn, cận chiến khốc liệt, tung đòn chí mạng, cuộc thanh trừng, không một động tác thừa. "
         "- Tâm lý/Trinh thám/Giật gân: hack não, cú bẻ lái không tưởng, thao túng tâm lý, chiếc mặt nạ hoàn hảo, lật tẩy chân tướng, rợn tóc gáy. "
@@ -331,7 +399,7 @@ def generate_review_script(
         "- Thân bài: Kể mạch truyện liền mạch, dùng từ nối chuyển cảnh mượt ('Tưởng chừng đã an toàn nhưng không', 'Mọi chuyện bắt đầu vượt tầm kiểm soát', 'Nút thắt dần được hé lộ'). "
         "- Đoạn cuối (Kết & CTA): Đúc kết ngắn gọn + 1 câu hỏi mở kích thích người xem bình luận. "
         "LÁCH TỪ NHẠY CẢM & TỐI ƯU TTS: "
-        "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, máu me, hiếp dâm, ma túy, xác chết -> thay bằng: đăng xuất, bay màu, tự kết liễu, chất lỏng màu đỏ, xâm hại, chất cấm, cái xác. "
+        "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, hiếp dâm, ma túy, xác chết -> thay bằng: đăng xuất, bay màu, tự kết liễu, xâm hại, chất cấm, cái xác (với chiêu thức tu tiên như huyết hải thì giữ tự nhiên là huyết hải, không dịch ngô nghê thành chất lỏng màu đỏ). "
         "- Viết câu ngắn 15-25 từ, ngắt nghỉ rõ bằng dấu phẩy và dấu chấm, KHÔNG dùng ký tự đặc biệt (*, #, ...). Phiên âm dễ đọc nếu gặp tên khó. "
         "XỬ LÝ ĐA NGÔN NGỮ & CHỐNG VẤP CHỮ TTS: Nếu phụ đề/thoại gốc là tiếng Trung, Nhật, Hàn, Anh hoặc bất kỳ tiếng nước ngoài nào, BẮT BUỘC dịch & chuyển ngữ 100% sang tiếng Việt chuẩn tự nhiên. TUYỆT ĐỐI KHÔNG để sót chữ tượng hình (汉字, かな, 한글) hay câu ngoại ngữ nguyên gốc trong narration_text. Tên nhân vật/tông môn/địa danh nước ngoài phải chuyển sang phiên âm Hán-Việt chuẩn (vd: 王林 -> Vương Lâm) hoặc phiên âm dễ đọc tiếng Việt. Không dùng số La Mã (II, III -> phần 2, phần 3), không dùng ký hiệu (&, %, /, ~, ngoặc đơn), ngắt câu bằng dấu phẩy/chấm rõ ràng để giọng đọc không bao giờ vấp chữ." "Return strict JSON matching the requested schema."
     )
@@ -346,6 +414,7 @@ def generate_review_script(
         {
             "task": f"Write a complete {cfg.content_type} narration script.",
             "title": cfg.movie_title,
+            "movie_lore_context": lore_context,
             "content_type": cfg.content_type,
             "target_duration_sec": cfg.target_duration_sec,
             "target_total_words": target_words,
@@ -357,7 +426,7 @@ def generate_review_script(
                 "Every segment's narration_text MUST describe or react to the exact visual_description of its clip_indices.",
                 f"Total narration word count across all segments MUST be close to {target_words} words (~{cfg.target_duration_sec}s).",
                 "Assign emotion_tag from: neutral, dramatic, excited, sad, humorous, whisper.",
-                "Assign pause_ms between 150 and 450 for natural breathing between sentences.",
+                "Assign pause_ms between 10 and 40 for fast, continuous non-stop narration matching the sample video.",
                 voice_instruction,
                 "Output JSON: {\"segments\": [{\"segment_id\": 1, \"clip_indices\": [1, 2], \"narration_text\": \"...\", \"estimated_duration_sec\": 14.0, \"emotion_tag\": \"dramatic\", \"voice_id\": \"default\", \"pause_ms\": 220}]}",
             ],

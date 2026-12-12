@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import threading
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import List, Optional
 
 import numpy as np
 
-from config import ClipRuleConfig
+from config import ClipRuleConfig, check_cancelled, run_cancellable_subprocess
 
 
 @dataclass
@@ -47,7 +48,7 @@ def get_video_duration(video_path: Path) -> float:
     return float(data["format"]["duration"])
 
 
-def detect_scene_changes(video_path: Path, threshold: float = 0.32) -> List[float]:
+def detect_scene_changes(video_path: Path, threshold: float = 0.32, cancel_event: Optional[threading.Event] = None) -> List[float]:
     """Use FFmpeg scdet/scene filter to find visual cut timestamps."""
     cmd = [
         "ffmpeg",
@@ -60,7 +61,7 @@ def detect_scene_changes(video_path: Path, threshold: float = 0.32) -> List[floa
         "null",
         "-",
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=True)
     timestamps: List[float] = []
     pattern = re.compile(r"pts_time:(\d+(?:\.\d+)?)")
     for line in res.stderr.splitlines():
@@ -72,7 +73,7 @@ def detect_scene_changes(video_path: Path, threshold: float = 0.32) -> List[floa
 
 
 def compute_audio_rms_profile(
-    video_path: Path, window_sec: float = 2.0, sample_rate: int = 8000
+    video_path: Path, window_sec: float = 2.0, sample_rate: int = 8000, cancel_event: Optional[threading.Event] = None
 ) -> np.ndarray:
     """Stream mono PCM from FFmpeg and compute RMS energy per window."""
     cmd = [
@@ -91,7 +92,9 @@ def compute_audio_rms_profile(
         "s16le",
         "pipe:1",
     ]
-    res = subprocess.run(cmd, capture_output=True, check=True)
+    res = run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=False)
+    if res.returncode != 0:
+        raise RuntimeError('FFmpeg audio RMS failed')
     samples = np.frombuffer(res.stdout, dtype=np.int16).astype(np.float32) / 32768.0
     if len(samples) == 0:
         return np.zeros(1, dtype=np.float32)
@@ -270,8 +273,7 @@ def select_compliant_highlights(
 def extract_highlights(
     video_path: Path,
     target_duration_sec: float,
-    rules: ClipRuleConfig,
-) -> List[HighlightClip]:
+    rules: ClipRuleConfig, cancel_event: Optional[threading.Event] = None) -> List[HighlightClip]:
     """Analyze video and return compliant highlight clips."""
     duration = get_video_duration(video_path)
     scene_cuts = detect_scene_changes(video_path, threshold=rules.scene_threshold)

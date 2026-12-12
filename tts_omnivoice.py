@@ -37,11 +37,11 @@ def _sanitize_instruct(raw_instruct: Optional[str]) -> Optional[str]:
 
 EMOTION_SPEED_MAP = {
     "neutral": 1.00,
-    "dramatic": 0.94,
-    "sad": 0.92,
-    "whisper": 0.93,
-    "excited": 1.07,
-    "humorous": 1.04,
+    "dramatic": 1.00,
+    "sad": 0.97,
+    "whisper": 0.98,
+    "excited": 1.05,
+    "humorous": 1.03,
 }
 
 
@@ -74,9 +74,10 @@ def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
     return src_path
 
 
-def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path) -> Tuple[np.ndarray, float]:
-    """Synthesize crisp Northern Vietnamese speech via edge-tts and return 24kHz mono array."""
+def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path, cancel_event: Optional[threading.Event] = None) -> Tuple[np.ndarray, float]:
+    """Synthesize crisp Northern Vietnamese speech via edge-tts with retries on transient 1006 drops."""
     import asyncio
+    import time
     import edge_tts
 
     pct = int(round((rate_mult - 1.0) * 100))
@@ -87,7 +88,22 @@ def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path) 
         comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
         await comm.save(str(tmp_mp3))
 
-    asyncio.run(_run())
+    last_exc = None
+    for attempt in range(4):
+        check_cancelled(cancel_event)
+        try:
+            asyncio.run(_run())
+            if tmp_mp3.exists() and tmp_mp3.stat().st_size > 0:
+                last_exc = None
+                break
+        except Exception as exc:
+            last_exc = exc
+            wait_s = 1.2 * (attempt + 1)
+            for _ in range(int(wait_s * 10)):
+                check_cancelled(cancel_event)
+                time.sleep(0.1)
+    if last_exc is not None:
+        raise last_exc
 
     cmd = [
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
@@ -215,13 +231,18 @@ class OmniVoiceSynthesizer:
         profile: VoiceProfile,
         emotion_tag: str,
         out_wav: Path,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[np.ndarray, float]:
         """Synthesize one sentence/clause and return (audio_array_24k, duration_sec)."""
         eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(emotion_tag, 1.0)))
 
         if self.cfg.mode == "edge_tts":
             edge_v = self.cfg.edge_voice if profile.voice_id == "default" else "vi-VN-HoaiMyNeural"
-            return _synth_edge_tts_wav(text, edge_v, eff_speed, out_wav)
+            try:
+                return _synth_edge_tts_wav(text, edge_v, eff_speed, out_wav, cancel_event=cancel_event)
+            except Exception as exc:
+                print(f"[Edge-TTS] Tạm nghẽn kết nối ({exc}) -> Tự động chuyển sang OmniVoice Local!")
+                self.cfg.mode = "local"
 
         if self.cfg.mode == "api":
             url = f"{self.cfg.api_url.rstrip('/')}/api/tts"
@@ -309,7 +330,7 @@ class OmniVoiceSynthesizer:
                 check_cancelled(cancel_event)
                 joined = " ".join(grp)
                 tmp_wav = out_wav.with_name(f"{out_wav.stem}_g{g_idx}.wav")
-                arr, dur = self._synth_single_utterance(joined, profile, emotion_tag, tmp_wav)
+                arr, dur = self._synth_single_utterance(joined, profile, emotion_tag, tmp_wav, cancel_event=cancel_event)
                 if tmp_wav.exists():
                     tmp_wav.unlink(missing_ok=True)
                 chunks.append(arr)
@@ -336,7 +357,7 @@ class OmniVoiceSynthesizer:
             for idx, sent in enumerate(sentences):
                 check_cancelled(cancel_event)
                 tmp_wav = out_wav.with_name(f"{out_wav.stem}_s{idx}.wav")
-                arr, dur = self._synth_single_utterance(sent, profile, emotion_tag, tmp_wav)
+                arr, dur = self._synth_single_utterance(sent, profile, emotion_tag, tmp_wav, cancel_event=cancel_event)
                 if tmp_wav.exists():
                     tmp_wav.unlink(missing_ok=True)
 

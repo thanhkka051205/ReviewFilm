@@ -39,12 +39,12 @@ def run_cancellable_subprocess(
         if cancel_event.is_set():
             proc.terminate()
             try:
-                proc.wait(timeout=1.5)
+                proc.wait(timeout=0.35)
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
             raise RenderCancelledError("Đã hủy tiến trình FFmpeg theo yêu cầu.")
-        time.sleep(0.2)
+        time.sleep(0.05)
 
     stdout, stderr = proc.communicate()
     return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
@@ -88,7 +88,7 @@ class VoiceProfile(BaseModel):
     ref_text: Optional[str] = None
     prompt_cache: Optional[str] = None
     instruct: Optional[str] = "male, low pitch, young adult"
-    speed: float = Field(default=1.08, ge=0.5, le=2.0)
+    speed: float = Field(default=1.12, ge=0.5, le=2.0)
 
 
 class OmniVoiceConfig(BaseModel):
@@ -100,10 +100,10 @@ class OmniVoiceConfig(BaseModel):
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
     num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
-    speed: float = Field(default=1.08, ge=0.5, le=2.0)
+    speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
     preprocess_ref_audio: bool = True  # Clean denoise + trim 3-10s for 80-100% clone similarity
-    sentence_pause_ms: int = Field(default=80, ge=0, le=1000)
+    sentence_pause_ms: int = Field(default=20, ge=0, le=1000)
 
     # Primary default voice
     ref_audio: Optional[str] = Field(default=os.getenv("OMNIVOICE_REF_AUDIO") or None)
@@ -136,6 +136,7 @@ class LLMConfig(BaseModel):
     base_url: Optional[str] = Field(default=os.getenv("LLM_BASE_URL") or None)
     temperature: float = 0.7
     enable_vision: bool = True
+    enable_web_search: bool = True
 
 
 class SubtitleConfig(BaseModel):
@@ -144,7 +145,7 @@ class SubtitleConfig(BaseModel):
     burn_in: bool = True
     bilingual_burn_in: bool = False
     font_name: str = "Arial"
-    font_size: int = 20
+    font_size: int = 24
     max_chars_per_line: int = 42
 
 
@@ -159,8 +160,8 @@ class VideoOutputConfig(BaseModel):
     bgm_volume: float = 0.10
 
     crop_remove_hardsub: bool = True
-    crop_bottom_pct: float = Field(default=0.14, ge=0.0, le=0.35)
-    crop_top_pct: float = Field(default=0.0, ge=0.0, le=0.25)
+    crop_bottom_pct: float = Field(default=0.18, ge=0.0, le=0.35)
+    crop_top_pct: float = Field(default=0.10, ge=0.0, le=0.25)
     blur_hardsub: bool = False
     hardsub_region_pct: float = Field(default=0.16, ge=0.05, le=0.35)
     delogo_rect: Optional[str] = None

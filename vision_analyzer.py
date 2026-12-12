@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from config import LLMConfig
+from config import LLMConfig, check_cancelled
 from scene_extractor import HighlightClip
 
 
@@ -156,8 +156,7 @@ def analyze_clips_with_vision(
     llm_cfg: LLMConfig,
     frames_dir: Path,
     language: str = "vi",
-    batch_size: int = 6,
-) -> Dict[int, str]:
+    batch_size: int = 6, cancel_event: Optional[threading.Event] = None) -> Dict[int, str]:
     """Extract keyframes for each clip and annotate visual content via Vision LLM."""
     if not llm_cfg.enable_vision or not llm_cfg.api_key:
         return {}

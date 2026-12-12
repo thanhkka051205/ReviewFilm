@@ -114,6 +114,7 @@ def plan_segment_clip_slices(
     clips: List[HighlightClip],
     max_clip_sec: float = 14.0,
     min_gap_sec: float = 8.0,
+    speed_factor: float = 1.0,
 ) -> List[Tuple[HighlightClip, float]]:
     """
     Pair each narration segment's exact audio duration with one or more compliant
@@ -153,14 +154,17 @@ def plan_segment_clip_slices(
             else:
                 raise ValueError(f"No compliant clips available for segment {seg.segment_id}")
 
+        spd = max(0.8, float(speed_factor or 1.0))
+        max_out_per_clip = max(1.0, min(max_clip_sec, 14.0) / spd)
         remaining = needed
         for idx, clip in enumerate(candidate_clips):
             if remaining <= 0:
                 break
-            if idx == len(candidate_clips) - 1 and remaining <= min(clip.duration, max_clip_sec):
+            avail_out = clip.duration / spd
+            if idx == len(candidate_clips) - 1 and remaining <= min(avail_out, max_out_per_clip):
                 take_dur = remaining
             else:
-                take_dur = min(clip.duration, remaining, max_clip_sec)
+                take_dur = min(avail_out, remaining, max_out_per_clip)
 
             planned.append((clip, round(take_dur, 3)))
             remaining = round(remaining - take_dur, 3)
@@ -168,7 +172,7 @@ def plan_segment_clip_slices(
         if remaining > 0.05:
             for spare in ordered_clips:
                 if spare.index not in used_indices and remaining > 0:
-                    take = min(spare.duration, remaining, max_clip_sec)
+                    take = min(spare.duration / spd, remaining, max_out_per_clip)
                     planned.append((spare, round(take, 3)))
                     used_indices.add(spare.index)
                     remaining = round(remaining - take, 3)
@@ -177,7 +181,7 @@ def plan_segment_clip_slices(
         cycle_idx = 0
         while remaining > 0.05 and ordered_clips:
             spare = ordered_clips[cycle_idx % len(ordered_clips)]
-            take = min(spare.duration, remaining, max_clip_sec)
+            take = min(spare.duration / spd, remaining, max_out_per_clip)
             planned.append((spare, round(take, 3)))
             remaining = round(remaining - take, 3)
             cycle_idx += 1
@@ -290,6 +294,8 @@ def _cut_normalized_clip(
             "48000",
             "-ac",
             "2",
+            "-t",
+            f"{target_duration:.3f}",
             str(out_mp4),
         ]
     )
@@ -361,8 +367,12 @@ def assemble_final_video(
     subtitle_paths: Dict[str, Path],
     work_dir: Path,
     output_mp4: Path,
+    cancel_event: Optional[threading.Event] = None,
 ) -> Path:
     """Cut compliant clips, add Intro/Outro CTA, mix OmniVoice + ducked movie audio + BGM, and add subtitles."""
+    global _ACTIVE_CANCEL_EVENT
+    _ACTIVE_CANCEL_EVENT = cancel_event
+    check_cancelled(cancel_event)
     work_dir.mkdir(parents=True, exist_ok=True)
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
 
@@ -371,6 +381,7 @@ def assemble_final_video(
         clips,
         max_clip_sec=cfg.clips.max_clip_sec,
         min_gap_sec=cfg.clips.min_gap_sec,
+        speed_factor=cfg.video.speed_factor,
     )
     clips_dir = work_dir / "clips"
     clips_dir.mkdir(parents=True, exist_ok=True)
@@ -380,6 +391,7 @@ def assemble_final_video(
 
     has_xfade = cfg.video.xfade_sec > 0.0 and 1 < len(slices) <= 40
     for idx, (clip, dur) in enumerate(slices, start=1):
+        check_cancelled(cancel_event)
         part_mp4 = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
         cut_dur = min(14.0, dur + cfg.video.xfade_sec) if (has_xfade and idx < len(slices)) else dur
         _cut_normalized_clip(cfg.input_video, clip, cut_dur, part_mp4, cfg)

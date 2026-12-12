@@ -43,6 +43,18 @@ if Path(".env").exists():
 elif Path(".env.example").exists():
     load_dotenv(".env.example", override=True)
 
+# Guard against Gradio 6 sending None for hidden/uninitialized Sliders
+_orig_slider_preprocess = gr.Slider.preprocess
+
+
+def _safe_slider_preprocess(self, payload):
+    if payload is None:
+        return self.value
+    return _orig_slider_preprocess(self, payload)
+
+
+gr.Slider.preprocess = _safe_slider_preprocess
+
 CANCEL_EVENT = threading.Event()
 
 CONTENT_TYPE_CHOICES = [
@@ -210,7 +222,7 @@ def _build_config(
     speed_factor: float, pitch_shift: float, xfade_sec: float,
     crop_remove_hardsub: bool, crop_bottom_pct: int, crop_top_pct: int, blur_hardsub: bool, delogo_rect: str,
     intro_card: bool, outro_card: bool, outro_cta_text: str,
-    enable_vision: bool, llm_provider: str, llm_model: str, llm_api_key: str, llm_base_url: str,
+    enable_vision: bool, enable_web_search: bool, llm_provider: str, llm_model: str, llm_api_key: str, llm_base_url: str,
     primary_lang: str, extra_langs: list[str], burn_in: bool, bilingual: bool,
     ov_mode: str, edge_voice_choice: str, ov_api_url: str, ref_audio: Optional[str], ref_text: str,
     ref_audio_2: Optional[str], ref_text_2: str, multi_voice: bool,
@@ -243,7 +255,7 @@ def _build_config(
     return ReviewConfig(
         input_video=video_path,
         output_dir=staging_dir,
-        movie_title=(movie_title or "").strip() or "Review Video",
+        movie_title=(video_path.stem.replace("_", " ").strip() if (not (movie_title or "").strip() or (movie_title or "").strip() == "Phim Review") else (movie_title or "").strip()),
         content_type=content_type,  # type: ignore[arg-type]
         multi_voice_dialogue=bool(multi_voice and ref_audio_2),
         duration_mode="auto" if str(duration_mode).startswith("🤖") else "manual",
@@ -279,6 +291,7 @@ def _build_config(
             api_key=(llm_api_key or "").strip() or os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY"),
             base_url=(llm_base_url or "").strip() or None,
             enable_vision=enable_vision,
+            enable_web_search=bool(enable_web_search),
         ),
         subtitles=SubtitleConfig(
             primary_lang=primary_lang,
@@ -317,7 +330,7 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
-        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        enable_vision, enable_web_search, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
@@ -331,7 +344,7 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
-        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        enable_vision, enable_web_search, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
@@ -341,7 +354,7 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
 
     check_cancelled(CANCEL_EVENT)
     progress(0.15, desc="1/6 Đang phân tích cảnh highlight (≤14s, ≥8s)...")
-    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips)
+    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips, cancel_event=CANCEL_EVENT)
     (cfg.output_dir / "clips.json").write_text(
         json.dumps([c.to_dict() for c in clips], ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -351,7 +364,7 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
     if cfg.llm.enable_vision:
         progress(0.45, desc="2/6 Vision AI đang đọc hình ảnh từng cảnh...")
         visual_desc = analyze_clips_with_vision(
-            cfg.input_video, clips, cfg.llm, cfg.output_dir / "keyframes", cfg.script_language
+            cfg.input_video, clips, cfg.llm, cfg.output_dir / "keyframes", cfg.script_language, cancel_event=CANCEL_EVENT
         )
 
     check_cancelled(CANCEL_EVENT)
@@ -378,7 +391,7 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
-        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        enable_vision, enable_web_search, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
@@ -392,7 +405,7 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
-        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        enable_vision, enable_web_search, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
@@ -476,8 +489,8 @@ def prepare_confirmation(action_type: str, *args):
         *_rest,
     ) = args
     # Extract ov_mode from fixed position near end
-    ov_mode = args[36]
-    ref_audio = args[39]
+    ov_mode = args[37]
+    ref_audio = args[40]
 
     action_labels = {
         "all": "🚀 Chạy Tự Động Tất Cả (Phân tích + Kịch bản + Giọng đọc + Dựng Video)",
@@ -552,7 +565,11 @@ def start_processing_ui(action_type: str):
 
 def request_cancel_generation():
     CANCEL_EVENT.set()
-    return _spinner_html("Đang dừng tiến trình & hủy FFmpeg/AI... Vui lòng chờ giây lát.", state="warn")
+    return (
+        _spinner_html("🛑 Đã hủy tạo video ngay lập tức.", state="warn"),
+        gr.update(visible=True),   # action_row restored immediately
+        gr.update(visible=False),  # processing_box hidden immediately
+    )
 
 
 def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json_str: str, *args, progress=gr.Progress()):
@@ -620,6 +637,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             gr.update(),
             gr.update(),
             gr.update(),
+            gr.update(),               # seo_preview_html
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=False),  # save_confirm_row
@@ -633,6 +651,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             gr.update(),
             gr.update(),
             gr.update(),
+            gr.update(),               # seo_preview_html
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=False),  # save_confirm_row
@@ -1071,6 +1090,8 @@ button.stop {
   user-select: all;
 }
 
+.hidden-ctrl { display: none !important; }
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .gradio-container { padding: 8px !important; }
@@ -1162,8 +1183,10 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 label="Chế độ thời lượng review",
             )
             with gr.Row():
-                coverage_pct = gr.Slider(5, 90, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động", visible=True)
-                duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)", visible=False)
+                with gr.Column(visible=True, scale=1, elem_classes=[]) as auto_dur_col:
+                    coverage_pct = gr.Slider(5, 90, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động")
+                with gr.Column(visible=True, scale=1, elem_classes=["hidden-ctrl"]) as manual_dur_col:
+                    duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)")
                 aspect_ratio = gr.Dropdown(["16:9 Ngang (YouTube 1080p)", "9:16 Dọc (TikTok / Shorts)"], value="16:9 Ngang (YouTube 1080p)", label="Khung hình")
 
             with gr.Accordion("🛡️ Lách Bản Quyền YouTube / TikTok & Crop Mất Sub Gốc", open=True):
@@ -1174,8 +1197,8 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                     crop_remove_hardsub = gr.Checkbox(label="✂️ Crop bỏ sạch Sub cứng gốc (không viền đen)", value=True)
                     anti_cid = gr.Checkbox(label="Zoom/Crop 5% viền lách Content ID", value=True)
                 with gr.Row() as crop_pct_row:
-                    crop_bottom_pct = gr.Slider(0, 30, value=14, step=1, label="Cắt đáy bỏ Hardsub (%)")
-                    crop_top_pct = gr.Slider(0, 20, value=0, step=1, label="Cắt mép trên bỏ tiêu đề/logo (%)")
+                    crop_bottom_pct = gr.Slider(0, 30, value=18, step=1, label="Cắt đáy bỏ Hardsub (%)")
+                    crop_top_pct = gr.Slider(0, 20, value=10, step=1, label="Cắt mép trên bỏ tiêu đề/logo (%)")
                 with gr.Row():
                     color_grade_anti_cid = gr.Checkbox(label="🎨 Chỉnh màu & độ nét nhẹ (đổi hash khung hình)", value=True)
                     mirror_flip = gr.Checkbox(label="🪞 Lật gương ngang (hflip lách bản quyền)", value=False)
@@ -1193,7 +1216,9 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 outro_cta_text = gr.Textbox(label="Nội dung Outro CTA", value="Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!", visible=True)
 
             with gr.Accordion("Vision AI, Kịch Bản & Phụ Đề", open=True):
-                enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
+                with gr.Row():
+                    enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
+                    enable_web_search = gr.Checkbox(label="🔍 Tự động Search Web tra tên nhân vật & xưng hô chuẩn theo Tiêu đề", value=True)
                 with gr.Row():
                     llm_provider = gr.Dropdown(["openai", "gemini", "openai_compatible"], value=os.getenv("LLM_PROVIDER", "openai"), label="AI Provider")
                     llm_model = gr.Textbox(label="Model", value=os.getenv("LLM_MODEL", "gpt-4o-mini"))
@@ -1217,15 +1242,15 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                         value=os.getenv("OMNIVOICE_MODE", "edge_tts"),
                         label="Chế độ Giọng Đọc",
                     )
-                    voice_speed = gr.Slider(0.7, 1.5, value=1.08, step=0.02, label="Tốc độ đọc")
+                    voice_speed = gr.Slider(0.7, 1.6, value=1.12, step=0.02, label="Tốc độ đọc (tự đồng bộ hình & chữ)")
                 edge_voice_choice = gr.Dropdown(
                     [("Nam Miền Bắc — Chuẩn Reviewer (NamMinh)", "vi-VN-NamMinhNeural"), ("Nữ Miền Bắc — Tự nhiên (HoaiMy)", "vi-VN-HoaiMyNeural")],
                     value="vi-VN-NamMinhNeural",
                     label="Chọn giọng Edge-TTS",
                     visible=(os.getenv("OMNIVOICE_MODE", "edge_tts") == "edge_tts"),
                 )
-                pause_ms = gr.Slider(0, 600, value=80, step=20, label="Ngắt nhịp giữa câu (ms)")
-                with gr.Group(visible=(os.getenv("OMNIVOICE_MODE", "edge_tts") != "edge_tts")) as clone_group:
+                pause_ms = gr.Slider(0, 400, value=20, step=10, label="Ngắt nhịp giữa câu (ms — 10-30ms đọc liên tục như mẫu)")
+                with gr.Group(visible=True, elem_classes=([] if os.getenv("OMNIVOICE_MODE", "edge_tts") != "edge_tts" else ["hidden-ctrl"])) as clone_group:
                     with gr.Row():
                         clone_steps = gr.Slider(16, 56, value=32, step=4, label="Độ chi tiết Clone (num_step)")
                         preprocess_ref = gr.Checkbox(label="Tự lọc nhiễu & cắt chuẩn 9.5s giọng mẫu", value=True)
@@ -1285,9 +1310,9 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         outputs=[whisper_model],
     )
     duration_mode.change(
-        lambda m: (gr.update(visible=str(m).startswith("🤖")), gr.update(visible=not str(m).startswith("🤖"))),
+        lambda m: (gr.update(elem_classes=([] if str(m).startswith("🤖") else ["hidden-ctrl"])), gr.update(elem_classes=(["hidden-ctrl"] if str(m).startswith("🤖") else []))),
         inputs=[duration_mode],
-        outputs=[coverage_pct, duration_min],
+        outputs=[auto_dur_col, manual_dur_col],
     )
     crop_remove_hardsub.change(
         lambda on: gr.update(visible=bool(on)),
@@ -1302,7 +1327,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
     ov_mode.change(
         lambda m: (
             gr.update(visible=(m == "edge_tts")),
-            gr.update(visible=(m != "edge_tts")),
+            gr.update(elem_classes=([] if m != "edge_tts" else ["hidden-ctrl"])),
             gr.update(visible=(m == "api")),
         ),
         inputs=[ov_mode],
@@ -1327,7 +1352,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
-        enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
+        enable_vision, enable_web_search, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
@@ -1348,7 +1373,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
     )
 
     # Step B: Confirm -> Hide buttons & show beautiful loader + cancel button -> Execute
-    btn_confirm_run.click(
+    run_evt = btn_confirm_run.click(
         start_processing_ui,
         inputs=[pending_action_state],
         outputs=[action_row, confirm_box, processing_box, processing_card_html, save_confirm_row, status_box],
@@ -1362,10 +1387,11 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         ],
     )
 
-    # Step C: Cancel running generation immediately
+    # Step C: Cancel running generation immediately (cancels Gradio worker + kills FFmpeg/AI)
     btn_cancel_run.click(
         request_cancel_generation,
-        outputs=[status_box],
+        outputs=[status_box, action_row, processing_box],
+        cancels=[run_evt],
         queue=False,
     )
 
