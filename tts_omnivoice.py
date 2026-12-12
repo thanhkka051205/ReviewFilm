@@ -13,6 +13,27 @@ from config import OmniVoiceConfig, VoiceProfile
 from script_generator import ReviewScript
 
 
+VALID_OMNIVOICE_EN_INSTRUCTS = {
+    "american accent", "australian accent", "british accent", "canadian accent",
+    "child", "chinese accent", "elderly", "female", "high pitch", "indian accent",
+    "japanese accent", "korean accent", "low pitch", "male", "middle-aged",
+    "moderate pitch", "portuguese accent", "russian accent", "teenager",
+    "very high pitch", "very low pitch", "whisper", "young adult",
+}
+
+
+def _sanitize_instruct(raw_instruct: Optional[str]) -> Optional[str]:
+    """Filter instruct tokens to OmniVoice's supported whitelist so invalid tags never crash."""
+    if not raw_instruct or not raw_instruct.strip():
+        return None
+    # Keep Chinese instructs as-is if they contain CJK characters
+    if any("\u4e00" <= ch <= "\u9fff" for ch in raw_instruct):
+        return raw_instruct.strip()
+    tokens = [t.strip().lower() for t in raw_instruct.split(",") if t.strip()]
+    valid = [t for t in tokens if t in VALID_OMNIVOICE_EN_INSTRUCTS]
+    return ", ".join(valid) if valid else "male, low pitch, young adult"
+
+
 EMOTION_SPEED_MAP = {
     "neutral": 1.00,
     "dramatic": 0.94,
@@ -183,7 +204,9 @@ class OmniVoiceSynthesizer:
         if clone_prompt is not None:
             gen_kwargs["voice_clone_prompt"] = clone_prompt
         elif profile.instruct:
-            gen_kwargs["instruct"] = profile.instruct
+            safe_inst = _sanitize_instruct(profile.instruct)
+            if safe_inst:
+                gen_kwargs["instruct"] = safe_inst
 
         audio = self._model.generate(**gen_kwargs)
         arr = np.asarray(audio[0], dtype=np.float32)

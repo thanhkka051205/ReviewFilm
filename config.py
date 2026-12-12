@@ -43,7 +43,7 @@ class VoiceProfile(BaseModel):
     ref_audio: Optional[str] = None
     ref_text: Optional[str] = None
     prompt_cache: Optional[str] = None
-    instruct: Optional[str] = "male, low pitch, warm storytelling"
+    instruct: Optional[str] = "male, low pitch, young adult"
     speed: float = Field(default=1.02, ge=0.5, le=2.0)
 
 
@@ -67,7 +67,7 @@ class OmniVoiceConfig(BaseModel):
         default=os.getenv("OMNIVOICE_PROMPT_CACHE") or None
     )
     instruct: Optional[str] = Field(
-        default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, warm storytelling"
+        default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, young adult"
     )
 
     # Multi-voice registry (voice_id -> VoiceProfile)

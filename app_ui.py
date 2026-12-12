@@ -118,7 +118,7 @@ def _build_config(
             ref_audio=primary_ref,
             ref_text=primary_text,
             prompt_cache=os.getenv("OMNIVOICE_PROMPT_CACHE") or None,
-            instruct=(instruct or "").strip() or "male, low pitch, warm storytelling",
+            instruct=(instruct or "").strip() or "male, low pitch, young adult",
             speed=float(voice_speed),
         )
     }
@@ -655,7 +655,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 multi_voice = gr.Checkbox(label="Bật Đa Giọng (2 MC tung hứng / chuyển giọng theo đoạn)", value=False)
                 ref_audio_2 = gr.Audio(label="Giọng Clone phụ #2 (mc_2, tuỳ chọn)", type="filepath")
                 ref_text_2 = gr.Textbox(label="Transcript giọng phụ #2", value="")
-                instruct = gr.Textbox(label="Voice Design (khi không dùng giọng mẫu)", value=os.getenv("OMNIVOICE_INSTRUCT", "male, low pitch, warm storytelling"))
+                instruct = gr.Textbox(label="Voice Design (khi không dùng giọng mẫu)", value=os.getenv("OMNIVOICE_INSTRUCT", "male, low pitch, young adult"))
                 bgm_file = gr.Audio(label="Nhạc nền BGM", type="filepath")
                 with gr.Row():
                     orig_vol = gr.Slider(0.0, 0.5, value=0.12, step=0.02, label="Âm lượng gốc")
