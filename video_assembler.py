@@ -138,13 +138,20 @@ def plan_segment_clip_slices(
             used_indices.add(spare.index)
 
         if not candidate_clips:
-            raise ValueError(f"No compliant clips available for segment {seg.segment_id}")
+            # All unique clips already used (e.g. short source video): reuse segment's or ordered compliant clips
+            reused = [clip_by_id[cid] for cid in seg.clip_indices if cid in clip_by_id]
+            if reused:
+                candidate_clips.extend(reused)
+            elif ordered_clips:
+                candidate_clips.append(ordered_clips[(seg.segment_id - 1) % len(ordered_clips)])
+            else:
+                raise ValueError(f"No compliant clips available for segment {seg.segment_id}")
 
         remaining = needed
         for idx, clip in enumerate(candidate_clips):
             if remaining <= 0:
                 break
-            if idx == len(candidate_clips) - 1 and remaining <= max_clip_sec:
+            if idx == len(candidate_clips) - 1 and remaining <= min(clip.duration, max_clip_sec):
                 take_dur = remaining
             else:
                 take_dur = min(clip.duration, remaining, max_clip_sec)
@@ -159,6 +166,15 @@ def plan_segment_clip_slices(
                     planned.append((spare, round(take, 3)))
                     used_indices.add(spare.index)
                     remaining = round(remaining - take, 3)
+
+        # If narration still exceeds total unique clip pool, cycle compliant clips (each <=14s)
+        cycle_idx = 0
+        while remaining > 0.05 and ordered_clips:
+            spare = ordered_clips[cycle_idx % len(ordered_clips)]
+            take = min(spare.duration, remaining, max_clip_sec)
+            planned.append((spare, round(take, 3)))
+            remaining = round(remaining - take, 3)
+            cycle_idx += 1
 
     return planned
 
@@ -179,14 +195,30 @@ def _cut_normalized_clip(
     base_filters = []
     if cfg.video.delogo_rect:
         base_filters.append(f"delogo={cfg.video.delogo_rect}")
+    if cfg.video.crop_remove_hardsub and (cfg.video.crop_bottom_pct > 0 or cfg.video.crop_top_pct > 0):
+        top_f = max(0.0, min(0.25, cfg.video.crop_top_pct))
+        bot_f = max(0.0, min(0.35, cfg.video.crop_bottom_pct))
+        keep_h = max(0.45, 1.0 - top_f - bot_f)
+        base_filters.append(f"crop=iw:ih*{keep_h:.3f}:0:ih*{top_f:.3f}")
     if cfg.video.anti_cid_slight_crop:
-        base_filters.append("crop=iw*0.96:ih*0.96")
+        base_filters.append("crop=iw*0.95:ih*0.95")
+    if cfg.video.mirror_flip:
+        base_filters.append("hflip")
+    if cfg.video.color_grade_anti_cid:
+        base_filters.append("eq=contrast=1.05:saturation=1.08:brightness=0.02,unsharp=5:5:0.35")
+
     if cfg.video.ken_burns:
-        # Subtle 1.00 -> 1.06 smooth zoom while preserving resolution
+        # Subtle 1.00 -> 1.06 smooth zoom while preserving full-bleed resolution
         n_frames = max(30, int(safe_source_dur * fps))
         base_filters.append(
             f"scale={int(w*1.1)}:{int(h*1.1)}:force_original_aspect_ratio=increase,"
             f"zoompan=z='1+0.06*(on/{n_frames})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={fps}"
+        )
+    elif cfg.video.crop_remove_hardsub or h > w:
+        # Full-bleed scale+crop removes black bars after bottom hardsub crop (ideal for YouTube & TikTok)
+        base_filters.append(
+            f"scale={w}:{h}:force_original_aspect_ratio=increase,"
+            f"crop={w}:{h},fps={fps}"
         )
     else:
         base_filters.append(
@@ -340,11 +372,13 @@ def assemble_final_video(
     part_paths: List[Path] = []
     part_durations: List[float] = []
 
+    has_xfade = cfg.video.xfade_sec > 0.0 and 1 < len(slices) <= 40
     for idx, (clip, dur) in enumerate(slices, start=1):
         part_mp4 = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
-        _cut_normalized_clip(cfg.input_video, clip, dur, part_mp4, cfg)
+        cut_dur = min(14.0, dur + cfg.video.xfade_sec) if (has_xfade and idx < len(slices)) else dur
+        _cut_normalized_clip(cfg.input_video, clip, cut_dur, part_mp4, cfg)
         part_paths.append(part_mp4)
-        part_durations.append(dur)
+        part_durations.append(cut_dur)
 
     # Merge highlight clips (xfade or fast concat)
     body_video = work_dir / "body_video.mp4"
@@ -432,7 +466,19 @@ def assemble_final_video(
             ]
         )
 
-    # Concatenate OmniVoice narration WAVs (prepend silence if intro card exists)
+    # Verify narration WAVs and match intro silence sample_rate/channels to prevent 4x pitch bug
+    seg_wavs: List[Path] = []
+    for seg in script.segments:
+        if not seg.audio_path or not Path(seg.audio_path).exists():
+            raise FileNotFoundError(f"Missing TTS audio for segment {seg.segment_id}")
+        seg_wavs.append(Path(seg.audio_path))
+
+    import soundfile as sf
+    first_info = sf.info(str(seg_wavs[0]))
+    target_sr = int(first_info.samplerate)
+    target_ch = int(first_info.channels)
+    ch_layout = "mono" if target_ch == 1 else "stereo"
+
     audio_parts: List[Path] = []
     if intro_offset > 0:
         silence_wav = work_dir / "intro_silence.wav"
@@ -446,7 +492,7 @@ def assemble_final_video(
                 "-f",
                 "lavfi",
                 "-i",
-                "anullsrc=channel_layout=stereo:sample_rate=48000",
+                f"anullsrc=channel_layout={ch_layout}:sample_rate={target_sr}",
                 "-t",
                 f"{intro_offset:.3f}",
                 str(silence_wav),
@@ -454,10 +500,22 @@ def assemble_final_video(
         )
         audio_parts.append(silence_wav)
 
-    for seg in script.segments:
-        if not seg.audio_path or not Path(seg.audio_path).exists():
-            raise FileNotFoundError(f"Missing OmniVoice audio for segment {seg.segment_id}")
-        audio_parts.append(Path(seg.audio_path))
+    for w_idx, w_path in enumerate(seg_wavs, start=1):
+        w_info = sf.info(str(w_path))
+        if int(w_info.samplerate) != target_sr or int(w_info.channels) != target_ch:
+            norm_wav = work_dir / f"norm_seg_{w_idx:03d}.wav"
+            _run_ffmpeg(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(w_path),
+                    "-ar", str(target_sr),
+                    "-ac", str(target_ch),
+                    str(norm_wav),
+                ]
+            )
+            audio_parts.append(norm_wav)
+        else:
+            audio_parts.append(w_path)
 
     concat_audio_list = work_dir / "concat_audio.txt"
     concat_audio_list.write_text(

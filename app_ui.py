@@ -50,11 +50,11 @@ def estimate_eta_html(
 ) -> str:
     """Compute realistic completion time estimate in minutes."""
     is_auto = str(duration_mode).startswith("🤖")
-    dur = float(duration_min)
+    dur = float(duration_min if duration_min is not None else 6.0)
     vision_min = 0.5 if enable_vision else 0.1
     tts_gpu_min = dur * 0.08
-    tts_cpu_min = dur * 0.45
-    render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec) > 0 else 0.0)
+    tts_cpu_min = 0.15 if ov_mode == "edge_tts" else dur * 0.45
+    render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec or 0.0) > 0 else 0.0)
     render_min = dur * 0.25 * render_mult
 
     gpu_low = round(0.7 + vision_min + tts_gpu_min + render_min * 0.85, 1)
@@ -63,7 +63,7 @@ def estimate_eta_html(
     cpu_high = round(1.3 + vision_min + tts_cpu_min * 1.2 + render_min * 1.35, 1)
 
     mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA (CUDA)"
-    label = f"Tự động giữ {int(coverage_pct)}% video" if is_auto else f"{dur:.1f} phút"
+    label = f"Tự động giữ {int(coverage_pct or 65)}% video" if is_auto else f"{dur:.1f} phút"
     return (
         f"<div class='eta-card'>"
         f"<span>⏱️ <b>Ước tính ({label}):</b></span> "
@@ -98,14 +98,14 @@ def _resolve_video_path(uploaded_video: Optional[str], local_path: str) -> Path:
 
 
 def _build_config(
-    video_path: Path, movie_title: str, content_type: str, duration_mode: str, coverage_pct: int, duration_min: float, aspect_ratio: str,
-    max_clip_sec: float, min_gap_sec: float, anti_cid: bool, ken_burns: bool,
+    video_path: Path, source_srt_file: Optional[str], movie_title: str, content_type: str, duration_mode: str, coverage_pct: int, duration_min: float, aspect_ratio: str,
+    max_clip_sec: float, min_gap_sec: float, anti_cid: bool, mirror_flip: bool, color_grade_anti_cid: bool, ken_burns: bool,
     speed_factor: float, pitch_shift: float, xfade_sec: float,
-    blur_hardsub: bool, delogo_rect: str,
+    crop_remove_hardsub: bool, crop_bottom_pct: int, crop_top_pct: int, blur_hardsub: bool, delogo_rect: str,
     intro_card: bool, outro_card: bool, outro_cta_text: str,
     enable_vision: bool, llm_provider: str, llm_model: str, llm_api_key: str, llm_base_url: str,
     primary_lang: str, extra_langs: list[str], burn_in: bool, bilingual: bool,
-    ov_mode: str, ov_api_url: str, ref_audio: Optional[str], ref_text: str,
+    ov_mode: str, edge_voice_choice: str, ov_api_url: str, ref_audio: Optional[str], ref_text: str,
     ref_audio_2: Optional[str], ref_text_2: str, multi_voice: bool,
     instruct: str, voice_speed: float, clone_steps: int, pause_ms: int, preprocess_ref: bool,
     bgm_file: Optional[str], orig_vol: float, bgm_vol: float,
@@ -147,12 +147,14 @@ def _build_config(
             else duration_min * 60
         ),
         script_language=primary_lang,
+        source_srt=Path(source_srt_file) if source_srt_file else None,
         clips=ClipRuleConfig(
             max_clip_sec=min(float(max_clip_sec), 14.0),
             min_gap_sec=max(float(min_gap_sec), 8.0),
         ),
         omnivoice=OmniVoiceConfig(
             mode=ov_mode,  # type: ignore[arg-type]
+            edge_voice=edge_voice_choice,
             api_url=(ov_api_url or "").strip() or "http://localhost:8000",
             ref_audio=primary_ref,
             ref_text=primary_text,
@@ -182,10 +184,15 @@ def _build_config(
             bgm_path=bgm_file if bgm_file else None,
             orig_audio_volume=float(orig_vol),
             bgm_volume=float(bgm_vol),
-            blur_hardsub=blur_hardsub,
+            crop_remove_hardsub=bool(crop_remove_hardsub),
+            crop_bottom_pct=float(crop_bottom_pct or 0) / 100.0,
+            crop_top_pct=float(crop_top_pct or 0) / 100.0,
+            blur_hardsub=bool(blur_hardsub),
             delogo_rect=(delogo_rect or "").strip() or None,
-            anti_cid_slight_crop=anti_cid,
-            ken_burns=ken_burns,
+            anti_cid_slight_crop=bool(anti_cid),
+            mirror_flip=bool(mirror_flip),
+            color_grade_anti_cid=bool(color_grade_anti_cid),
+            ken_burns=bool(ken_burns),
             speed_factor=float(speed_factor),
             audio_pitch_shift=float(pitch_shift),
             xfade_sec=float(xfade_sec),
@@ -198,24 +205,24 @@ def _build_config(
 
 def step_generate_script(*args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
-        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
-        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
-        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol, output_dir,
     ) = args
 
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
-        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
-        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        video_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
-        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol, output_dir,
     )
@@ -250,24 +257,24 @@ def step_generate_script(*args, progress=gr.Progress()):
 
 def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
-        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
-        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
-        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol, output_dir,
     ) = args
 
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
-        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
-        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        video_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
-        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol, output_dir,
     )
@@ -614,6 +621,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         with gr.Column(scale=1):
             local_path = gr.Textbox(label="Đường dẫn video trên máy (khuyên dùng cho mọi định dạng)", placeholder=r"D:\Movies\Inception.mp4")
             uploaded_video = gr.File(label="Hoặc chọn / kéo thả video bất kỳ (.mp4, .mkv, .avi, .mov)", file_types=["video"])
+            source_srt_file = gr.File(label="File phụ đề .srt gốc có sẵn (tùy chọn — bỏ qua Whisper để chạy nhanh hơn)", file_types=[".srt"])
             with gr.Row():
                 movie_title = gr.Textbox(label="Tiêu đề / Tên chủ đề", value="Phim Review")
                 content_type = gr.Dropdown(choices=CONTENT_TYPE_CHOICES, value="movie_review", label="Thể loại nội dung")
@@ -623,31 +631,36 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 label="Chế độ thời lượng review",
             )
             with gr.Row():
-                coverage_pct = gr.Slider(30, 85, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động")
-                duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)")
+                coverage_pct = gr.Slider(5, 90, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động", visible=True)
+                duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)", visible=False)
                 aspect_ratio = gr.Dropdown(["16:9 Ngang (YouTube 1080p)", "9:16 Dọc (TikTok / Shorts)"], value="16:9 Ngang (YouTube 1080p)", label="Khung hình")
             output_dir = gr.Textbox(label="Thư mục xuất", value="output_review")
 
-            with gr.Accordion("Luật Cắt Cảnh & Anti-Content-ID Nâng Cao", open=False):
+            with gr.Accordion("🛡️ Lách Bản Quyền YouTube / TikTok & Crop Mất Sub Gốc", open=True):
                 with gr.Row():
                     max_clip_sec = gr.Slider(4, 14, value=14, step=0.5, label="Tối đa/cảnh (≤14s)")
                     min_gap_sec = gr.Slider(8, 20, value=8, step=0.5, label="Cách nhau (≥8s)")
                 with gr.Row():
-                    anti_cid = gr.Checkbox(label="Crop nhẹ 4% viền", value=False)
-                    ken_burns = gr.Checkbox(label="Ken Burns (Zoom/Pan nhẹ)", value=False)
+                    crop_remove_hardsub = gr.Checkbox(label="✂️ Crop bỏ sạch Sub cứng gốc (không viền đen)", value=True)
+                    anti_cid = gr.Checkbox(label="Zoom/Crop 5% viền lách Content ID", value=True)
+                with gr.Row() as crop_pct_row:
+                    crop_bottom_pct = gr.Slider(0, 30, value=14, step=1, label="Cắt đáy bỏ Hardsub (%)")
+                    crop_top_pct = gr.Slider(0, 20, value=0, step=1, label="Cắt mép trên bỏ tiêu đề/logo (%)")
+                with gr.Row():
+                    color_grade_anti_cid = gr.Checkbox(label="🎨 Chỉnh màu & độ nét nhẹ (đổi hash khung hình)", value=True)
+                    mirror_flip = gr.Checkbox(label="🪞 Lật gương ngang (hflip lách bản quyền)", value=False)
+                    ken_burns = gr.Checkbox(label="🎥 Ken Burns (Zoom/Pan nhẹ)", value=False)
                 with gr.Row():
                     speed_factor = gr.Slider(0.95, 1.15, value=1.03, step=0.01, label="Tốc độ hình (1.03x)")
                     pitch_shift = gr.Slider(0.92, 1.08, value=1.02, step=0.01, label="Biến tấu pitch nền")
-                    xfade_sec = gr.Slider(0.0, 0.8, value=0.35, step=0.05, label="Chuyển cảnh xfade (s)")
-
-            with gr.Accordion("Che Hardsub / Logo & Intro / Outro CTA", open=False):
+                    xfade_sec = gr.Slider(0.0, 0.8, value=0.20, step=0.05, label="Chuyển cảnh xfade (s)")
                 with gr.Row():
-                    blur_hardsub = gr.Checkbox(label="Làm mờ dải phụ đề cứng đáy màn hình", value=True)
-                    delogo_rect = gr.Textbox(label="Xóa logo (x=..:y=..:w=..:h=..)", placeholder="x=20:y=20:w=160:h=60")
+                    blur_hardsub = gr.Checkbox(label="Làm mờ thêm dải đáy (boxblur)", value=False)
+                    delogo_rect = gr.Textbox(label="Xóa logo góc (x=..:y=..:w=..:h=..)", placeholder="x=20:y=20:w=160:h=60")
                 with gr.Row():
                     intro_card = gr.Checkbox(label="Chèn Intro Title Card (3s)", value=True)
                     outro_card = gr.Checkbox(label="Chèn Outro CTA (4s)", value=True)
-                outro_cta_text = gr.Textbox(label="Nội dung Outro CTA", value="Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!")
+                outro_cta_text = gr.Textbox(label="Nội dung Outro CTA", value="Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!", visible=True)
 
             with gr.Accordion("Vision AI, Kịch Bản & Phụ Đề", open=True):
                 enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
@@ -663,24 +676,40 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                     burn_in = gr.Checkbox(label="Gắn cứng phụ đề", value=True)
                     bilingual = gr.Checkbox(label="Phụ đề song ngữ", value=False)
 
-            with gr.Accordion("OmniVoice Clone (80–100%), Đa Giọng & Nhịp Thở", open=True):
+            with gr.Accordion("🎙️ Giọng Đọc Review (Edge-TTS Miền Bắc / OmniVoice Clone)", open=True):
                 with gr.Row():
-                    ov_mode = gr.Radio(["local", "api"], value=os.getenv("OMNIVOICE_MODE", "local"), label="OmniVoice Mode")
-                    voice_speed = gr.Slider(0.7, 1.5, value=1.02, step=0.02, label="Tốc độ đọc")
-                with gr.Row():
-                    clone_steps = gr.Slider(16, 56, value=40, step=4, label="Độ chi tiết Clone (num_step)")
-                    pause_ms = gr.Slider(0, 600, value=220, step=20, label="Ngắt nhịp giữa câu (ms)")
-                    preprocess_ref = gr.Checkbox(label="Tự lọc nhiễu & cắt chuẩn 9.5s giọng mẫu", value=True)
-                ov_api_url = gr.Textbox(label="API URL", value=os.getenv("OMNIVOICE_API_URL", "http://localhost:8000"))
-                ref_audio = gr.Audio(label="Giọng Clone chính (WAV/MP3 3–10s)", type="filepath")
-                ref_text = gr.Textbox(label="Transcript giọng chính", value=os.getenv("OMNIVOICE_REF_TEXT") or "")
+                    ov_mode = gr.Radio(
+                        [
+                            ("🎙️ Edge-TTS Giọng Bắc (Chuẩn & Siêu nhanh 5s)", "edge_tts"),
+                            ("🧬 OmniVoice Clone (80–100% theo file mẫu)", "local"),
+                            ("🌐 API Server (port 8000)", "api"),
+                        ],
+                        value=os.getenv("OMNIVOICE_MODE", "edge_tts"),
+                        label="Chế độ Giọng Đọc",
+                    )
+                    voice_speed = gr.Slider(0.7, 1.5, value=1.08, step=0.02, label="Tốc độ đọc")
+                edge_voice_choice = gr.Dropdown(
+                    [("Nam Miền Bắc — Chuẩn Reviewer (NamMinh)", "vi-VN-NamMinhNeural"), ("Nữ Miền Bắc — Tự nhiên (HoaiMy)", "vi-VN-HoaiMyNeural")],
+                    value="vi-VN-NamMinhNeural",
+                    label="Chọn giọng Edge-TTS",
+                    visible=(os.getenv("OMNIVOICE_MODE", "edge_tts") == "edge_tts"),
+                )
+                pause_ms = gr.Slider(0, 600, value=80, step=20, label="Ngắt nhịp giữa câu (ms)")
+                with gr.Group(visible=(os.getenv("OMNIVOICE_MODE", "edge_tts") != "edge_tts")) as clone_group:
+                    with gr.Row():
+                        clone_steps = gr.Slider(16, 56, value=32, step=4, label="Độ chi tiết Clone (num_step)")
+                        preprocess_ref = gr.Checkbox(label="Tự lọc nhiễu & cắt chuẩn 9.5s giọng mẫu", value=True)
+                    ov_api_url = gr.Textbox(label="API URL", value=os.getenv("OMNIVOICE_API_URL", "http://localhost:8000"), visible=(os.getenv("OMNIVOICE_MODE", "edge_tts") == "api"))
+                    ref_audio = gr.Audio(label="Giọng Clone chính (WAV/MP3 3–10s)", type="filepath")
+                    ref_text = gr.Textbox(label="Transcript giọng chính", value=os.getenv("OMNIVOICE_REF_TEXT") or "")
+                    instruct = gr.Textbox(label="Voice Design (nếu không upload giọng mẫu)", value=os.getenv("OMNIVOICE_INSTRUCT", "male, low pitch, young adult"))
                 multi_voice = gr.Checkbox(label="Bật Đa Giọng (2 MC tung hứng / chuyển giọng theo đoạn)", value=False)
-                ref_audio_2 = gr.Audio(label="Giọng Clone phụ #2 (mc_2, tuỳ chọn)", type="filepath")
-                ref_text_2 = gr.Textbox(label="Transcript giọng phụ #2", value="")
-                instruct = gr.Textbox(label="Voice Design (khi không dùng giọng mẫu)", value=os.getenv("OMNIVOICE_INSTRUCT", "male, low pitch, young adult"))
+                with gr.Group(visible=False) as mc2_group:
+                    ref_audio_2 = gr.Audio(label="Giọng Clone phụ #2 (mc_2)", type="filepath")
+                    ref_text_2 = gr.Textbox(label="Transcript giọng phụ #2", value="")
                 bgm_file = gr.Audio(label="Nhạc nền BGM", type="filepath")
                 with gr.Row():
-                    orig_vol = gr.Slider(0.0, 0.5, value=0.12, step=0.02, label="Âm lượng gốc")
+                    orig_vol = gr.Slider(0.0, 0.5, value=0.04, step=0.02, label="Âm lượng gốc")
                     bgm_vol = gr.Slider(0.0, 0.5, value=0.10, step=0.02, label="Âm lượng BGM")
 
         with gr.Column(scale=1):
@@ -698,6 +727,37 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
             with gr.Tab("Cảnh Highlight & Mô Tả Vision"):
                 clips_table = gr.Dataframe(headers=["#", "Start", "End", "Dur", "Score", "Vision / Lý do"], interactive=False)
 
+    # Dynamic Show / Hide Controls
+    duration_mode.change(
+        lambda m: (gr.update(visible=str(m).startswith("🤖")), gr.update(visible=not str(m).startswith("🤖"))),
+        inputs=[duration_mode],
+        outputs=[coverage_pct, duration_min],
+    )
+    crop_remove_hardsub.change(
+        lambda on: gr.update(visible=bool(on)),
+        inputs=[crop_remove_hardsub],
+        outputs=[crop_pct_row],
+    )
+    outro_card.change(
+        lambda on: gr.update(visible=bool(on)),
+        inputs=[outro_card],
+        outputs=[outro_cta_text],
+    )
+    ov_mode.change(
+        lambda m: (
+            gr.update(visible=(m == "edge_tts")),
+            gr.update(visible=(m != "edge_tts")),
+            gr.update(visible=(m == "api")),
+        ),
+        inputs=[ov_mode],
+        outputs=[edge_voice_choice, clone_group, ov_api_url],
+    )
+    multi_voice.change(
+        lambda on: gr.update(visible=bool(on)),
+        inputs=[multi_voice],
+        outputs=[mc2_group],
+    )
+
     # Dynamic ETA updates
     for ctrl in [duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode]:
         ctrl.change(
@@ -707,12 +767,12 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         )
 
     common_inputs = [
-        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
-        max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
-        blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
+        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
+        crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
-        ov_mode, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
+        ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol, output_dir,
     ]

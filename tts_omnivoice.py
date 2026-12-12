@@ -73,6 +73,34 @@ def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
     return src_path
 
 
+def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path) -> Tuple[np.ndarray, float]:
+    """Synthesize crisp Northern Vietnamese speech via edge-tts and return 24kHz mono array."""
+    import asyncio
+    import edge_tts
+
+    pct = int(round((rate_mult - 1.0) * 100))
+    rate_str = f"{pct:+d}%"
+    tmp_mp3 = out_wav.with_suffix(".mp3")
+
+    async def _run() -> None:
+        comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
+        await comm.save(str(tmp_mp3))
+
+    asyncio.run(_run())
+
+    cmd = [
+        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+        "-i", str(tmp_mp3),
+        "-ac", "1", "-ar", "24000",
+        str(out_wav),
+    ]
+    subprocess.run(cmd, check=True, capture_output=True)
+    if tmp_mp3.exists():
+        tmp_mp3.unlink(missing_ok=True)
+    data, sr = sf.read(str(out_wav), dtype="float32")
+    return data, float(len(data) / sr)
+
+
 class OmniVoiceSynthesizer:
     """
     Enhanced k2-fsa/OmniVoice synthesizer supporting:
@@ -179,6 +207,10 @@ class OmniVoiceSynthesizer:
         """Synthesize one sentence/clause and return (audio_array_24k, duration_sec)."""
         eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(emotion_tag, 1.0)))
 
+        if self.cfg.mode == "edge_tts":
+            edge_v = self.cfg.edge_voice if profile.voice_id == "default" else "vi-VN-HoaiMyNeural"
+            return _synth_edge_tts_wav(text, edge_v, eff_speed, out_wav)
+
         if self.cfg.mode == "api":
             url = f"{self.cfg.api_url.rstrip('/')}/api/tts"
             headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
@@ -187,11 +219,15 @@ class OmniVoiceSynthesizer:
                 payload["voice"] = self.cfg.voice_name or profile.voice_id
             elif profile.instruct:
                 payload["instruct"] = profile.instruct
-            resp = requests.post(url, json=payload, headers=headers, timeout=180)
-            resp.raise_for_status()
-            out_wav.write_bytes(resp.content)
-            data, sr = sf.read(str(out_wav), dtype="float32")
-            return data, float(len(data) / sr)
+            try:
+                resp = requests.post(url, json=payload, headers=headers, timeout=180)
+                resp.raise_for_status()
+                out_wav.write_bytes(resp.content)
+                data, sr = sf.read(str(out_wav), dtype="float32")
+                return data, float(len(data) / sr)
+            except requests.exceptions.RequestException as exc:
+                print(f"[OmniVoice] Không kết nối được API ({url}): {exc} -> Tự động chuyển sang Local!")
+                self.cfg.mode = "local"
 
         self._init_local()
         assert self._model is not None
@@ -240,7 +276,7 @@ class OmniVoiceSynthesizer:
         cursor = 0.0
 
         # On CPU, group sentences into <=220-char batches so model.generate() runs 3x-4x faster
-        if self.cfg.mode == "local" and self._active_device == "cpu" and len(sentences) > 1:
+        if (self.cfg.mode == "edge_tts" or (self.cfg.mode == "local" and self._active_device == "cpu")) and len(sentences) > 1:
             groups: List[List[str]] = []
             cur_group: List[str] = []
             cur_len = 0

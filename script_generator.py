@@ -10,6 +10,28 @@ from config import ContentType, LLMConfig, ReviewConfig
 from scene_extractor import HighlightClip
 
 
+PLATFORM_SAFE_REPLACEMENTS = [
+    (r"\bhiếp dâm\b", "xâm hại"),
+    (r"\bma túy\b", "chất cấm"),
+    (r"\btự tử\b", "tự kết liễu"),
+    (r"\bxác chết\b", "cái xác"),
+    (r"\bmáu me\b", "chất lỏng màu đỏ"),
+    (r"\bgiết chết\b", "cho đăng xuất"),
+    (r"\bgiết\b", "cho bay màu"),
+    (r"\bchết\b", "bay màu"),
+]
+
+
+def _sanitize_for_tts_and_platform(text: str) -> str:
+    """Apply platform-safe word replacements and remove TTS-breaking symbols (*, #, ...)."""
+    out = text
+    for pat, repl in PLATFORM_SAFE_REPLACEMENTS:
+        out = re.sub(pat, repl, out, flags=re.IGNORECASE)
+    out = out.replace("*", "").replace("#", "").replace("...", ".")
+    out = re.sub(r"\s+", " ", out).strip()
+    return out
+
+
 CONTENT_PERSONAS: Dict[ContentType, str] = {
     "movie_review": (
         "Bạn là Reviewer Phim triệu view kiểu hiện đại trên YouTube/TikTok (nhịp nhanh, gãy gọn, đời thường, sắc sảo). "
@@ -228,19 +250,31 @@ def generate_review_script(
             }
         )
 
-    target_words = int((cfg.target_duration_sec / 60.0) * 145)
+    target_words = int((cfg.target_duration_sec / 60.0) * 170)
     lang_label = "Vietnamese" if cfg.script_language == "vi" else cfg.script_language
     persona = CONTENT_PERSONAS.get(cfg.content_type, CONTENT_PERSONAS["movie_review"])
     available_voices = list(cfg.omnivoice.voices.keys()) or ["default"]
 
     system_prompt = (
         f"{persona} Write in {lang_label}. "
-        "STRICT ANTI-CLICHE RULES: Absolutely NO flowery, poetic, or robotic AI phrasing "
-        "(FORBIDDEN phrases: 'liệu rằng', 'như một bức tranh', 'bản giao hưởng', 'hãy cùng khám phá', "
-        "'một hành trình đầy cảm xúc', 'không thể phủ nhận rằng', 'khép lại câu chuyện', 'đáng suy ngẫm'). "
-        "Write pure spoken language: short punchy sentences (8-18 words), direct verbs, natural transitions ('Ngay lúc này', 'Nhưng khoan đã', 'Tới đoạn này mới căng'). "
-        "Every segment MUST directly reference what is visible in visual_description of its clip_indices. "
-        "You may include OmniVoice tags like [laughter] or [sigh] sparingly when natural. "
+        "PHONG CÁCH GIỌNG VĂN BẮT BUỘC: Giọng kể chuyện của reviewer người miền Bắc — thẳng thắn, tự nhiên, hơi gắt và thô bạo một chút cho cuốn, đậm chất đời thường (dùng tự nhiên kiểu: 'nói thẳng ra là', 'căng đét', 'gáy sớm ăn gì', 'không nói nhiều', 'toang thật sự'). "
+        "QUY TẮC TÊN NHÂN VẬT & CẤM TẢ GÓC QUAY: "
+        "1) BẮT BUỘC đọc đúng TÊN NHÂN VẬT, TÔNG MÔN, ĐỊA DANH lấy từ title và dialogue_context/SRT (ví dụ: Vương Lâm, Hứa Mộc, Diêu gia, Lôi Tiên Điện...). TUYỆT ĐỐI CẤM gọi chung chung kiểu 'lão già áo trắng', 'chàng trai áo xanh', 'kẻ áo đỏ'. "
+        "2) TUYỆT ĐỐI CẤM tả kỹ thuật quay phim hay ngoại hình vô nghĩa (CẤM các từ: 'góc quay', 'máy quay', 'ống kính', 'khung hình', 'lia cận', 'đảo góc', 'toàn cảnh'). Chỉ kể DIỄN BIẾN CỐT TRUYỆN, HÀNH ĐỘNG, ÂM MƯU và CẢM XÚC! "
+        "BỘ TỪ KHÓA THEO THỂ LOẠI PHIM (tự nhận diện thể loại phù hợp nhất): "
+        "- Hành động/Võ thuật: nghẹt thở, mãn nhãn, cận chiến khốc liệt, tung đòn chí mạng, cuộc thanh trừng, không một động tác thừa. "
+        "- Tâm lý/Trinh thám/Giật gân: hack não, cú bẻ lái không tưởng, thao túng tâm lý, chiếc mặt nạ hoàn hảo, lật tẩy chân tướng, rợn tóc gáy. "
+        "- Kinh dị/Sinh tồn: rùng rợn, ám ảnh tột độ, không gian ngột ngạt, ranh giới sinh tử, cơn ác mộng thực sự mới bắt đầu. "
+        "- Tình cảm/Chữa lành: thanh xuân rực rỡ, duyên phận trớ trêu, vết thương lòng, vỡ òa cảm xúc, day dứt khôn nguôi. "
+        "- Viễn tưởng/Tiên hiệp/Anime: thế giới quan đồ sộ, nghịch thiên cải mệnh, thức tỉnh sức mạnh, bùng nổ, trận chiến hủy thiên diệt địa. "
+        "- Hài hước/Đời thường: dở khóc dở cười, tình huống tréo ngoe, pha xử lý đi vào lòng đất, cười ra nước mắt. "
+        "CẤU TRÚC KỊCH BẢN: "
+        "- Đoạn 1 (Hook 3-5s đầu): Mở đầu gây sốc hoặc hỏi ngược đánh thẳng vào tình huống éo le nhất. "
+        "- Thân bài: Kể mạch truyện liền mạch, dùng từ nối chuyển cảnh mượt ('Tưởng chừng đã an toàn nhưng không', 'Mọi chuyện bắt đầu vượt tầm kiểm soát', 'Nút thắt dần được hé lộ'). "
+        "- Đoạn cuối (Kết & CTA): Đúc kết ngắn gọn + 1 câu hỏi mở kích thích người xem bình luận. "
+        "LÁCH TỪ NHẠY CẢM & TỐI ƯU TTS: "
+        "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, máu me, hiếp dâm, ma túy, xác chết -> thay bằng: đăng xuất, bay màu, tự kết liễu, chất lỏng màu đỏ, xâm hại, chất cấm, cái xác. "
+        "- Viết câu ngắn 15-25 từ, ngắt nghỉ rõ bằng dấu phẩy và dấu chấm, KHÔNG dùng ký tự đặc biệt (*, #, ...). Phiên âm dễ đọc nếu gặp tên khó. "
         "Return strict JSON matching the requested schema."
     )
 
@@ -277,7 +311,7 @@ def generate_review_script(
         ScriptSegment(
             segment_id=int(seg.get("segment_id", idx + 1)),
             clip_indices=[int(x) for x in seg["clip_indices"]],
-            narration_text=str(seg["narration_text"]).strip(),
+            narration_text=_sanitize_for_tts_and_platform(str(seg["narration_text"])),
             estimated_duration_sec=float(seg.get("estimated_duration_sec", 12.0)),
             emotion_tag=str(seg.get("emotion_tag", "neutral")),
             voice_id=str(seg.get("voice_id", "default")),

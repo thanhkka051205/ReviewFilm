@@ -44,21 +44,22 @@ class VoiceProfile(BaseModel):
     ref_text: Optional[str] = None
     prompt_cache: Optional[str] = None
     instruct: Optional[str] = "male, low pitch, young adult"
-    speed: float = Field(default=1.02, ge=0.5, le=2.0)
+    speed: float = Field(default=1.08, ge=0.5, le=2.0)
 
 
 class OmniVoiceConfig(BaseModel):
-    mode: Literal["local", "api"] = Field(
+    mode: Literal["local", "api", "edge_tts"] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
+    edge_voice: str = Field(default=os.getenv("EDGE_TTS_VOICE", "vi-VN-NamMinhNeural"))
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
     num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
-    speed: float = Field(default=1.02, ge=0.5, le=2.0)
+    speed: float = Field(default=1.08, ge=0.5, le=2.0)
     normalize_text: bool = True
     preprocess_ref_audio: bool = True  # Clean denoise + trim 3-10s for 80-100% clone similarity
-    sentence_pause_ms: int = Field(default=220, ge=0, le=1000)
+    sentence_pause_ms: int = Field(default=80, ge=0, le=1000)
 
     # Primary default voice
     ref_audio: Optional[str] = Field(default=os.getenv("OMNIVOICE_REF_AUDIO") or None)
@@ -109,19 +110,24 @@ class VideoOutputConfig(BaseModel):
     fps: int = 30
     video_bitrate: str = "5M"
     audio_bitrate: str = "192k"
-    orig_audio_volume: float = 0.12
+    orig_audio_volume: float = 0.04
     bgm_path: Optional[str] = None
     bgm_volume: float = 0.10
 
+    crop_remove_hardsub: bool = True
+    crop_bottom_pct: float = Field(default=0.14, ge=0.0, le=0.35)
+    crop_top_pct: float = Field(default=0.0, ge=0.0, le=0.25)
     blur_hardsub: bool = False
     hardsub_region_pct: float = Field(default=0.16, ge=0.05, le=0.35)
     delogo_rect: Optional[str] = None
 
-    anti_cid_slight_crop: bool = False
+    anti_cid_slight_crop: bool = True
+    mirror_flip: bool = False
+    color_grade_anti_cid: bool = True
     ken_burns: bool = False
-    speed_factor: float = Field(default=1.0, ge=0.95, le=1.15)
-    audio_pitch_shift: float = Field(default=1.0, ge=0.92, le=1.08)
-    xfade_sec: float = Field(default=0.0, ge=0.0, le=1.0)
+    speed_factor: float = Field(default=1.03, ge=0.95, le=1.15)
+    audio_pitch_shift: float = Field(default=1.02, ge=0.92, le=1.08)
+    xfade_sec: float = Field(default=0.20, ge=0.0, le=1.0)
 
     intro_title_card: bool = True
     intro_duration_sec: float = Field(default=3.0, ge=1.0, le=6.0)
