@@ -23,6 +23,9 @@ ISO_639_2 = {
     "id": "ind",
 }
 
+MIN_CUE_DURATION_SEC = 0.5
+MAX_CUE_DURATION_SEC = 5.0
+
 
 @dataclass
 class SubtitleCue:
@@ -30,6 +33,54 @@ class SubtitleCue:
     start: float
     end: float
     text: str
+
+
+def _normalize_ass_color(color: str, default_alpha: str = "00") -> str:
+    """Ensure ASS color is always 8-char &HAABBGGRR (OpenMontage subtitle-sync rule)."""
+    c = (color or "").strip().upper()
+    if c.startswith("&H"):
+        hex_part = c[2:].rstrip("&")
+        if len(hex_part) == 6:
+            return f"&H{default_alpha}{hex_part}"
+        if len(hex_part) == 8:
+            return f"&H{hex_part}"
+    return "&H00FFFFFF"
+
+
+def get_aspect_subtitle_profile(width: int, height: int, cfg: Optional[SubtitleConfig] = None) -> dict:
+    """
+    OpenMontage subtitle-sync aspect-aware profile:
+    - Vertical 9:16 (height > width): 3-4 words/cue, <=20 chars/line, font 18, outline 3, shadow 2, margin_v 50
+    - Horizontal 16:9 (width >= height): 6-8 words/cue, <=42 chars/line, font 22, outline 2, shadow 1, margin_v 40
+    """
+    is_vertical = height > width
+    if is_vertical:
+        base_font = cfg.font_size if (cfg and cfg.font_size and cfg.font_size != 22) else 18
+        max_chars = min(cfg.max_chars_per_line, 20) if (cfg and cfg.max_chars_per_line) else 20
+        return {
+            "is_vertical": True,
+            "max_words_per_cue": 4,
+            "max_chars_per_line": max_chars,
+            "max_lines": 1,
+            "font_size": base_font,
+            "outline_width": 3,
+            "shadow": 2,
+            "margin_v": 50,
+            "alignment": 2,
+        }
+    base_font = cfg.font_size if (cfg and cfg.font_size) else 22
+    max_chars = cfg.max_chars_per_line if (cfg and cfg.max_chars_per_line) else 42
+    return {
+        "is_vertical": False,
+        "max_words_per_cue": 8,
+        "max_chars_per_line": max_chars,
+        "max_lines": 2,
+        "font_size": base_font,
+        "outline_width": 2,
+        "shadow": 1,
+        "margin_v": 40,
+        "alignment": 2,
+    }
 
 
 def _format_srt_time(sec: float) -> str:
@@ -59,17 +110,23 @@ def _clean_sub_text(text: str) -> str:
     return re.sub(r"\s+", " ", clean).strip()
 
 
-def _split_text_to_chunks(text: str, max_chars: int = 42) -> List[str]:
+def _split_text_to_chunks(
+    text: str,
+    max_chars: int = 42,
+    max_words: int = 8,
+    max_lines: int = 2,
+) -> List[str]:
     clean = _clean_sub_text(text)
     if not clean:
         return []
     clean = re.sub(r"\b(Dr|Mr|Mrs|Ms|Prof|TP|St)\.\s+", r"\1. ", clean, flags=re.IGNORECASE)
     words = clean.split()
+    char_limit = max_chars * max(1, max_lines)
     chunks: List[str] = []
     buf: List[str] = []
     for w in words:
         candidate = " ".join(buf + [w])
-        if len(candidate) <= max_chars * 2:
+        if len(candidate) <= char_limit and (len(buf) + 1) <= max_words:
             buf.append(w)
         else:
             if buf:
@@ -92,15 +149,25 @@ def _wrap_two_lines(text: str, max_chars: int = 42) -> str:
     return text
 
 
+def _clamp_cue_end(start: float, proposed_end: float, window_end: float) -> float:
+    """Enforce OpenMontage 0.5s min / 5.0s max cue duration within the available window."""
+    dur = proposed_end - start
+    clamped_dur = max(MIN_CUE_DURATION_SEC, min(MAX_CUE_DURATION_SEC, dur))
+    return min(window_end, max(start + min(MIN_CUE_DURATION_SEC, max(0.25, window_end - start)), start + clamped_dur))
+
+
 def build_cues_for_segments(
     segments: List[ScriptSegment],
     override_texts: Optional[List[str]] = None,
     max_chars_per_line: int = 42,
     time_offset_sec: float = 0.0,
+    max_words_per_cue: int = 8,
+    max_lines: int = 2,
 ) -> List[SubtitleCue]:
     """
     Build frame-accurate SubtitleCues using exact per-sentence `sub_timings`
-    recorded by OmniVoice TTS (never drifting across 3-15 min videos).
+    recorded by OmniVoice TTS (never drifting across 3-15 min videos),
+    with OpenMontage subtitle-sync cue word/char limits and 0.5s-5.0s duration clamping.
     """
     cues: List[SubtitleCue] = []
     cursor = float(time_offset_sec)
@@ -116,37 +183,50 @@ def build_cues_for_segments(
                 s_start = cursor + float(st["start_offset"])
                 s_end = cursor + float(st["end_offset"])
                 s_dur = max(0.25, s_end - s_start)
-                chunks = _split_text_to_chunks(st["text"], max_chars=max_chars_per_line)
+                chunks = _split_text_to_chunks(
+                    st["text"],
+                    max_chars=max_chars_per_line,
+                    max_words=max_words_per_cue,
+                    max_lines=max_lines,
+                )
                 if not chunks:
                     continue
                 total_chars = sum(len(c) for c in chunks) or 1
                 sub_cur = s_start
                 for ch in chunks:
                     share = (len(ch) / total_chars) * s_dur
+                    cue_end = _clamp_cue_end(sub_cur, sub_cur + share, s_end)
                     cues.append(
                         SubtitleCue(
                             index=cue_idx,
                             start=sub_cur,
-                            end=min(s_end, max(sub_cur + 0.25, sub_cur + share)),
-                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line),
+                            end=cue_end,
+                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line) if max_lines > 1 else ch,
                         )
                     )
                     cue_idx += 1
                     sub_cur += share
         else:
             # Proportional fallback (e.g. translated extra languages mapped onto exact segment duration)
-            chunks = _split_text_to_chunks(seg_text, max_chars=max_chars_per_line)
+            chunks = _split_text_to_chunks(
+                seg_text,
+                max_chars=max_chars_per_line,
+                max_words=max_words_per_cue,
+                max_lines=max_lines,
+            )
             if chunks:
                 total_chars = sum(len(c) for c in chunks) or 1
                 seg_cur = cursor
+                seg_end = cursor + seg_dur
                 for ch in chunks:
                     share = (len(ch) / total_chars) * seg_dur
+                    cue_end = _clamp_cue_end(seg_cur, seg_cur + share, seg_end)
                     cues.append(
                         SubtitleCue(
                             index=cue_idx,
                             start=seg_cur,
-                            end=min(cursor + seg_dur, max(seg_cur + 0.25, seg_cur + share)),
-                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line),
+                            end=cue_end,
+                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line) if max_lines > 1 else ch,
                         )
                     )
                     cue_idx += 1
@@ -176,8 +256,22 @@ def write_ass(
     secondary_cues: List[SubtitleCue] | None = None,
     width: int = 1920,
     height: int = 1080,
+    title_badge: Optional[str] = None,
+    badge_start_sec: float = 0.0,
 ) -> Path:
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    profile = get_aspect_subtitle_profile(width, height, cfg)
+    primary_color = _normalize_ass_color("&H00FFFFFF")
+    secondary_color = _normalize_ass_color("&H0000E5FF")
+    outline_color = _normalize_ass_color("&H00000000")
+    back_color = _normalize_ass_color("&H80000000", default_alpha="80")
+    font_px = int(profile["font_size"] * 2)
+    sec_font_px = int(profile["font_size"] * 1.5)
+    outline_w = profile["outline_width"]
+    shadow_w = profile["shadow"]
+    margin_v = profile["margin_v"]
+    align = profile["alignment"]
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -187,8 +281,9 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Primary,{cfg.font_name},{cfg.font_size * 2},&H00FFFFFF,&H000000FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,1,2,40,40,55,1
-Style: Secondary,{cfg.font_name},{int(cfg.font_size * 1.5)},&H0000E5FF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,125,1
+Style: Primary,{cfg.font_name},{font_px},{primary_color},&H000000FF,{outline_color},{back_color},-1,0,0,0,100,100,0,0,1,{outline_w},{shadow_w},{align},40,40,{margin_v},1
+Style: Secondary,{cfg.font_name},{sec_font_px},{secondary_color},&H000000FF,{outline_color},{back_color},0,0,0,0,100,100,0,0,1,{max(1, outline_w - 1)},{shadow_w},{align},40,40,{margin_v + 70},1
+Style: TitleBadge,{cfg.font_name},{max(22, int(profile["font_size"] * 1.35))},&H00F8FAFC,&H000000FF,{outline_color},&H990F172A,-1,0,0,0,100,100,0,0,3,2,0,7,36,36,36,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -205,6 +300,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             events.append(
                 f"Dialogue: 0,{_format_ass_time(c.start)},{_format_ass_time(c.end)},Secondary,,0,0,0,,{txt}"
             )
+    if title_badge:
+        badge_txt = title_badge.strip()[:48].replace("\n", " ")
+        b_start = max(0.0, float(badge_start_sec))
+        b_end = b_start + 4.0
+        events.append(
+            f"Dialogue: 1,{_format_ass_time(b_start)},{_format_ass_time(b_end)},TitleBadge,,0,0,0,,{{\\fad(250,400)}}{badge_txt}"
+        )
     out_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return out_path
 
@@ -243,9 +345,10 @@ def generate_multilingual_subtitles(
     height: int = 1080,
     time_offset_sec: float = 0.0,
 ) -> Dict[str, Path]:
-    """Generate frame-synced .srt files and .ass burn-in file."""
+    """Generate aspect-aware, frame-synced .srt files and .ass burn-in file."""
     sub_dir.mkdir(parents=True, exist_ok=True)
     primary_texts = [s.narration_text for s in script.segments]
+    profile = get_aspect_subtitle_profile(width, height, sub_cfg)
 
     srt_paths: Dict[str, Path] = {}
     all_cues: Dict[str, List[SubtitleCue]] = {}
@@ -253,8 +356,10 @@ def generate_multilingual_subtitles(
     primary_cues = build_cues_for_segments(
         script.segments,
         override_texts=None,
-        max_chars_per_line=sub_cfg.max_chars_per_line,
+        max_chars_per_line=profile["max_chars_per_line"],
         time_offset_sec=time_offset_sec,
+        max_words_per_cue=profile["max_words_per_cue"],
+        max_lines=profile["max_lines"],
     )
     all_cues[sub_cfg.primary_lang] = primary_cues
     srt_paths[sub_cfg.primary_lang] = write_srt(
@@ -270,8 +375,10 @@ def generate_multilingual_subtitles(
         cues = build_cues_for_segments(
             script.segments,
             override_texts=trans_texts,
-            max_chars_per_line=sub_cfg.max_chars_per_line,
+            max_chars_per_line=profile["max_chars_per_line"],
             time_offset_sec=time_offset_sec,
+            max_words_per_cue=profile["max_words_per_cue"],
+            max_lines=profile["max_lines"],
         )
         all_cues[lang] = cues
         srt_paths[lang] = write_srt(cues, sub_dir / f"subtitles_{lang}.srt")
@@ -281,6 +388,7 @@ def generate_multilingual_subtitles(
         first_extra = sub_cfg.extra_langs[0]
         secondary_cues = all_cues.get(first_extra)
 
+    badge_title = script.movie_title if getattr(sub_cfg, "title_badge_overlay", False) else None
     ass_path = write_ass(
         primary_cues,
         sub_dir / "subtitles_burnin.ass",
@@ -288,6 +396,8 @@ def generate_multilingual_subtitles(
         secondary_cues=secondary_cues,
         width=width,
         height=height,
+        title_badge=badge_title,
+        badge_start_sec=time_offset_sec,
     )
     srt_paths["_ass_burnin"] = ass_path
     return srt_paths

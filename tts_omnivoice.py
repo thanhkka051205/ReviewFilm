@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import os
 import re
+import shutil
 import subprocess
+import sys
 import threading
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
@@ -118,6 +121,232 @@ def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path, 
     subprocess.run(cmd, check=True, capture_output=True)
     if tmp_mp3.exists():
         tmp_mp3.unlink(missing_ok=True)
+    data, sr = sf.read(str(out_wav), dtype="float32")
+    return data, float(len(data) / sr)
+
+
+
+GEMINI_TTS_FALLBACK_MODELS = [
+    "gemini-3.8-flash-tts",
+    "gemini-3.8-flash-lite-tts",
+]
+_DISCOVERED_TTS_MODEL_CACHE: Dict[str, List[str]] = {}
+
+
+def _discover_gemini_tts_models(api_key: str) -> List[str]:
+    if api_key in _DISCOVERED_TTS_MODEL_CACHE:
+        return _DISCOVERED_TTS_MODEL_CACHE[api_key]
+    found: List[str] = []
+    try:
+        r = requests.get(
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            params={"key": api_key, "pageSize": 100},
+            timeout=10,
+        )
+        if r.status_code == 200:
+            for m in r.json().get("models", []):
+                name = str(m.get("name", "")).replace("models/", "")
+                if "tts" in name.lower() and name not in found:
+                    found.append(name)
+    except Exception:
+        pass
+    _DISCOVERED_TTS_MODEL_CACHE[api_key] = found
+    return found
+
+
+def _synth_gemini_tts_wav(
+    text: str,
+    voice_name: str,
+    api_key: str,
+    model_id: str,
+    rate_mult: float,
+    emotion_tag: str,
+    out_wav: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[np.ndarray, float]:
+    """Synthesize speech using Gemini TTS on v1beta (Interactions API + generateContent TTS fallback), normalized to 24kHz mono WAV."""
+    import base64
+
+    check_cancelled(cancel_event)
+    if not api_key:
+        raise RuntimeError("Thiếu GEMINI_API_KEY để chạy Gemini TTS.")
+
+    from google import genai
+    from google.genai import types
+
+    # Explicit v1beta per Gemini API requirement for TTS models
+    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
+    candidates = []
+    for m in [model_id] + GEMINI_TTS_FALLBACK_MODELS + _discover_gemini_tts_models(api_key):
+        if m and m not in candidates:
+            candidates.append(m)
+
+    style_hint = f"{emotion_tag}, natural Northern Vietnamese narrator" if emotion_tag != "neutral" else "natural Northern Vietnamese narrator"
+    metadata = {"type": "speech_metadata", "style": style_hint}
+    audio_bytes: Optional[bytes] = None
+    last_err: Optional[Exception] = None
+
+    for cand in candidates:
+        payload = {
+            "model": cand,
+            "input": [
+                {
+                    "type": "user_input",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": text,
+                            "annotations": [metadata],
+                        }
+                    ],
+                }
+            ],
+            "response_format": {"type": "audio"},
+            "generation_config": {"speech_config": [{"voice": voice_name or "Kore"}]},
+        }
+        try:
+            if hasattr(client, "interactions"):
+                result = client.interactions.create(**payload)
+                audio = getattr(result, "output_audio", None)
+                if not audio or not getattr(audio, "data", None):
+                    audio = next(
+                        (
+                            part
+                            for step in (getattr(result, "steps", None) or [])
+                            if getattr(step, "type", None) == "model_output"
+                            for part in (getattr(step, "content", None) or [])
+                            if getattr(part, "type", None) == "audio" and getattr(part, "data", None)
+                        ),
+                        None,
+                    )
+                if audio and getattr(audio, "data", None):
+                    raw_d = audio.data
+                    audio_bytes = base64.b64decode(raw_d) if isinstance(raw_d, str) else raw_d
+            else:
+                resp = requests.post(
+                    "https://generativelanguage.googleapis.com/v1beta/interactions",
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    json=payload,
+                    timeout=90,
+                )
+                resp.raise_for_status()
+                rj = resp.json()
+                out_a = (rj.get("output_audio") or {}).get("data")
+                if not out_a:
+                    for step in rj.get("steps", []) or []:
+                        if step.get("type") == "model_output":
+                            for part in step.get("content", []) or []:
+                                if part.get("type") == "audio" and part.get("data"):
+                                    out_a = part["data"]
+                                    break
+                        if out_a:
+                            break
+                if out_a:
+                    audio_bytes = base64.b64decode(out_a)
+            if audio_bytes:
+                break
+        except Exception as exc:
+            last_err = exc
+            # Fallback to v1beta generateContent with AUDIO modality if model supports it
+            try:
+                resp2 = client.models.generate_content(
+                    model=cand,
+                    contents=f"Đọc tự nhiên câu sau bằng tiếng Việt: {text}",
+                    config=types.GenerateContentConfig(
+                        response_modalities=["AUDIO"],
+                        speech_config=types.SpeechConfig(
+                            voice_config=types.VoiceConfig(
+                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name or "Kore")
+                            )
+                        ),
+                    ),
+                )
+                for part in (resp2.candidates[0].content.parts if resp2.candidates else []):
+                    inline = getattr(part, "inline_data", None)
+                    if inline and getattr(inline, "data", None):
+                        raw_d2 = inline.data
+                        audio_bytes = base64.b64decode(raw_d2) if isinstance(raw_d2, str) else raw_d2
+                        break
+                if audio_bytes:
+                    break
+            except Exception as exc2:
+                last_err = exc2
+                msg = str(exc2)
+                if any(code in msg for code in ("429", "404", "400", "RESOURCE_EXHAUSTED", "NOT_FOUND", "not_found")):
+                    continue
+                continue
+
+    if not audio_bytes:
+        raise RuntimeError(f"Gemini TTS không trả về âm thanh ({last_err})")
+
+    raw_tmp = out_wav.with_suffix(".gem_raw")
+    raw_tmp.write_bytes(audio_bytes)
+    is_pcm = not audio_bytes.startswith(b"RIFF")
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
+    if is_pcm:
+        cmd.extend(["-f", "s16le", "-ar", "24000", "-ac", "1"])
+    cmd.extend(["-i", str(raw_tmp)])
+    if abs(rate_mult - 1.0) > 0.03:
+        spd = max(0.5, min(2.0, rate_mult))
+        cmd.extend(["-af", f"atempo={spd:.3f}"])
+    cmd.extend(["-ac", "1", "-ar", "24000", str(out_wav)])
+    subprocess.run(cmd, check=True, capture_output=True)
+    raw_tmp.unlink(missing_ok=True)
+    data, sr = sf.read(str(out_wav), dtype="float32")
+    return data, float(len(data) / sr)
+
+
+def _resolve_piper_model(model_name: str) -> str:
+    p = Path(model_name)
+    if p.is_file():
+        return str(p)
+    for d in (Path.cwd(), Path.home() / ".piper" / "models"):
+        cand = d / f"{model_name}.onnx"
+        if cand.is_file():
+            return str(cand)
+    return model_name
+
+
+def _synth_piper_tts_wav(
+    text: str,
+    model_name: str,
+    rate_mult: float,
+    out_wav: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[np.ndarray, float]:
+    """Synthesize offline CPU speech using Piper TTS, normalized to 24kHz mono WAV."""
+    check_cancelled(cancel_event)
+    piper_bin = shutil.which("piper")
+    if piper_bin:
+        cmd_base = [piper_bin]
+    else:
+        try:
+            import piper  # noqa: F401
+            cmd_base = [sys.executable, "-m", "piper"]
+        except ImportError:
+            raise RuntimeError(
+                "Chưa cài Piper TTS. Chạy: pip install piper-tts và tải model .onnx vào ~/.piper/models/"
+            )
+
+    resolved_model = _resolve_piper_model(model_name or "vi_VN-vais1000-medium")
+    length_scale = max(0.5, min(2.0, 1.0 / max(0.5, rate_mult)))
+    raw_wav = out_wav.with_suffix(".piper.wav")
+    cmd = cmd_base + [
+        "--model", resolved_model,
+        "--length_scale", f"{length_scale:.3f}",
+        "--sentence_silence", "0.05",
+        "--output_file", str(raw_wav),
+    ]
+    res = subprocess.run(cmd, input=text.encode("utf-8"), capture_output=True)
+    if res.returncode != 0 or not raw_wav.exists():
+        err = (res.stderr or b"").decode("utf-8", errors="ignore")[-400:]
+        raise RuntimeError(f"Piper TTS lỗi (model='{resolved_model}'): {err}")
+
+    subprocess.run(
+        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw_wav), "-ac", "1", "-ar", "24000", str(out_wav)],
+        check=True, capture_output=True,
+    )
+    raw_wav.unlink(missing_ok=True)
     data, sr = sf.read(str(out_wav), dtype="float32")
     return data, float(len(data) / sr)
 
@@ -240,6 +469,34 @@ class OmniVoiceSynthesizer:
         """Synthesize one sentence/clause and return (audio_array_24k, duration_sec)."""
         eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(emotion_tag, 1.0)))
 
+        if self.cfg.mode == "gemini_tts":
+            gem_key = self.cfg.gemini_api_key or os.getenv("GEMINI_API_KEY") or ""
+            try:
+                return _synth_gemini_tts_wav(
+                    text=text,
+                    voice_name=self.cfg.gemini_tts_voice,
+                    api_key=gem_key,
+                    model_id=self.cfg.gemini_tts_model,
+                    rate_mult=eff_speed,
+                    emotion_tag=emotion_tag,
+                    out_wav=out_wav,
+                    cancel_event=cancel_event,
+                )
+            except Exception as exc:
+                if exc.__class__.__name__ == "RenderCancelledError":
+                    raise
+                print(f"[Gemini-TTS] Tạm lỗi ({exc}) -> chuyển dự phòng Edge-TTS cho câu này.")
+                return _synth_edge_tts_wav(text, self.cfg.edge_voice, eff_speed, out_wav, cancel_event=cancel_event)
+
+        if self.cfg.mode == "piper_tts":
+            return _synth_piper_tts_wav(
+                text=text,
+                model_name=self.cfg.piper_model,
+                rate_mult=eff_speed,
+                out_wav=out_wav,
+                cancel_event=cancel_event,
+            )
+
         if self.cfg.mode == "edge_tts":
             edge_v = self.cfg.edge_voice if profile.voice_id == "default" else "vi-VN-HoaiMyNeural"
             alt_voice_map = {
@@ -342,7 +599,7 @@ class OmniVoiceSynthesizer:
         cursor = 0.0
 
         # On CPU, group sentences into <=220-char batches so model.generate() runs 3x-4x faster
-        if (self.cfg.mode == "edge_tts" or (self.cfg.mode == "local" and self._active_device == "cpu")) and len(sentences) > 1:
+        if (self.cfg.mode in ("edge_tts", "gemini_tts", "piper_tts") or (self.cfg.mode == "local" and self._active_device == "cpu")) and len(sentences) > 1:
             groups: List[List[str]] = []
             cur_group: List[str] = []
             cur_len = 0

@@ -9,6 +9,43 @@ from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
+GEMINI_FALLBACK_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-neon",
+    "gemini-4-hydrogen",
+]
+
+
+def gemini_generate_with_fallback(client, primary_model: str, contents, gen_config):
+    """Call Gemini API with automatic fallback across latest Gemini 3.5+/4 models on 429/503/404."""
+    if not primary_model or "gemini-2." in primary_model:
+        primary_model = "gemini-3.5-flash-lite"
+    candidates = []
+    for m in [primary_model] + GEMINI_FALLBACK_MODELS:
+        if m and m not in candidates:
+            candidates.append(m)
+    last_err = None
+    for cand in candidates:
+        for attempt in range(2):
+            try:
+                return client.models.generate_content(
+                    model=cand,
+                    contents=contents,
+                    config=gen_config,
+                )
+            except Exception as exc:
+                last_err = exc
+                msg = str(exc)
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
+                    break  # immediately rotate to another model with separate quota
+                if "503" in msg or "UNAVAILABLE" in msg:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                raise
+    raise last_err  # type: ignore[misc]
+
+
 class RenderCancelledError(Exception):
     """Raised immediately when the user clicks Cancel/Stop."""
 
@@ -22,23 +59,48 @@ def run_cancellable_subprocess(
     cmd: List[str],
     cancel_event: Optional[threading.Event] = None,
     poll_interval: float = 0.05,
+    text: bool = False,
 ) -> subprocess.CompletedProcess:
-    """Run subprocess (e.g., ffmpeg) while polling cancel_event so Stop kills it within 50ms."""
+    """Run subprocess while draining stdout/stderr on background threads (prevents Windows pipe deadlock) and polling cancel_event."""
     check_cancelled(cancel_event)
     proc = subprocess.Popen(
         cmd,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
+    out_chunks: List[bytes] = []
+    err_chunks: List[bytes] = []
+
+    def _drain(pipe, sink: List[bytes]) -> None:
+        if pipe is None:
+            return
+        try:
+            while True:
+                chunk = pipe.read(65536)
+                if not chunk:
+                    break
+                sink.append(chunk)
+        except Exception:
+            pass
+
+    t_out = threading.Thread(target=_drain, args=(proc.stdout, out_chunks), daemon=True)
+    t_err = threading.Thread(target=_drain, args=(proc.stderr, err_chunks), daemon=True)
+    t_out.start()
+    t_err.start()
+
     try:
         while True:
             ret = proc.poll()
             if ret is not None:
-                stdout_b, stderr_b = proc.communicate()
+                t_out.join(timeout=2.0)
+                t_err.join(timeout=2.0)
+                stdout_b = b"".join(out_chunks)
+                stderr_b = b"".join(err_chunks)
+                out_val = stdout_b.decode("utf-8", errors="ignore") if text else stdout_b
+                err_val = stderr_b.decode("utf-8", errors="ignore") if text else stderr_b
                 if ret != 0:
-                    err_text = stderr_b.decode("utf-8", errors="ignore") if stderr_b else ""
-                    raise subprocess.CalledProcessError(ret, cmd, output=stdout_b, stderr=stderr_b)
-                return subprocess.CompletedProcess(cmd, ret, stdout_b, stderr_b)
+                    raise subprocess.CalledProcessError(ret, cmd, output=out_val, stderr=err_val)
+                return subprocess.CompletedProcess(cmd, ret, out_val, err_val)
             if cancel_event is not None and cancel_event.is_set():
                 proc.terminate()
                 try:
@@ -68,6 +130,24 @@ ReviewStyle = Literal[
     "concise",
     "witty",
     "deep_analysis",
+]
+
+AudioEnhancePreset = Literal[
+    "clean_speech",
+    "voice_clarity",
+    "podcast",
+    "noise_reduce",
+    "normalize_only",
+]
+
+ColorPreset = Literal[
+    "custom",
+    "cinematic_warm",
+    "cinematic_cool",
+    "moody_dark",
+    "bright_clean",
+    "vintage_film",
+    "high_contrast",
 ]
 
 
@@ -104,10 +184,14 @@ class VoiceProfile(BaseModel):
 
 
 class OmniVoiceConfig(BaseModel):
-    mode: Literal["local", "api", "edge_tts"] = Field(
+    mode: Literal["local", "api", "edge_tts", "gemini_tts", "piper_tts"] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
     edge_voice: str = Field(default=os.getenv("EDGE_TTS_VOICE", "vi-VN-NamMinhNeural"))
+    gemini_tts_voice: str = Field(default=os.getenv("GEMINI_TTS_VOICE", "Kore"))
+    gemini_tts_model: str = Field(default=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"))
+    gemini_api_key: Optional[str] = Field(default=os.getenv("GEMINI_API_KEY") or None)
+    piper_model: str = Field(default=os.getenv("PIPER_MODEL", "vi_VN-vais1000-medium"))
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
@@ -159,6 +243,7 @@ class SubtitleConfig(BaseModel):
     font_name: str = "Arial"
     font_size: int = 24
     max_chars_per_line: int = 42
+    title_badge_overlay: bool = False
 
 
 class VideoOutputConfig(BaseModel):
@@ -170,6 +255,7 @@ class VideoOutputConfig(BaseModel):
     orig_audio_volume: float = 0.04
     bgm_path: Optional[str] = None
     bgm_volume: float = 0.10
+    audio_enhance_preset: AudioEnhancePreset = "clean_speech"
 
     crop_remove_hardsub: bool = True
     crop_bottom_pct: float = Field(default=0.18, ge=0.0, le=0.35)
@@ -178,10 +264,12 @@ class VideoOutputConfig(BaseModel):
     hardsub_region_pct: float = Field(default=0.16, ge=0.05, le=0.35)
     auto_detect_sub_region: bool = False
     delogo_rect: Optional[str] = None
+    smart_face_reframe: bool = True
 
     anti_cid_slight_crop: bool = True
     mirror_flip: bool = False
     color_grade_anti_cid: bool = True
+    color_preset: ColorPreset = "custom"
     color_brightness: float = Field(default=0.0, ge=-0.25, le=0.25)
     color_contrast: float = Field(default=1.04, ge=0.75, le=1.35)
     color_saturation: float = Field(default=1.08, ge=0.60, le=1.60)
@@ -193,6 +281,7 @@ class VideoOutputConfig(BaseModel):
     audio_pitch_shift: float = Field(default=1.02, ge=0.92, le=1.08)
     xfade_sec: float = Field(default=0.20, ge=0.0, le=1.0)
     auto_h264_proxy: bool = True
+    run_visual_qa: bool = True
 
     intro_title_card: bool = True
     intro_duration_sec: float = Field(default=3.0, ge=1.0, le=6.0)

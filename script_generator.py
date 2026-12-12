@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from config import ContentType, LLMConfig, ReviewConfig, ReviewStyle, check_cancelled
+from config import ContentType, LLMConfig, ReviewConfig, ReviewStyle, check_cancelled, gemini_generate_with_fallback
 from scene_extractor import HighlightClip
 
 
@@ -34,6 +34,12 @@ ABBREV_REPLACEMENTS = [
 
 GENERIC_FORBIDDEN_RE = re.compile(
     r"\b(nam chính|nữ chính|nhân vật chính|nam áo trắng|nữ áo trắng|chàng trai kia|cô gái kia|lão giả|lão già áo trắng|người đàn ông kia)\b",
+    flags=re.IGNORECASE,
+)
+
+# OpenMontage script-director rule: Segment 1 must hook in 2-3s (ban slow meta-setup lead-ins)
+SLOW_OPENING_FILLER_RE = re.compile(
+    r"^\s*(?:hôm nay|chào mừng|xin chào|trong video này|bộ phim kể về|sau đây là|chúng ta sẽ cùng)\b",
     flags=re.IGNORECASE,
 )
 
@@ -99,7 +105,7 @@ def _sanitize_for_tts_and_platform(text: str, target_lang: str = "vi") -> str:
 CONTENT_PERSONAS: Dict[ContentType, str] = {
     "movie_review": (
         "Bạn là Reviewer Phim triệu view kiểu hiện đại trên YouTube/TikTok (nhịp nhanh, gãy gọn, đời thường, sắc sảo). "
-        "Mở đầu bằng 1 câu hook đánh thẳng vào tò mò trong 3 giây đầu. Kể thẳng diễn biến đang xảy ra trên khung hình, "
+        "Mở đầu bằng 1 câu hook đánh thẳng vào hành động hoặc kết quả gây tò mò ngay trong 2-3 giây đầu. Kể thẳng diễn biến đang xảy ra trên khung hình, "
         "pha nhận xét sắc bén tự nhiên như đang kể chuyện cho bạn bè nghe."
     ),
     "anime_recap": (
@@ -319,7 +325,7 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
 
             client = genai.Client(api_key=llm_cfg.api_key)
             resp = client.models.generate_content(
-                model=llm_cfg.model or "gemini-2.5-flash",
+                model="gemini-3.5-flash-lite" if (not llm_cfg.model or "gemini-2." in llm_cfg.model) else llm_cfg.model,
                 contents=(
                     f"Tra cứu nhanh thông tin phim/truyện '{title}': liệt kê chính xác tên các nhân vật chính và phụ, "
                     "mối quan hệ/xưng hô giữa các nhân vật, tên tông môn/chiêu thức/địa danh đặc trưng (viết chuẩn Hán-Việt nếu là phim Trung/tiên hiệp), "
@@ -367,10 +373,11 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
         from google.genai import types
 
         client = genai.Client(api_key=llm_cfg.api_key)
-        resp = client.models.generate_content(
-            model=llm_cfg.model,
-            contents=f"{system_prompt}\n\n{user_prompt}",
-            config=types.GenerateContentConfig(
+        resp = gemini_generate_with_fallback(
+            client,
+            llm_cfg.model,
+            f"{system_prompt}\n\n{user_prompt}",
+            types.GenerateContentConfig(
                 response_mime_type="application/json",
                 temperature=llm_cfg.temperature,
             ),
@@ -437,22 +444,24 @@ def _audit_and_refine_segments(
     cancel_event: Optional[threading.Event] = None,
 ) -> List[ScriptSegment]:
     """
-    v0.4.5 + v0.3.15 + v0.3.6:
+    v0.4.5 + v0.3.15 + v0.3.6 + OpenMontage script-director / edit-director Standalone Test:
     Audit each generated block for:
     1) Generic forbidden terms ('nam chính', 'nữ chính', 'nam áo trắng'...)
-    2) Severe duration overshoot (>1.35x clip duration) or undershoot (<0.40x)
-    Rewrite ONLY the flagged blocks so pacing & scene sync stay tight without spoilers.
+    2) Slow meta-setup lead-in in Segment 1 (must hook in first 2-3s on action/result)
+    3) Severe duration overshoot (>1.35x clip duration) or undershoot (<0.35x)
+    Rewrite ONLY the flagged blocks so pacing, standalone clarity & scene sync stay tight without spoilers.
     """
     wps = 2.9 * eff_speed
     flagged = []
-    for seg in segments:
+    for idx, seg in enumerate(segments):
         clip_dur = sum(clip_map.get(cid, {}).get("duration_sec", 8.0) for cid in seg.clip_indices)
         words = len(seg.narration_text.split())
         est_sec = words / max(1.5, wps)
         has_generic = bool(GENERIC_FORBIDDEN_RE.search(seg.narration_text))
+        slow_hook = (idx == 0) and bool(SLOW_OPENING_FILLER_RE.search(seg.narration_text))
         too_long = clip_dur > 4.0 and est_sec > clip_dur * 1.35
         too_short = clip_dur > 6.0 and est_sec < clip_dur * 0.35
-        if has_generic or too_long or too_short:
+        if has_generic or slow_hook or too_long or too_short:
             target_w = max(12, int(round(clip_dur * wps)))
             flagged.append(
                 {
@@ -465,6 +474,7 @@ def _audit_and_refine_segments(
                         x
                         for x, cond in (
                             ("contains_generic_pronoun", has_generic),
+                            ("slow_filler_opening_hook_needed", slow_hook),
                             ("too_long_vs_video", too_long),
                             ("too_short_vs_video", too_short),
                         )
@@ -481,10 +491,12 @@ def _audit_and_refine_segments(
         fix_res = _call_llm_json(
             cfg.llm,
             (
-                "Bạn là biên tập viên kịch bản review phim ngôi thứ 3. Hãy viết lại CHỈ những đoạn bị gắn cờ dưới đây sao cho: "
+                "Bạn là biên tập viên kịch bản review phim ngôi thứ 3 (áp dụng OpenMontage Script Director & Edit Director). "
+                "Hãy viết lại CHỈ những đoạn bị gắn cờ dưới đây sao cho: "
                 "1) Tuyệt đối không dùng 'nam chính', 'nữ chính', 'nhân vật chính', 'nam áo trắng', 'người đàn ông kia' — bắt buộc gọi đúng TÊN RIÊNG từ character_roster/lore_context hoặc vai trò cụ thể. "
-                "2) Bám sát đúng diễn biến đang chiếu trong clips của đoạn đó, KHÔNG kể trước sự việc của cảnh sau. "
-                "3) Số từ bám sát target_words để khớp khít với độ dài đoạn hình. "
+                "2) Nếu bị gắn cờ slow_filler_opening_hook_needed: cắt bỏ hoàn toàn lời chào/giới thiệu rườm rà ('Hôm nay...', 'Bộ phim kể về...'), lao thẳng vào tình huống/hành động đắt giá nhất trong 2-3 giây đầu. "
+                "3) Standalone Test & Payoff: mỗi đoạn phải rõ chủ ngữ-hành động-kết quả, không bỏ lửng giữa chừng trước khi trả lời tình huống của cảnh, KHÔNG kể trước sự việc của cảnh sau. "
+                "4) Số từ bám sát target_words để khớp khít với độ dài đoạn hình. "
                 "Trả về JSON: {\"segments\": [{\"segment_id\": 1, \"narration_text\": \"...\"}]}"
             ),
             json.dumps(
@@ -519,7 +531,8 @@ def generate_review_script(
 ) -> ReviewScript:
     """
     Generate a smooth, frame-synced review script for any content_type & review_style,
-    with story adherence control, anti-spoiler per-block auditing, and TTS sanitization.
+    with OpenMontage script-director / edit-director hook & standalone quality gates,
+    story adherence control, anti-spoiler per-block auditing, and TTS sanitization.
     """
     if transcript is None:
         if cfg.source_srt and cfg.source_srt.exists():
@@ -578,9 +591,10 @@ def generate_review_script(
         "BẮT BUỘC gọi đúng TÊN RIÊNG của nhân vật, tông môn, chiêu thức lấy từ movie_lore_context, character_roster_override, title và dialogue_context/SRT. Nếu SRT bị lỗi nghe nhầm chính tả, hãy tự đối chiếu movie_lore_context để sửa lại cho chuẩn! Nếu không chắc tên một nhân vật phụ, gọi theo vai trò cụ thể chứ không đoán bừa. "
         "3) CẤM TUYỆT ĐỐI tả kỹ thuật quay phim ('góc quay', 'máy quay', 'ống kính', 'khung hình', 'cận cảnh', 'toàn cảnh') và CẤM tả dáng đi, ánh mắt, không khí rườm rà. "
         "4) BÁM SÁT CẢNH HIỆN TẠI & CHỐNG SPOILER: Mỗi đoạn chỉ kể đúng AI đang làm GÌ với AI và TẠI SAO ở ngay clip đó, TUYỆT ĐỐI không kể trước sự việc của đoạn phim sau! Nối mạch mượt giữa các cảnh cách quãng ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...'). Câu ngắn dứt khoát, đọc liên tục không nghỉ chết. "
+        "5) OPENMONTAGE SCRIPT & EDIT DIRECTOR (STANDALONE TEST): Mỗi đoạn phải tự đứng vững về nghĩa (không dùng đại từ mơ hồ thiếu chủ ngữ, không dắt vòng vo kiểu mở bài), và phải khép lại trọn vẹn kết quả/payoff của cảnh đó trước khi chuyển cảnh. "
         "CẤU TRÚC KỊCH BẢN: "
-        "- Đoạn 1 (Hook 3-5s đầu): Mở đầu gây tò mò đánh thẳng vào tình huống éo le, nêu tình huống + vai trò trước rồi mới gọi tên nhân vật. "
-        "- Thân bài: Kể mạch truyện liền mạch theo từng khối clip. "
+        "- Đoạn 1 (Hook 2-3s đầu): CẤM mở đầu kiểu 'Hôm nay...', 'Chào mừng...', 'Bộ phim kể về...'. Lao thẳng vào hành động hoặc tình huống éo le + vai trò nhân vật trước rồi mới gọi tên để kéo chú ý ngay lập tức. "
+        "- Thân bài: Kể mạch truyện liền mạch theo từng khối clip, phân bổ đều toàn mạch phim, không dồn cục một chỗ. "
         "- Đoạn cuối (Kết & Đánh giá): Đúc kết ngắn gọn đánh giá tổng thể bộ phim + 1 câu hỏi mở kích thích bình luận. "
         "LÁCH TỪ NHẠY CẢM & TỐI ƯU TTS: "
         "- Tuyệt đối KHÔNG dùng: giết, chết, tự tử, hiếp dâm, ma túy, xác chết -> thay bằng: cho bay màu, đăng xuất, tự kết liễu, xâm hại, chất cấm, cái xác (với chiêu thức tu tiên như huyết hải thì giữ tự nhiên là huyết hải). "
@@ -612,7 +626,8 @@ def generate_review_script(
             "available_clips": clip_summaries,
             "instructions": [
                 "Group consecutive clip_index values into cohesive narrative segments.",
-                "Every segment's narration_text MUST match the exact visual_description of its clip_indices without spoiling later clips.",
+                "Segment 1 MUST pass the 2-3s Hook rule: start immediately with action/conflict/result, zero meta-intro.",
+                "Every segment MUST pass the Standalone Test: clear subject, complete beat payoff, zero unresolved pronouns or spoilers for later clips.",
                 f"Total narration word count across all segments MUST be close to {target_words} words (~{cfg.target_duration_sec}s).",
                 "Assign emotion_tag from: neutral, dramatic, excited, sad, humorous, whisper.",
                 "Assign pause_ms between 10 and 40 for fast, continuous non-stop narration.",

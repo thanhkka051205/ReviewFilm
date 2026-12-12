@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from config import LLMConfig, check_cancelled
+from config import LLMConfig, check_cancelled, gemini_generate_with_fallback
 from scene_extractor import HighlightClip
 
 
@@ -113,38 +113,15 @@ def _describe_batch_gemini(
         for p in img_paths:
             parts.append(types.Part.from_bytes(data=p.read_bytes(), mime_type="image/jpeg"))
 
-    candidates = [model_name]
-    for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-4-hydrogen"):
-        if fb not in candidates:
-            candidates.append(fb)
-
-    resp = None
-    last_err = None
-    for cand in candidates:
-        for attempt in range(2):
-            try:
-                resp = client.models.generate_content(
-                    model=cand,
-                    contents=parts,
-                    config=types.GenerateContentConfig(
-                        temperature=0.3,
-                        response_mime_type="application/json",
-                    ),
-                )
-                break
-            except Exception as exc:
-                last_err = exc
-                msg = str(exc)
-                if "404" in msg or "NOT_FOUND" in msg:
-                    break
-                if "503" in msg or "429" in msg or "UNAVAILABLE" in msg:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
-                raise
-        if resp is not None:
-            break
-    if resp is None:
-        raise RuntimeError(f"Vision Gemini 503/429: {last_err}")
+    resp = gemini_generate_with_fallback(
+        client,
+        model_name,
+        parts,
+        types.GenerateContentConfig(
+            temperature=0.3,
+            response_mime_type="application/json",
+        ),
+    )
     data = json.loads(resp.text or "{}")
     raw_desc = data.get("descriptions", {})
     return {int(k): str(v) for k, v in raw_desc.items()}
@@ -156,7 +133,7 @@ def analyze_clips_with_vision(
     llm_cfg: LLMConfig,
     frames_dir: Path,
     language: str = "vi",
-    batch_size: int = 6, cancel_event: Optional[threading.Event] = None) -> Dict[int, str]:
+    batch_size: int = 12, cancel_event: Optional[threading.Event] = None) -> Dict[int, str]:
     """Extract keyframes for each clip and annotate visual content via Vision LLM."""
     if not llm_cfg.enable_vision or not llm_cfg.api_key:
         return {}
