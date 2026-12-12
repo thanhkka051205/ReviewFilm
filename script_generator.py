@@ -3,10 +3,11 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass, field
+import threading
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from config import ContentType, LLMConfig, ReviewConfig
+from config import ContentType, LLMConfig, ReviewConfig, check_cancelled
 from scene_extractor import HighlightClip
 
 
@@ -131,8 +132,13 @@ def parse_srt_file(srt_path: Path) -> List[dict]:
     return entries
 
 
-def transcribe_video_whisper(video_path: Path, model_size: str = "base") -> List[dict]:
+def transcribe_video_whisper(
+    video_path: Path,
+    model_size: str = "base",
+    cancel_event: Optional[threading.Event] = None,
+) -> List[dict]:
     """Transcribe source video dialogue using faster-whisper with FFmpeg PCM decoding."""
+    check_cancelled(cancel_event)
     try:
         import subprocess
         import numpy as np
@@ -147,20 +153,25 @@ def transcribe_video_whisper(video_path: Path, model_size: str = "base") -> List
             "-f", "f32le", "pipe:1",
         ]
         res = subprocess.run(cmd, capture_output=True)
+        check_cancelled(cancel_event)
         if res.returncode != 0 or not res.stdout:
             return []
         audio_np = np.frombuffer(res.stdout, dtype=np.float32)
         if len(audio_np) == 0:
             return []
 
+        check_cancelled(cancel_event)
         model = WhisperModel(model_size, device="auto", compute_type="int8")
         segments, _ = model.transcribe(audio_np, vad_filter=True)
-        return [
-            {"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()}
-            for s in segments
-            if s.text.strip()
-        ]
-    except Exception:
+        out = []
+        for s in segments:
+            check_cancelled(cancel_event)
+            if s.text.strip():
+                out.append({"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()})
+        return out
+    except Exception as exc:
+        if exc.__class__.__name__ == "RenderCancelledError":
+            raise
         return []
 
 
@@ -173,13 +184,13 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
 
         client = genai.Client(api_key=llm_cfg.api_key)
         candidates = [llm_cfg.model]
-        for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"):
+        for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-4-hydrogen"):
             if fb not in candidates:
                 candidates.append(fb)
 
         last_err = None
         for model_name in candidates:
-            for attempt in range(2):
+            for attempt in range(3):
                 try:
                     resp = client.models.generate_content(
                         model=model_name,
@@ -194,8 +205,10 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
                 except Exception as exc:
                     last_err = exc
                     msg = str(exc)
-                    if "503" in msg or "429" in msg or "UNAVAILABLE" in msg:
-                        time.sleep(2.0 * (attempt + 1))
+                    if "404" in msg or "NOT_FOUND" in msg:
+                        break
+                    if "503" in msg or "429" in msg or "UNAVAILABLE" in msg or "RESOURCE_EXHAUSTED" in msg:
+                        time.sleep(2.5 * (attempt + 1))
                         continue
                     raise
         raise RuntimeError(f"Gemini API tạm thời quá tải (503/429) ở tất cả model dự phòng: {last_err}")
@@ -221,6 +234,7 @@ def generate_review_script(
     clips: List[HighlightClip],
     transcript: Optional[List[dict]] = None,
     visual_descriptions: Optional[Dict[int, str]] = None,
+    cancel_event: Optional[threading.Event] = None,
 ) -> ReviewScript:
     """
     Generate a smooth, frame-synced review script for any content_type,
@@ -230,7 +244,7 @@ def generate_review_script(
         if cfg.source_srt and cfg.source_srt.exists():
             transcript = parse_srt_file(cfg.source_srt)
         else:
-            transcript = transcribe_video_whisper(cfg.input_video, cfg.whisper_model)
+            transcript = transcribe_video_whisper(cfg.input_video, cfg.whisper_model, cancel_event=cancel_event)
 
     clip_summaries = []
     for c in clips:

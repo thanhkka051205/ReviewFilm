@@ -2,6 +2,11 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
 from pathlib import Path
 from typing import Optional
 
@@ -12,13 +17,21 @@ from config import (
     ClipRuleConfig,
     LLMConfig,
     OmniVoiceConfig,
+    RenderCancelledError,
     ReviewConfig,
     SubtitleConfig,
     VideoOutputConfig,
     VoiceProfile,
+    check_cancelled,
 )
 from metadata_generator import generate_seo_metadata, generate_thumbnail
-from scene_extractor import HighlightClip, compute_auto_target_duration, extract_highlights, get_video_duration, validate_clip_rules
+from scene_extractor import (
+    HighlightClip,
+    compute_auto_target_duration,
+    extract_highlights,
+    get_video_duration,
+    validate_clip_rules,
+)
 from script_generator import ReviewScript, generate_review_script
 from subtitle_engine import generate_multilingual_subtitles
 from tts_omnivoice import synthesize_script_audio
@@ -29,6 +42,8 @@ if Path(".env").exists():
     load_dotenv(".env", override=True)
 elif Path(".env.example").exists():
     load_dotenv(".env.example", override=True)
+
+CANCEL_EVENT = threading.Event()
 
 CONTENT_TYPE_CHOICES = [
     ("Review / Tóm tắt Phim", "movie_review"),
@@ -47,11 +62,14 @@ def estimate_eta_html(
     xfade_sec: float,
     enable_vision: bool,
     ov_mode: str,
+    whisper_model: str,
+    source_srt_file: Optional[str],
 ) -> str:
     """Compute realistic completion time estimate in minutes."""
     is_auto = str(duration_mode).startswith("🤖")
     dur = float(duration_min if duration_min is not None else 6.0)
     vision_min = 0.5 if enable_vision else 0.1
+    whisper_cpu_add = 0.0 if source_srt_file else (2.5 if whisper_model == "large-v3-turbo" else 0.3)
     tts_gpu_min = dur * 0.08
     tts_cpu_min = 0.15 if ov_mode == "edge_tts" else dur * 0.45
     render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec or 0.0) > 0 else 0.0)
@@ -59,8 +77,8 @@ def estimate_eta_html(
 
     gpu_low = round(0.7 + vision_min + tts_gpu_min + render_min * 0.85, 1)
     gpu_high = round(1.1 + vision_min + tts_gpu_min + render_min * 1.25, 1)
-    cpu_low = round(0.9 + vision_min + tts_cpu_min * 0.8 + render_min, 1)
-    cpu_high = round(1.3 + vision_min + tts_cpu_min * 1.2 + render_min * 1.35, 1)
+    cpu_low = round(0.9 + vision_min + whisper_cpu_add + tts_cpu_min * 0.8 + render_min, 1)
+    cpu_high = round(1.3 + vision_min + whisper_cpu_add * 1.4 + tts_cpu_min * 1.2 + render_min * 1.35, 1)
 
     mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA (CUDA)"
     label = f"Tự động giữ {int(coverage_pct or 65)}% video" if is_auto else f"{dur:.1f} phút"
@@ -69,18 +87,37 @@ def estimate_eta_html(
         f"<span>⏱️ <b>Ước tính ({label}):</b></span> "
         f"<span class='eta-gpu'>~{gpu_low}–{gpu_high} phút ({mode_note})</span> "
         f"<span class='eta-sep'>|</span> "
-        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU tối ưu 3x)</span>"
+        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU)</span>"
         f"</div>"
     )
 
 
-def _spinner_html(text: str, done: bool = False) -> str:
-    if done:
+def _spinner_html(text: str, state: str = "busy") -> str:
+    if state == "done":
         return f"<div class='status-pill status-done'>✅ {text}</div>"
+    if state == "warn":
+        return f"<div class='status-pill status-warn'>⚠️ {text}</div>"
+    if state == "err":
+        return f"<div class='status-pill status-err'>❌ {text}</div>"
     return (
         f"<div class='status-pill status-busy'>"
         f"<span class='spin-ring'></span>"
         f"<span>{text}</span>"
+        f"</div>"
+    )
+
+
+def _processing_card_html(title: str = "Đang tạo video Review...") -> str:
+    return (
+        f"<div class='processing-card'>"
+        f"  <div class='processing-left'>"
+        f"    <div class='big-loader'></div>"
+        f"    <div>"
+        f"      <div class='processing-title'>{title}</div>"
+        f"      <div class='processing-sub'>Hệ thống đang xử lý từng công đoạn. Bạn có thể bấm <b>Hủy tạo video</b> bất cứ lúc nào.</div>"
+        f"    </div>"
+        f"  </div>"
+        f"  <div class='eq-bars'><span></span><span></span><span></span><span></span><span></span></div>"
         f"</div>"
     )
 
@@ -97,8 +134,15 @@ def _resolve_video_path(uploaded_video: Optional[str], local_path: str) -> Path:
     raise FileNotFoundError("Vui lòng chọn file video hoặc nhập đúng đường dẫn video trên máy.")
 
 
+def _ensure_staging_dir(staging_dir_str: str) -> Path:
+    if staging_dir_str and Path(staging_dir_str).exists():
+        return Path(staging_dir_str)
+    return Path(tempfile.mkdtemp(prefix="autoreview_stage_"))
+
+
 def _build_config(
-    video_path: Path, source_srt_file: Optional[str], movie_title: str, content_type: str, duration_mode: str, coverage_pct: int, duration_min: float, aspect_ratio: str,
+    video_path: Path, source_srt_file: Optional[str], whisper_model: str, movie_title: str, content_type: str,
+    duration_mode: str, coverage_pct: int, duration_min: float, aspect_ratio: str,
     max_clip_sec: float, min_gap_sec: float, anti_cid: bool, mirror_flip: bool, color_grade_anti_cid: bool, ken_burns: bool,
     speed_factor: float, pitch_shift: float, xfade_sec: float,
     crop_remove_hardsub: bool, crop_bottom_pct: int, crop_top_pct: int, blur_hardsub: bool, delogo_rect: str,
@@ -109,7 +153,7 @@ def _build_config(
     ref_audio_2: Optional[str], ref_text_2: str, multi_voice: bool,
     instruct: str, voice_speed: float, clone_steps: int, pause_ms: int, preprocess_ref: bool,
     bgm_file: Optional[str], orig_vol: float, bgm_vol: float,
-    output_dir: str,
+    staging_dir: Path,
 ) -> ReviewConfig:
     width, height = (1080, 1920) if aspect_ratio.startswith("9:16") else (1920, 1080)
     primary_ref = ref_audio if ref_audio else (os.getenv("OMNIVOICE_REF_AUDIO") or None)
@@ -135,7 +179,7 @@ def _build_config(
 
     return ReviewConfig(
         input_video=video_path,
-        output_dir=Path((output_dir or "").strip() or "output_review"),
+        output_dir=staging_dir,
         movie_title=(movie_title or "").strip() or "Review Video",
         content_type=content_type,  # type: ignore[arg-type]
         multi_voice_dialogue=bool(multi_voice and ref_audio_2),
@@ -147,6 +191,7 @@ def _build_config(
             else duration_min * 60
         ),
         script_language=primary_lang,
+        whisper_model=(whisper_model or "base").strip(),
         source_srt=Path(source_srt_file) if source_srt_file else None,
         clips=ClipRuleConfig(
             max_clip_sec=min(float(max_clip_sec), 14.0),
@@ -198,42 +243,47 @@ def _build_config(
             xfade_sec=float(xfade_sec),
             intro_title_card=intro_card,
             outro_cta_card=outro_card,
-            outro_cta_text=(outro_cta_text or "").strip() or "Đừng quên LIKE, SHARE & SUBSCRIBE!",
+            outro_cta_text=(outro_cta_text or "").strip() or "Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!",
         ),
     )
 
 
-def step_generate_script(*args, progress=gr.Progress()):
+def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        uploaded_video, local_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, output_dir,
+        bgm_file, orig_vol, bgm_vol,
     ) = args
 
+    check_cancelled(CANCEL_EVENT)
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        video_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, output_dir,
+        bgm_file, orig_vol, bgm_vol, staging_dir,
     )
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
 
+    check_cancelled(CANCEL_EVENT)
     progress(0.15, desc="1/6 Đang phân tích cảnh highlight (≤14s, ≥8s)...")
     clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips)
     (cfg.output_dir / "clips.json").write_text(
         json.dumps([c.to_dict() for c in clips], ensure_ascii=False, indent=2), encoding="utf-8"
     )
 
+    check_cancelled(CANCEL_EVENT)
     visual_desc = {}
     if cfg.llm.enable_vision:
         progress(0.45, desc="2/6 Vision AI đang đọc hình ảnh từng cảnh...")
@@ -241,8 +291,12 @@ def step_generate_script(*args, progress=gr.Progress()):
             cfg.input_video, clips, cfg.llm, cfg.output_dir / "keyframes", cfg.script_language
         )
 
-    progress(0.75, desc=f"3/6 Đang viết kịch bản {cfg.content_type} chuẩn Reviewer...")
-    script = generate_review_script(cfg, clips, visual_descriptions=visual_desc)
+    check_cancelled(CANCEL_EVENT)
+    w_label = "từ file .srt" if cfg.source_srt else f"Whisper {cfg.whisper_model}"
+    progress(0.75, desc=f"3/6 Đang chép lời ({w_label}) & viết kịch bản {cfg.content_type}...")
+    script = generate_review_script(
+        cfg, clips, visual_descriptions=visual_desc, cancel_event=CANCEL_EVENT
+    )
     script_json_str = json.dumps(script.to_dict(), ensure_ascii=False, indent=2)
     (cfg.output_dir / "script.json").write_text(script_json_str, encoding="utf-8")
 
@@ -251,34 +305,40 @@ def step_generate_script(*args, progress=gr.Progress()):
         for c in clips
     ]
     dur_str = f"{cfg.target_duration_sec // 60}p{cfg.target_duration_sec % 60:02d}s"
-    msg = f"Đã trích xuất {len(clips)} cảnh (giữ cao trào, mục tiêu {dur_str}) & tạo {len(script.segments)} đoạn kịch bản ({cfg.content_type})."
-    return _spinner_html(msg, done=True), clip_rows, script_json_str
+    msg = f"Đã trích xuất {len(clips)} cảnh (mục tiêu {dur_str}) & tạo {len(script.segments)} đoạn kịch bản ({cfg.content_type})."
+    return msg, clip_rows, script_json_str
 
 
-def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
+def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        uploaded_video, local_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, output_dir,
+        bgm_file, orig_vol, bgm_vol,
     ) = args
 
+    check_cancelled(CANCEL_EVENT)
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        video_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, output_dir,
+        bgm_file, orig_vol, bgm_vol, staging_dir,
     )
+
     clips_json_path = cfg.output_dir / "clips.json"
+    if not clips_json_path.exists():
+        raise FileNotFoundError("Chưa có danh sách cảnh (clips.json). Vui lòng chạy Bước 1 hoặc Chạy Tự Động Tất Cả.")
     raw_clips = json.loads(clips_json_path.read_text(encoding="utf-8"))
     clips = [
         HighlightClip(
@@ -289,17 +349,24 @@ def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
     ]
     validate_clip_rules(clips, max_clip_sec=14.0, min_gap_sec=8.0)
 
+    if not script_json_str or not script_json_str.strip():
+        raise ValueError("Kịch bản (script.json) đang trống. Vui lòng tạo kịch bản trước khi dựng video.")
     script = ReviewScript.from_dict(json.loads(script_json_str))
 
     def _on_tts_progress(idx: int, total: int, voice_id: str) -> None:
+        check_cancelled(CANCEL_EVENT)
         frac = 0.22 + 0.36 * (idx / max(1, total))
-        progress(frac, desc=f"4/6 OmniVoice ({voice_id}): đang đọc đoạn {idx}/{total}...")
+        progress(frac, desc=f"4/6 Giọng đọc ({voice_id}): đang đọc đoạn {idx}/{total}...")
 
-    progress(0.22, desc="4/6 Đang khởi động OmniVoice & đọc từng đoạn...")
+    check_cancelled(CANCEL_EVENT)
+    progress(0.22, desc="4/6 Đang khởi động bộ đọc & tạo giọng thuyết minh...")
     script = synthesize_script_audio(
-        script, cfg.omnivoice, cfg.output_dir / "audio", progress_callback=_on_tts_progress
+        script, cfg.omnivoice, cfg.output_dir / "audio",
+        progress_callback=_on_tts_progress,
+        cancel_event=CANCEL_EVENT,
     )
 
+    check_cancelled(CANCEL_EVENT)
     progress(0.55, desc="5/6 Đang đồng bộ phụ đề đa ngôn ngữ từng câu...")
     sub_paths = generate_multilingual_subtitles(
         script, cfg.subtitles, cfg.llm, cfg.output_dir / "subtitles",
@@ -307,25 +374,265 @@ def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
         time_offset_sec=cfg.video.intro_duration_sec if cfg.video.intro_title_card else 0.0,
     )
 
+    check_cancelled(CANCEL_EVENT)
     progress(0.75, desc="6/6 Đang dựng video hoàn chỉnh bằng FFmpeg...")
-    final_mp4 = cfg.output_dir / f"{cfg.movie_title.replace(' ', '_')}_review.mp4"
+    safe_name = "".join(ch if ch.isalnum() or ch in ("_", "-") else "_" for ch in cfg.movie_title.strip()) or "Review"
+    final_mp4 = cfg.output_dir / f"{safe_name}_review.mp4"
     assemble_final_video(
-        cfg, clips, script, sub_paths, work_dir=cfg.output_dir / "tmp_ffmpeg", output_mp4=final_mp4
+        cfg, clips, script, sub_paths,
+        work_dir=cfg.output_dir / "tmp_ffmpeg",
+        output_mp4=final_mp4,
+        cancel_event=CANCEL_EVENT,
     )
 
+    check_cancelled(CANCEL_EVENT)
     progress(0.92, desc="Đang tạo Metadata SEO & Thumbnail...")
     meta_txt = generate_seo_metadata(cfg, script, cfg.output_dir)
     thumb_jpg = generate_thumbnail(cfg.input_video, clips, cfg.movie_title, cfg.output_dir / "thumbnail.jpg")
 
     out_files = [str(p) for k, p in sub_paths.items() if not k.startswith("_") and p.exists()]
     out_files.append(str(meta_txt))
-    return _spinner_html(f"Hoàn tất! Video đã lưu tại: {final_mp4}", done=True), str(final_mp4), str(thumb_jpg), out_files
+    return str(final_mp4), str(thumb_jpg), out_files
 
 
-def run_all_in_one(*args, progress=gr.Progress()):
-    _, clip_rows, script_json_str = step_generate_script(*args, progress=progress)
-    status_html, final_mp4, thumb_jpg, out_files = step_render_from_script(script_json_str, *args, progress=progress)
-    return status_html, clip_rows, script_json_str, final_mp4, thumb_jpg, out_files
+def prepare_confirmation(action_type: str, *args):
+    """Show pre-run warning & confirmation box and hide the 3 main action buttons."""
+    (
+        uploaded_video, local_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
+        *_rest,
+    ) = args
+    # Extract ov_mode from fixed position near end
+    ov_mode = args[36]
+    ref_audio = args[39]
+
+    action_labels = {
+        "all": "🚀 Chạy Tự Động Tất Cả (Phân tích + Kịch bản + Giọng đọc + Dựng Video)",
+        "script": "📝 1. Phân Tích Cảnh & Tạo Kịch Bản",
+        "render": "🎞️ 2. Dựng Video & Xuất Metadata từ Kịch Bản",
+    }
+
+    warnings = []
+    if ov_mode == "local" and action_type in ("all", "render"):
+        clone_note = "đã nạp giọng mẫu" if ref_audio else "Voice Design"
+        warnings.append(
+            f"⚠️ <b>Cảnh báo Giọng Clone (OmniVoice local — {clone_note}):</b> "
+            f"Nếu máy chạy CPU (không có GPU NVIDIA), bước tạo giọng đọc có thể mất nhiều phút."
+        )
+    if not source_srt_file and whisper_model == "large-v3-turbo" and action_type in ("all", "script"):
+        warnings.append(
+            "⚠️ <b>Cảnh báo Whisper large-v3-turbo (~1.62 GB):</b> Bạn chưa tải lên file <code>.srt</code>. "
+            "Chạy <code>large-v3-turbo</code> trên CPU sẽ tốn nhiều RAM (~2+ GB) và thời gian nghe thoại lâu hơn <code>base</code>."
+        )
+
+    if not warnings:
+        warnings.append("✅ <b>Cấu hình ổn định:</b> Sẵn sàng xử lý ngay.")
+
+    warnings_html = ''.join(f"<div class='warn-item'>{w}</div>" for w in warnings)
+    dur_label = f"Tự động {int(coverage_pct or 65)}%" if str(duration_mode).startswith("🤖") else f"{duration_min} phút"
+    srt_label = "Có file .srt sẵn (bỏ qua Whisper)" if source_srt_file else f"Whisper {whisper_model}"
+
+    html = (
+        f"<div class='confirm-card'>"
+        f"  <div class='confirm-title'>⚠️ Xác nhận trước khi bắt đầu</div>"
+        f"  <div class='confirm-meta'>"
+        f"    <div><b>Tác vụ:</b> {action_labels.get(action_type, action_type)}</div>"
+        f"    <div><b>Tiêu đề:</b> {movie_title or 'Review Video'} &nbsp;|&nbsp; <b>Thời lượng:</b> {dur_label} &nbsp;|&nbsp; <b>Thoại gốc:</b> {srt_label}</div>"
+        f"  </div>"
+        f"  <div class='confirm-warnings'>{warnings_html}</div>"
+        f"</div>"
+    )
+    return (
+        action_type,
+        gr.update(visible=False),  # action_row hidden
+        gr.update(visible=True),   # confirm_box shown
+        html,
+        _spinner_html("Đang chờ bạn xác nhận để bắt đầu...", state="warn"),
+    )
+
+
+def cancel_confirmation():
+    return (
+        "",
+        gr.update(visible=True),   # action_row
+        gr.update(visible=False),  # confirm_box
+        _spinner_html("Đã quay lại chỉnh sửa thông số.", state="done"),
+    )
+
+
+def start_processing_ui(action_type: str):
+    CANCEL_EVENT.clear()
+    title_map = {
+        "all": "Đang tạo video tự động (Phân tích → Giọng đọc → FFmpeg)...",
+        "script": "Đang phân tích cảnh & viết kịch bản AI...",
+        "render": "Đang tạo giọng đọc & dựng video hoàn chỉnh...",
+    }
+    return (
+        gr.update(visible=False),  # action_row
+        gr.update(visible=False),  # confirm_box
+        gr.update(visible=True),   # processing_box
+        _processing_card_html(title_map.get(action_type, "Đang tạo video...")),
+        gr.update(visible=False),  # save_confirm_row
+        _spinner_html("Đang khởi chạy tiến trình...", state="busy"),
+    )
+
+
+def request_cancel_generation():
+    CANCEL_EVENT.set()
+    return _spinner_html("Đang dừng tiến trình & hủy FFmpeg/AI... Vui lòng chờ giây lát.", state="warn")
+
+
+def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json_str: str, *args, progress=gr.Progress()):
+    staging_dir = _ensure_staging_dir(staging_dir_str)
+    try:
+        if action_type == "script":
+            msg, clip_rows, new_script_json = _step_generate_script_internal(staging_dir, *args, progress=progress)
+            return (
+                str(staging_dir),
+                _spinner_html(msg, state="done"),
+                clip_rows,
+                new_script_json,
+                gr.update(),
+                gr.update(),
+                gr.update(),
+                gr.update(visible=True),   # action_row restored
+                gr.update(visible=False),  # processing_box hidden
+                gr.update(visible=False),  # save_confirm_row
+            )
+
+        if action_type == "render":
+            final_mp4, thumb_jpg, out_files = _step_render_internal(
+                staging_dir, script_json_str, *args, progress=progress
+            )
+            return (
+                str(staging_dir),
+                _spinner_html("Đã dựng xong bản xem trước! Hãy kiểm tra video và bấm 'Xác nhận & Lưu video vào máy'.", state="done"),
+                gr.update(),
+                script_json_str,
+                final_mp4,
+                thumb_jpg,
+                out_files,
+                gr.update(visible=True),   # action_row restored
+                gr.update(visible=False),  # processing_box hidden
+                gr.update(visible=True),   # save_confirm_row shown
+            )
+
+        # Default: "all"
+        _, clip_rows, new_script_json = _step_generate_script_internal(staging_dir, *args, progress=progress)
+        final_mp4, thumb_jpg, out_files = _step_render_internal(
+            staging_dir, new_script_json, *args, progress=progress
+        )
+        return (
+            str(staging_dir),
+            _spinner_html("Hoàn tất bản xem trước! Hãy xem thử và bấm 'Xác nhận & Lưu video vào máy'.", state="done"),
+            clip_rows,
+            new_script_json,
+            final_mp4,
+            thumb_jpg,
+            out_files,
+            gr.update(visible=True),   # action_row restored
+            gr.update(visible=False),  # processing_box hidden
+            gr.update(visible=True),   # save_confirm_row shown
+        )
+
+    except RenderCancelledError as exc:
+        return (
+            str(staging_dir),
+            _spinner_html(str(exc), state="warn"),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(visible=True),   # action_row restored
+            gr.update(visible=False),  # processing_box hidden
+            gr.update(visible=False),  # save_confirm_row
+        )
+    except Exception as exc:
+        return (
+            str(staging_dir),
+            _spinner_html(f"Lỗi: {exc}", state="err"),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(),
+            gr.update(visible=True),   # action_row restored
+            gr.update(visible=False),  # processing_box hidden
+            gr.update(visible=False),  # save_confirm_row
+        )
+
+
+def _pick_save_path_native(default_filename: str) -> Optional[str]:
+    """Open native OS Save File dialog (Windows Explorer) so user chooses where to save."""
+    try:
+        import tkinter as tk
+        from tkinter import filedialog
+
+        root = tk.Tk()
+        root.withdraw()
+        root.attributes("-topmost", True)
+        chosen = filedialog.asksaveasfilename(
+            title="Chọn thư mục & tên file để lưu Video Review",
+            initialfile=default_filename,
+            defaultextension=".mp4",
+            filetypes=[("MP4 Video", "*.mp4"), ("All files", "*.*")],
+        )
+        root.destroy()
+        return chosen or None
+    except Exception:
+        return None
+
+
+def confirm_and_save_video(video_path_str: Optional[str], staging_dir_str: str, movie_title: str):
+    if not video_path_str or not Path(video_path_str).exists():
+        return _spinner_html("Không tìm thấy file video xem trước để lưu.", state="err"), gr.update()
+
+    src_mp4 = Path(video_path_str)
+    chosen = _pick_save_path_native(src_mp4.name)
+    if not chosen:
+        return _spinner_html("Bạn đã đóng hộp thoại chọn thư mục — video vẫn đang giữ ở bản xem trước.", state="warn"), gr.update(visible=True)
+
+    dest_mp4 = Path(chosen)
+    dest_mp4.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src_mp4, dest_mp4)
+
+    # Copy accompanying metadata, thumbnail, and subtitles into the same chosen folder
+    base_stem = dest_mp4.stem
+    stage_dir = Path(staging_dir_str) if staging_dir_str else src_mp4.parent
+    if (stage_dir / "thumbnail.jpg").exists():
+        shutil.copy2(stage_dir / "thumbnail.jpg", dest_mp4.parent / f"{base_stem}_thumbnail.jpg")
+    if (stage_dir / "metadata.txt").exists():
+        shutil.copy2(stage_dir / "metadata.txt", dest_mp4.parent / f"{base_stem}_metadata.txt")
+    sub_dir = stage_dir / "subtitles"
+    if sub_dir.exists():
+        for srt in sub_dir.glob("*.srt"):
+            shutil.copy2(srt, dest_mp4.parent / f"{base_stem}_{srt.name}")
+
+    # Open Windows Explorer highlighting the newly saved video
+    if sys.platform.startswith("win"):
+        try:
+            subprocess.Popen(["explorer", "/select,", str(dest_mp4)])
+        except Exception:
+            pass
+
+    return (
+        _spinner_html(f"Đã lưu video & phụ đề/metadata tại: {dest_mp4}", state="done"),
+        gr.update(visible=False),
+    )
+
+
+def discard_preview_video(staging_dir_str: str):
+    if staging_dir_str and Path(staging_dir_str).exists():
+        shutil.rmtree(staging_dir_str, ignore_errors=True)
+    return (
+        "",
+        None,
+        None,
+        None,
+        gr.update(visible=False),
+        _spinner_html("Đã hủy bỏ video tạm (không lưu vào máy).", state="warn"),
+    )
 
 
 CUSTOM_CSS = """
@@ -385,6 +692,10 @@ body, .gradio-container {
 @keyframes pulseAmber {
   0%, 100% { box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3); }
   50% { box-shadow: 0 4px 22px rgba(245, 158, 11, 0.55); }
+}
+@keyframes eqBounce {
+  0%, 100% { height: 8px; opacity: 0.5; }
+  50% { height: 26px; opacity: 1; }
 }
 @keyframes shimmerMove {
   0% { background-position: -200% 0; }
@@ -487,6 +798,91 @@ input::placeholder, textarea::placeholder {
   vertical-align: middle;
   margin-right: 8px;
 }
+
+/* Confirmation & Warning Box */
+.confirm-card {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.confirm-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fbbf24;
+  margin-bottom: 8px;
+}
+.confirm-meta {
+  font-size: 13px;
+  color: #cbd5e1;
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+.warn-item {
+  background: rgba(245, 158, 11, 0.1);
+  border-left: 3px solid #f59e0b;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #fde68a;
+  margin-top: 6px;
+}
+
+/* Beautiful Processing Loader Card */
+.processing-card {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(22, 33, 56, 0.96));
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-shadow: 0 8px 28px rgba(56, 189, 248, 0.14);
+}
+.processing-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.big-loader {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: 3.5px solid rgba(56, 189, 248, 0.2);
+  border-top-color: #38bdf8;
+  border-right-color: #f59e0b;
+  border-radius: 50%;
+  animation: spin 0.85s linear infinite;
+}
+.processing-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+.processing-sub {
+  font-size: 12.5px;
+  color: #94a3b8;
+  margin-top: 3px;
+}
+.eq-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 28px;
+}
+.eq-bars span {
+  display: block;
+  width: 4px;
+  background: linear-gradient(180deg, #38bdf8, #f59e0b);
+  border-radius: 3px;
+  animation: eqBounce 0.9s ease-in-out infinite;
+}
+.eq-bars span:nth-child(2) { animation-delay: 0.15s; }
+.eq-bars span:nth-child(3) { animation-delay: 0.3s; }
+.eq-bars span:nth-child(4) { animation-delay: 0.45s; }
+.eq-bars span:nth-child(5) { animation-delay: 0.6s; }
+
 .eta-card {
   background: linear-gradient(135deg, rgba(24, 34, 56, 0.92), rgba(15, 23, 42, 0.96));
   border: 1px solid #2c3d59;
@@ -520,6 +916,16 @@ input::placeholder, textarea::placeholder {
   border: 1px solid rgba(16, 185, 129, 0.4);
   color: #6ee7b7;
 }
+.status-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fcd34d;
+}
+.status-err {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
 
 button.primary {
   background: linear-gradient(135deg, #f59e0b, #ea580c) !important;
@@ -544,6 +950,14 @@ button.secondary:hover {
   background: #24324a !important;
   border-color: #475569 !important;
 }
+button.stop {
+  background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+  border: none !important;
+  color: #ffffff !important;
+  min-height: 46px !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
 
 .progress-bar-wrap .progress-bar {
   background: linear-gradient(90deg, #f59e0b, #38bdf8, #818cf8, #f59e0b) !important;
@@ -561,7 +975,7 @@ button.secondary:hover {
   .hero-header { padding: 12px 14px; }
   .hero-title { font-size: 18px; }
   .gr-row { flex-direction: column !important; gap: 10px !important; }
-  button.primary, button.secondary { width: 100% !important; font-size: 14px !important; }
+  button.primary, button.secondary, button.stop { width: 100% !important; font-size: 14px !important; }
   .eta-card { font-size: 12px; padding: 9px 12px; }
 }
 """
@@ -598,6 +1012,9 @@ STUDIO_THEME = gr.themes.Default(
 )
 
 with gr.Blocks(title="Auto Review Studio Pro") as demo:
+    pending_action_state = gr.State("")
+    staging_dir_state = gr.State("")
+
     gr.HTML(
         """
         <div class="hero-header">
@@ -605,16 +1022,19 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
           <div class="hero-badges">
             <span class="hero-badge amber">✂️ Cắt cảnh ≤14s &amp; ≥8s</span>
             <span class="hero-badge">🎭 5 Thể loại chuẩn 2026</span>
-            <span class="hero-badge">🎙️ OmniVoice Clone 80–100%</span>
+            <span class="hero-badge">🎙️ Edge-TTS &amp; OmniVoice Clone</span>
             <span class="hero-badge">⏱️ Khớp từng câu sub &amp; khung hình</span>
-            <span class="hero-badge">📱 PC &amp; Điện thoại</span>
+            <span class="hero-badge">💾 Xem trước rồi mới chọn nơi lưu</span>
           </div>
         </div>
         """
     )
 
     eta_banner = gr.HTML(
-        value=estimate_eta_html("🤖 Tự động (giữ 60–70% nội dung & cao trào)", 65, 6.0, False, 0.35, True, os.getenv("OMNIVOICE_MODE", "local"))
+        value=estimate_eta_html(
+            "🤖 Tự động (giữ 60–70% nội dung & cao trào)", 65, 6.0, False, 0.20, True,
+            os.getenv("OMNIVOICE_MODE", "edge_tts"), "base", None
+        )
     )
 
     with gr.Row():
@@ -622,6 +1042,15 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
             local_path = gr.Textbox(label="Đường dẫn video trên máy (khuyên dùng cho mọi định dạng)", placeholder=r"D:\Movies\Inception.mp4")
             uploaded_video = gr.File(label="Hoặc chọn / kéo thả video bất kỳ (.mp4, .mkv, .avi, .mov)", file_types=["video"])
             source_srt_file = gr.File(label="File phụ đề .srt gốc có sẵn (tùy chọn — bỏ qua Whisper để chạy nhanh hơn)", file_types=[".srt"])
+            whisper_model = gr.Dropdown(
+                [
+                    ("Whisper base (Nhanh, nhẹ ~140MB — Khuyên dùng CPU)", "base"),
+                    ("Whisper large-v3-turbo (Nghe chuẩn nhất ~1.62GB — Nặng trên CPU)", "large-v3-turbo"),
+                ],
+                value="base",
+                label="Chế độ nghe thoại video gốc (khi không có file .srt)",
+                visible=True,
+            )
             with gr.Row():
                 movie_title = gr.Textbox(label="Tiêu đề / Tên chủ đề", value="Phim Review")
                 content_type = gr.Dropdown(choices=CONTENT_TYPE_CHOICES, value="movie_review", label="Thể loại nội dung")
@@ -634,7 +1063,6 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 coverage_pct = gr.Slider(5, 90, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động", visible=True)
                 duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)", visible=False)
                 aspect_ratio = gr.Dropdown(["16:9 Ngang (YouTube 1080p)", "9:16 Dọc (TikTok / Shorts)"], value="16:9 Ngang (YouTube 1080p)", label="Khung hình")
-            output_dir = gr.Textbox(label="Thư mục xuất", value="output_review")
 
             with gr.Accordion("🛡️ Lách Bản Quyền YouTube / TikTok & Crop Mất Sub Gốc", open=True):
                 with gr.Row():
@@ -713,21 +1141,46 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                     bgm_vol = gr.Slider(0.0, 0.5, value=0.10, step=0.02, label="Âm lượng BGM")
 
         with gr.Column(scale=1):
-            with gr.Row():
+            # 1. Main Action Buttons (Hidden while confirming or processing)
+            with gr.Row(visible=True) as action_row:
                 btn_all = gr.Button("🚀 Chạy Tự Động Tất Cả", variant="primary")
                 btn_script = gr.Button("📝 1. Phân Tích & Tạo Kịch Bản", variant="secondary")
                 btn_render = gr.Button("🎞️ 2. Dựng Video & Xuất Metadata", variant="secondary")
-            status_box = gr.HTML(value=_spinner_html("Sẵn sàng xử lý. Chọn video và bấm Chạy Tự Động!", done=True))
-            video_out = gr.Video(label="Video Hoàn Chỉnh (.mp4)")
+
+            # 2. Pre-run Warning & Confirmation Panel
+            with gr.Group(visible=False) as confirm_box:
+                confirm_summary_html = gr.HTML()
+                with gr.Row():
+                    btn_confirm_run = gr.Button("✅ Xác nhận & Bắt đầu chạy", variant="primary")
+                    btn_back_edit = gr.Button("↩️ Quay lại chỉnh sửa", variant="secondary")
+
+            # 3. Processing Loader & Cancel Panel
+            with gr.Group(visible=False) as processing_box:
+                processing_card_html = gr.HTML(value=_processing_card_html())
+                btn_cancel_run = gr.Button("🛑 Hủy tạo video", variant="stop")
+
+            status_box = gr.HTML(value=_spinner_html("Sẵn sàng xử lý. Chọn video và bấm Chạy Tự Động!", state="done"))
+            video_out = gr.Video(label="Xem trước Video Hoàn Chỉnh (.mp4)")
+
+            # 4. Post-render Video Confirmation & Save Picker
+            with gr.Row(visible=False) as save_confirm_row:
+                btn_confirm_save = gr.Button("💾 Xác nhận & Lưu video vào máy", variant="primary")
+                btn_discard_video = gr.Button("🗑️ Hủy bỏ video này", variant="secondary")
+
             with gr.Row():
                 thumb_out = gr.Image(label="Thumbnail Tự Động (.jpg)")
-                files_out = gr.File(label="Tải Phụ đề (.srt) & metadata.txt", file_count="multiple")
+                files_out = gr.File(label="Phụ đề (.srt) & metadata.txt", file_count="multiple")
             with gr.Tab("Kịch Bản AI (Có emotion_tag, voice_id, pause_ms)"):
                 script_editor = gr.Code(label="script.json", language="json", lines=16)
             with gr.Tab("Cảnh Highlight & Mô Tả Vision"):
                 clips_table = gr.Dataframe(headers=["#", "Start", "End", "Dur", "Score", "Vision / Lý do"], interactive=False)
 
     # Dynamic Show / Hide Controls
+    source_srt_file.change(
+        lambda f: gr.update(visible=(f is None)),
+        inputs=[source_srt_file],
+        outputs=[whisper_model],
+    )
     duration_mode.change(
         lambda m: (gr.update(visible=str(m).startswith("🤖")), gr.update(visible=not str(m).startswith("🤖"))),
         inputs=[duration_mode],
@@ -759,37 +1212,71 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
     )
 
     # Dynamic ETA updates
-    for ctrl in [duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode]:
+    for ctrl in [duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file]:
         ctrl.change(
             estimate_eta_html,
-            inputs=[duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode],
+            inputs=[duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file],
             outputs=[eta_banner],
         )
 
     common_inputs = [
-        uploaded_video, local_path, source_srt_file, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
+        uploaded_video, local_path, source_srt_file, whisper_model, movie_title, content_type,
+        duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, mirror_flip, color_grade_anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         crop_remove_hardsub, crop_bottom_pct, crop_top_pct, blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, output_dir,
+        bgm_file, orig_vol, bgm_vol,
     ]
-    btn_script.click(
-        lambda: _spinner_html("Đang phân tích cảnh, đọc Vision AI & viết kịch bản...", done=False),
-        outputs=[status_box],
-    ).then(step_generate_script, inputs=common_inputs, outputs=[status_box, clips_table, script_editor])
 
-    btn_render.click(
-        lambda: _spinner_html("Đang thuyết minh OmniVoice & dựng video FFmpeg...", done=False),
-        outputs=[status_box],
-    ).then(step_render_from_script, inputs=[script_editor] + common_inputs, outputs=[status_box, video_out, thumb_out, files_out])
+    # Step A: Clicking any run button opens the warning & confirmation box
+    for btn, act in [(btn_all, "all"), (btn_script, "script"), (btn_render, "render")]:
+        btn.click(
+            lambda *a, _act=act: prepare_confirmation(_act, *a),
+            inputs=common_inputs,
+            outputs=[pending_action_state, action_row, confirm_box, confirm_summary_html, status_box],
+        )
 
-    btn_all.click(
-        lambda: _spinner_html("Đang chạy tự động toàn bộ quy trình (có thể mất vài phút)...", done=False),
+    btn_back_edit.click(
+        cancel_confirmation,
+        outputs=[pending_action_state, action_row, confirm_box, status_box],
+    )
+
+    # Step B: Confirm -> Hide buttons & show beautiful loader + cancel button -> Execute
+    btn_confirm_run.click(
+        start_processing_ui,
+        inputs=[pending_action_state],
+        outputs=[action_row, confirm_box, processing_box, processing_card_html, save_confirm_row, status_box],
+    ).then(
+        execute_confirmed_action,
+        inputs=[pending_action_state, staging_dir_state, script_editor] + common_inputs,
+        outputs=[
+            staging_dir_state, status_box, clips_table, script_editor,
+            video_out, thumb_out, files_out,
+            action_row, processing_box, save_confirm_row,
+        ],
+    )
+
+    # Step C: Cancel running generation immediately
+    btn_cancel_run.click(
+        request_cancel_generation,
         outputs=[status_box],
-    ).then(run_all_in_one, inputs=common_inputs, outputs=[status_box, clips_table, script_editor, video_out, thumb_out, files_out])
+        queue=False,
+    )
+
+    # Step D: Confirm video -> Open native folder picker & save; or Discard
+    btn_confirm_save.click(
+        confirm_and_save_video,
+        inputs=[video_out, staging_dir_state, movie_title],
+        outputs=[status_box, save_confirm_row],
+    )
+    btn_discard_video.click(
+        discard_preview_video,
+        inputs=[staging_dir_state],
+        outputs=[staging_dir_state, video_out, thumb_out, files_out, save_confirm_row, status_box],
+    )
 
 
 if __name__ == "__main__":

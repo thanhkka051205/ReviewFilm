@@ -1,21 +1,26 @@
 from __future__ import annotations
 
 import subprocess
+import threading
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from config import ReviewConfig
+from config import ReviewConfig, check_cancelled, run_cancellable_subprocess
 from scene_extractor import HighlightClip, validate_clip_rules
 from script_generator import ReviewScript
 from subtitle_engine import ISO_639_2
 
 
-def _run_ffmpeg(cmd: List[str]) -> None:
-    res = subprocess.run(cmd, capture_output=True, text=True)
+_ACTIVE_CANCEL_EVENT: Optional[threading.Event] = None
+
+
+def _run_ffmpeg(cmd: List[str], cancel_event: Optional[threading.Event] = None) -> None:
+    ev = cancel_event or _ACTIVE_CANCEL_EVENT
+    res = run_cancellable_subprocess(cmd, cancel_event=ev, text=True)
     if res.returncode != 0:
-        raise RuntimeError(f"FFmpeg failed:\n{' '.join(cmd)}\n\n{res.stderr[-2000:]}")
+        raise RuntimeError(f"FFmpeg failed:\n{' '.join(cmd)}\n\n{(res.stderr or '')[-2000:]}")
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -41,6 +46,7 @@ def _render_card_clip(
     out_mp4: Path,
     cfg: ReviewConfig,
     accent_rgb: tuple[int, int, int] = (56, 189, 248),
+    cancel_event: Optional[threading.Event] = None,
 ) -> None:
     """Render a clean Intro Title Card or Outro CTA Card using Pillow + FFmpeg."""
     w, h, fps = cfg.video.width, cfg.video.height, cfg.video.fps

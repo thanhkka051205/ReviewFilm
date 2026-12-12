@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+import threading
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -9,7 +10,7 @@ import numpy as np
 import requests
 import soundfile as sf
 
-from config import OmniVoiceConfig, VoiceProfile
+from config import OmniVoiceConfig, VoiceProfile, check_cancelled
 from script_generator import ReviewScript
 
 
@@ -184,9 +185,20 @@ class OmniVoiceSynthesizer:
                 clean_wav = self.cache_dir / f"clean_{profile.voice_id}.wav"
                 ref_path = _preprocess_reference_audio(ref_path, clean_wav)
 
+            ref_transcript = (profile.ref_text or "").strip()
+            if not ref_transcript:
+                try:
+                    from script_generator import transcribe_video_whisper
+                    segs = transcribe_video_whisper(ref_path, "base")
+                    ref_transcript = " ".join(s["text"] for s in segs).strip()
+                    if ref_transcript:
+                        print(f"[OmniVoice] Tự động chép lời giọng mẫu bằng faster-whisper: {ref_transcript}")
+                except Exception as exc:
+                    print(f"[OmniVoice] Không chép lời tự động được ({exc}), dùng ASR mặc định.")
+
             kwargs = {"ref_audio": str(ref_path)}
-            if profile.ref_text:
-                kwargs["ref_text"] = profile.ref_text
+            if ref_transcript:
+                kwargs["ref_text"] = ref_transcript
             prompt = self._model.create_voice_clone_prompt(**kwargs)
 
             save_path = Path(profile.prompt_cache) if profile.prompt_cache else (self.cache_dir / f"{profile.voice_id}.pt")
@@ -258,6 +270,7 @@ class OmniVoiceSynthesizer:
         emotion_tag: str,
         pause_ms: int,
         out_wav: Path,
+        cancel_event: Optional[threading.Event] = None,
     ) -> Tuple[float, List[dict]]:
         """
         Synthesize segment sentence-by-sentence, insert natural breathing pauses,
@@ -292,6 +305,7 @@ class OmniVoiceSynthesizer:
                 groups.append(cur_group)
 
             for g_idx, grp in enumerate(groups):
+                check_cancelled(cancel_event)
                 joined = " ".join(grp)
                 tmp_wav = out_wav.with_name(f"{out_wav.stem}_g{g_idx}.wav")
                 arr, dur = self._synth_single_utterance(joined, profile, emotion_tag, tmp_wav)
@@ -319,6 +333,7 @@ class OmniVoiceSynthesizer:
                     cursor += pause_samples / sr
         else:
             for idx, sent in enumerate(sentences):
+                check_cancelled(cancel_event)
                 tmp_wav = out_wav.with_name(f"{out_wav.stem}_s{idx}.wav")
                 arr, dur = self._synth_single_utterance(sent, profile, emotion_tag, tmp_wav)
                 if tmp_wav.exists():
@@ -349,6 +364,7 @@ def synthesize_script_audio(
     cfg: OmniVoiceConfig,
     audio_dir: Path,
     progress_callback: Optional[Callable[[int, int, str], None]] = None,
+    cancel_event: Optional[threading.Event] = None,
 ) -> ReviewScript:
     """Synthesize multi-voice OmniVoice narration with exact per-sentence timings."""
     synth = OmniVoiceSynthesizer(cfg, cache_dir=audio_dir / "_voice_cache")
@@ -356,6 +372,7 @@ def synthesize_script_audio(
     total = len(script.segments)
 
     for idx, seg in enumerate(script.segments, start=1):
+        check_cancelled(cancel_event)
         if progress_callback is not None:
             progress_callback(idx, total, seg.voice_id)
         wav_path = audio_dir / f"seg_{seg.segment_id:03d}.wav"
@@ -365,6 +382,7 @@ def synthesize_script_audio(
             emotion_tag=seg.emotion_tag,
             pause_ms=seg.pause_ms,
             out_wav=wav_path,
+            cancel_event=cancel_event,
         )
         seg.audio_path = str(wav_path)
         seg.actual_audio_sec = dur

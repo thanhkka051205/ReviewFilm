@@ -114,7 +114,7 @@ def _describe_batch_gemini(
             parts.append(types.Part.from_bytes(data=p.read_bytes(), mime_type="image/jpeg"))
 
     candidates = [model_name]
-    for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-hydrogen"):
+    for fb in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-4-neon", "gemini-4-hydrogen"):
         if fb not in candidates:
             candidates.append(fb)
 
@@ -135,6 +135,8 @@ def _describe_batch_gemini(
             except Exception as exc:
                 last_err = exc
                 msg = str(exc)
+                if "404" in msg or "NOT_FOUND" in msg:
+                    break
                 if "503" in msg or "429" in msg or "UNAVAILABLE" in msg:
                     time.sleep(1.5 * (attempt + 1))
                     continue

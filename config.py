@@ -1,9 +1,53 @@
 from __future__ import annotations
 
 import os
+import subprocess
+import threading
+import time
 from pathlib import Path
-from typing import Dict, Literal, Optional
+from typing import Dict, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
+
+
+class RenderCancelledError(Exception):
+    """Raised when the user cancels an active generation/render job."""
+
+
+def check_cancelled(cancel_event: Optional[threading.Event]) -> None:
+    if cancel_event is not None and cancel_event.is_set():
+        raise RenderCancelledError("Đã hủy tạo video theo yêu cầu của bạn.")
+
+
+def run_cancellable_subprocess(
+    cmd: List[str],
+    cancel_event: Optional[threading.Event] = None,
+    text: bool = True,
+) -> subprocess.CompletedProcess:
+    """Run a subprocess and terminate it promptly if cancel_event is set."""
+    check_cancelled(cancel_event)
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=text,
+    )
+    if cancel_event is None:
+        stdout, stderr = proc.communicate()
+        return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+
+    while proc.poll() is None:
+        if cancel_event.is_set():
+            proc.terminate()
+            try:
+                proc.wait(timeout=1.5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            raise RenderCancelledError("Đã hủy tiến trình FFmpeg theo yêu cầu.")
+        time.sleep(0.2)
+
+    stdout, stderr = proc.communicate()
+    return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
 
 
 ContentType = Literal[
