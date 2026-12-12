@@ -122,6 +122,25 @@ def _processing_card_html(title: str = "Đang tạo video Review...") -> str:
     )
 
 
+
+
+def _format_seo_html(seo_data: dict) -> str:
+    titles = seo_data.get("titles", [])
+    hashtags = " ".join(seo_data.get("hashtags", []))
+    niche = ", ".join(seo_data.get("niche_tags", []))
+    desc = seo_data.get("description", "")
+    titles_li = "".join(f"<li>{t}</li>" for t in titles)
+    return (
+        f"<div class='seo-card'>"
+        f"  <div class='seo-header'>🔥 Tiêu Đề Viral, Hashtags &amp; Từ Khóa Ngách (Chuẩn YouTube / TikTok)</div>"
+        f"  <div class='seo-section'><div class='seo-label'>🎯 Tiêu đề gợi ý (High CTR):</div><ol class='seo-list'>{titles_li}</ol></div>"
+        f"  <div class='seo-section'><div class='seo-label'>📝 Mô tả ngắn:</div><div class='seo-text'>{desc}</div></div>"
+        f"  <div class='seo-section'><div class='seo-label'>🏷️ Hashtags:</div><div class='seo-code'>{hashtags}</div></div>"
+        f"  <div class='seo-section'><div class='seo-label'>💎 Từ khóa ngách ít cạnh tranh (Copy vào mục Thẻ / Tags):</div><div class='seo-code'>{niche}</div></div>"
+        f"</div>"
+    )
+
+
 def _resolve_video_path(uploaded_video: Optional[str], local_path: str) -> Path:
     if local_path and local_path.strip():
         p = Path(local_path.strip().strip('"'))
@@ -387,12 +406,19 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
 
     check_cancelled(CANCEL_EVENT)
     progress(0.92, desc="Đang tạo Metadata SEO & Thumbnail...")
-    meta_txt = generate_seo_metadata(cfg, script, cfg.output_dir)
-    thumb_jpg = generate_thumbnail(cfg.input_video, clips, cfg.movie_title, cfg.output_dir / "thumbnail.jpg")
+    meta_txt, seo_data = generate_seo_metadata(cfg, script, cfg.output_dir)
+    thumb_jpg = generate_thumbnail(
+        cfg.input_video,
+        clips,
+        cfg.movie_title,
+        cfg.output_dir / "thumbnail.jpg",
+        top_line=seo_data.get("thumb_top_line"),
+        main_line=seo_data.get("thumb_main_line"),
+    )
 
     out_files = [str(p) for k, p in sub_paths.items() if not k.startswith("_") and p.exists()]
     out_files.append(str(meta_txt))
-    return str(final_mp4), str(thumb_jpg), out_files
+    return str(final_mp4), str(thumb_jpg), out_files, _format_seo_html(seo_data)
 
 
 def prepare_confirmation(action_type: str, *args):
@@ -495,13 +521,14 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
                 gr.update(),
                 gr.update(),
                 gr.update(),
+                gr.update(),               # seo_preview_html
                 gr.update(visible=True),   # action_row restored
                 gr.update(visible=False),  # processing_box hidden
                 gr.update(visible=False),  # save_confirm_row
             )
 
         if action_type == "render":
-            final_mp4, thumb_jpg, out_files = _step_render_internal(
+            final_mp4, thumb_jpg, out_files, seo_html = _step_render_internal(
                 staging_dir, script_json_str, *args, progress=progress
             )
             return (
@@ -512,6 +539,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
                 final_mp4,
                 thumb_jpg,
                 out_files,
+                gr.update(value=seo_html, visible=True),
                 gr.update(visible=True),   # action_row restored
                 gr.update(visible=False),  # processing_box hidden
                 gr.update(visible=True),   # save_confirm_row shown
@@ -519,7 +547,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
 
         # Default: "all"
         _, clip_rows, new_script_json = _step_generate_script_internal(staging_dir, *args, progress=progress)
-        final_mp4, thumb_jpg, out_files = _step_render_internal(
+        final_mp4, thumb_jpg, out_files, seo_html = _step_render_internal(
             staging_dir, new_script_json, *args, progress=progress
         )
         return (
@@ -530,6 +558,7 @@ def execute_confirmed_action(action_type: str, staging_dir_str: str, script_json
             final_mp4,
             thumb_jpg,
             out_files,
+            gr.update(value=seo_html, visible=True),
             gr.update(visible=True),   # action_row restored
             gr.update(visible=False),  # processing_box hidden
             gr.update(visible=True),   # save_confirm_row shown
@@ -630,6 +659,7 @@ def discard_preview_video(staging_dir_str: str):
         None,
         None,
         None,
+        gr.update(value="", visible=False),
         gr.update(visible=False),
         _spinner_html("Đã hủy bỏ video tạm (không lưu vào máy).", state="warn"),
     )
@@ -969,6 +999,31 @@ button.stop {
   box-shadow: 0 0 18px rgba(245, 158, 11, 0.25) !important;
 }
 
+
+.seo-card {
+  background: linear-gradient(135deg, rgba(18, 25, 40, 0.96), rgba(12, 18, 32, 0.98));
+  border: 1px solid #2b3b55;
+  border-left: 4px solid #ec4899;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 6px;
+}
+.seo-header { font-size: 14.5px; font-weight: 700; color: #f472b6; margin-bottom: 10px; }
+.seo-section { margin-bottom: 10px; }
+.seo-label { font-size: 12.5px; font-weight: 600; color: #94a3b8; margin-bottom: 4px; }
+.seo-list { margin: 0 0 0 18px; padding: 0; color: #f8fafc; font-size: 13px; line-height: 1.55; }
+.seo-text { font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+.seo-code {
+  background: #090d16;
+  border: 1px solid #223047;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  color: #38bdf8;
+  word-break: break-word;
+  user-select: all;
+}
+
 /* Mobile Responsive Adjustments */
 @media (max-width: 768px) {
   .gradio-container { padding: 8px !important; }
@@ -1168,8 +1223,9 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 btn_discard_video = gr.Button("🗑️ Hủy bỏ video này", variant="secondary")
 
             with gr.Row():
-                thumb_out = gr.Image(label="Thumbnail Tự Động (.jpg)")
+                thumb_out = gr.Image(label="Thumbnail Viral (.jpg — Chỉ lưu khi bạn xác nhận lưu video)")
                 files_out = gr.File(label="Phụ đề (.srt) & metadata.txt", file_count="multiple")
+            seo_preview_html = gr.HTML(visible=False)
             with gr.Tab("Kịch Bản AI (Có emotion_tag, voice_id, pause_ms)"):
                 script_editor = gr.Code(label="script.json", language="json", lines=16)
             with gr.Tab("Cảnh Highlight & Mô Tả Vision"):
@@ -1254,7 +1310,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         inputs=[pending_action_state, staging_dir_state, script_editor] + common_inputs,
         outputs=[
             staging_dir_state, status_box, clips_table, script_editor,
-            video_out, thumb_out, files_out,
+            video_out, thumb_out, files_out, seo_preview_html,
             action_row, processing_box, save_confirm_row,
         ],
     )
@@ -1275,7 +1331,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
     btn_discard_video.click(
         discard_preview_video,
         inputs=[staging_dir_state],
-        outputs=[staging_dir_state, video_out, thumb_out, files_out, save_confirm_row, status_box],
+        outputs=[staging_dir_state, video_out, thumb_out, files_out, seo_preview_html, save_confirm_row, status_box],
     )
 
 
