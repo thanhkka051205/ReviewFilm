@@ -104,6 +104,19 @@ def compute_audio_rms_profile(
     return rms / max_rms
 
 
+def compute_auto_target_duration(
+    video_duration: float,
+    coverage_pct: int = 65,
+    max_cap_sec: float = 900.0,
+) -> int:
+    """Compute automatic target review duration keeping 60-70% of core content & climax."""
+    if video_duration <= 0:
+        return 180
+    raw = video_duration * (max(25, min(90, coverage_pct)) / 100.0)
+    clamped = min(max_cap_sec, max(min(30.0, video_duration), raw))
+    return max(15, int(round(clamped)))
+
+
 def validate_clip_rules(
     clips: List[HighlightClip],
     max_clip_sec: float = 14.0,
@@ -167,20 +180,31 @@ def select_compliant_highlights(
             dur = max_clip
 
         if dur >= min_clip:
-            # Score by audio energy + scene cut density
+            # Score by audio mean+peak energy + scene cut density + climax/hook arc boost
             audio_score = 0.5
+            peak_score = 0.5
             if audio_rms is not None and len(audio_rms) > 0:
                 i0 = max(0, int(t / audio_window_sec))
                 i1 = min(len(audio_rms), max(i0 + 1, int(end / audio_window_sec)))
-                audio_score = float(np.mean(audio_rms[i0:i1]))
+                win_rms = audio_rms[i0:i1]
+                audio_score = float(np.mean(win_rms))
+                peak_score = float(np.max(win_rms))
 
             cut_density = 0.0
             if len(cut_set) > 0:
                 cuts_in_win = np.sum((cut_set >= t) & (cut_set <= end))
                 cut_density = min(1.0, float(cuts_in_win) / 4.0)
 
-            score = round(0.65 * audio_score + 0.35 * cut_density, 4)
-            reason = "high_action_audio" if audio_score >= 0.55 else "scene_progression"
+            pos_ratio = (t / video_duration) if video_duration > 0 else 0.5
+            arc_boost = 0.18 if (0.65 <= pos_ratio <= 0.92) else (0.12 if pos_ratio <= 0.10 else 0.0)
+
+            score = round(0.45 * audio_score + 0.25 * peak_score + 0.30 * cut_density + arc_boost, 4)
+            if 0.65 <= pos_ratio <= 0.92 and (peak_score >= 0.6 or cut_density >= 0.5):
+                reason = "climax_peak"
+            elif audio_score >= 0.55 or peak_score >= 0.72:
+                reason = "high_action_audio"
+            else:
+                reason = "scene_progression"
             candidates.append((t, end, score, reason))
 
         t += step

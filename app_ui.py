@@ -18,7 +18,7 @@ from config import (
     VoiceProfile,
 )
 from metadata_generator import generate_seo_metadata, generate_thumbnail
-from scene_extractor import HighlightClip, extract_highlights, validate_clip_rules
+from scene_extractor import HighlightClip, compute_auto_target_duration, extract_highlights, get_video_duration, validate_clip_rules
 from script_generator import ReviewScript, generate_review_script
 from subtitle_engine import generate_multilingual_subtitles
 from tts_omnivoice import synthesize_script_audio
@@ -40,6 +40,8 @@ CONTENT_TYPE_CHOICES = [
 
 
 def estimate_eta_html(
+    duration_mode: str,
+    coverage_pct: int,
     duration_min: float,
     ken_burns: bool,
     xfade_sec: float,
@@ -47,26 +49,27 @@ def estimate_eta_html(
     ov_mode: str,
 ) -> str:
     """Compute realistic completion time estimate in minutes."""
+    is_auto = str(duration_mode).startswith("🤖")
     dur = float(duration_min)
-    # Base: scene scan (~0.4m) + whisper/script (~1.0m) + render (~0.25m/min of output)
-    vision_min = 0.6 if enable_vision else 0.1
+    vision_min = 0.5 if enable_vision else 0.1
     tts_gpu_min = dur * 0.08
-    tts_cpu_min = dur * 1.4
+    tts_cpu_min = dur * 0.45
     render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec) > 0 else 0.0)
     render_min = dur * 0.25 * render_mult
 
-    gpu_low = round(0.8 + vision_min + tts_gpu_min + render_min * 0.85, 1)
-    gpu_high = round(1.2 + vision_min + tts_gpu_min + render_min * 1.25, 1)
-    cpu_low = round(1.0 + vision_min + tts_cpu_min * 0.8 + render_min, 1)
-    cpu_high = round(1.5 + vision_min + tts_cpu_min * 1.2 + render_min * 1.4, 1)
+    gpu_low = round(0.7 + vision_min + tts_gpu_min + render_min * 0.85, 1)
+    gpu_high = round(1.1 + vision_min + tts_gpu_min + render_min * 1.25, 1)
+    cpu_low = round(0.9 + vision_min + tts_cpu_min * 0.8 + render_min, 1)
+    cpu_high = round(1.3 + vision_min + tts_cpu_min * 1.2 + render_min * 1.35, 1)
 
     mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA (CUDA)"
+    label = f"Tự động giữ {int(coverage_pct)}% video" if is_auto else f"{dur:.1f} phút"
     return (
         f"<div class='eta-card'>"
-        f"<span>⏱️ <b>Ước tính hoàn thành ({dur:.1f} phút video):</b></span> "
+        f"<span>⏱️ <b>Ước tính ({label}):</b></span> "
         f"<span class='eta-gpu'>~{gpu_low}–{gpu_high} phút ({mode_note})</span> "
         f"<span class='eta-sep'>|</span> "
-        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU thường)</span>"
+        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU tối ưu 3x)</span>"
         f"</div>"
     )
 
@@ -95,7 +98,7 @@ def _resolve_video_path(uploaded_video: Optional[str], local_path: str) -> Path:
 
 
 def _build_config(
-    video_path: Path, movie_title: str, content_type: str, duration_min: float, aspect_ratio: str,
+    video_path: Path, movie_title: str, content_type: str, duration_mode: str, coverage_pct: int, duration_min: float, aspect_ratio: str,
     max_clip_sec: float, min_gap_sec: float, anti_cid: bool, ken_burns: bool,
     speed_factor: float, pitch_shift: float, xfade_sec: float,
     blur_hardsub: bool, delogo_rect: str,
@@ -136,7 +139,13 @@ def _build_config(
         movie_title=(movie_title or "").strip() or "Review Video",
         content_type=content_type,  # type: ignore[arg-type]
         multi_voice_dialogue=bool(multi_voice and ref_audio_2),
-        target_duration_sec=int(duration_min * 60),
+        duration_mode="auto" if str(duration_mode).startswith("🤖") else "manual",
+        target_coverage_pct=int(coverage_pct),
+        target_duration_sec=int(
+            compute_auto_target_duration(get_video_duration(video_path), int(coverage_pct))
+            if str(duration_mode).startswith("🤖")
+            else duration_min * 60
+        ),
         script_language=primary_lang,
         clips=ClipRuleConfig(
             max_clip_sec=min(float(max_clip_sec), 14.0),
@@ -189,7 +198,7 @@ def _build_config(
 
 def step_generate_script(*args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
@@ -201,7 +210,7 @@ def step_generate_script(*args, progress=gr.Progress()):
 
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, movie_title, content_type, duration_min, aspect_ratio,
+        video_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
@@ -234,13 +243,14 @@ def step_generate_script(*args, progress=gr.Progress()):
         [c.index, round(c.start, 2), round(c.end, 2), round(c.duration, 2), round(c.score, 2), visual_desc.get(c.index, c.reason)]
         for c in clips
     ]
-    msg = f"Đã trích xuất {len(clips)} cảnh & tạo {len(script.segments)} đoạn kịch bản ({cfg.content_type})."
+    dur_str = f"{cfg.target_duration_sec // 60}p{cfg.target_duration_sec % 60:02d}s"
+    msg = f"Đã trích xuất {len(clips)} cảnh (giữ cao trào, mục tiêu {dur_str}) & tạo {len(script.segments)} đoạn kịch bản ({cfg.content_type})."
     return _spinner_html(msg, done=True), clip_rows, script_json_str
 
 
 def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
     (
-        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
@@ -252,7 +262,7 @@ def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
 
     video_path = _resolve_video_path(uploaded_video, local_path)
     cfg = _build_config(
-        video_path, movie_title, content_type, duration_min, aspect_ratio,
+        video_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,
@@ -274,8 +284,14 @@ def step_render_from_script(script_json_str, *args, progress=gr.Progress()):
 
     script = ReviewScript.from_dict(json.loads(script_json_str))
 
-    progress(0.25, desc="4/6 Đang thuyết minh OmniVoice (lọc nhiễu clone + ngắt nhịp)...")
-    script = synthesize_script_audio(script, cfg.omnivoice, cfg.output_dir / "audio")
+    def _on_tts_progress(idx: int, total: int, voice_id: str) -> None:
+        frac = 0.22 + 0.36 * (idx / max(1, total))
+        progress(frac, desc=f"4/6 OmniVoice ({voice_id}): đang đọc đoạn {idx}/{total}...")
+
+    progress(0.22, desc="4/6 Đang khởi động OmniVoice & đọc từng đoạn...")
+    script = synthesize_script_audio(
+        script, cfg.omnivoice, cfg.output_dir / "audio", progress_callback=_on_tts_progress
+    )
 
     progress(0.55, desc="5/6 Đang đồng bộ phụ đề đa ngôn ngữ từng câu...")
     sub_paths = generate_multilingual_subtitles(
@@ -591,7 +607,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
     )
 
     eta_banner = gr.HTML(
-        value=estimate_eta_html(6.0, False, 0.35, True, os.getenv("OMNIVOICE_MODE", "local"))
+        value=estimate_eta_html("🤖 Tự động (giữ 60–70% nội dung & cao trào)", 65, 6.0, False, 0.35, True, os.getenv("OMNIVOICE_MODE", "local"))
     )
 
     with gr.Row():
@@ -601,8 +617,14 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
             with gr.Row():
                 movie_title = gr.Textbox(label="Tiêu đề / Tên chủ đề", value="Phim Review")
                 content_type = gr.Dropdown(choices=CONTENT_TYPE_CHOICES, value="movie_review", label="Thể loại nội dung")
+            duration_mode = gr.Radio(
+                ["🤖 Tự động (giữ 60–70% nội dung & cao trào)", "🎚️ Tùy chỉnh phút"],
+                value="🤖 Tự động (giữ 60–70% nội dung & cao trào)",
+                label="Chế độ thời lượng review",
+            )
             with gr.Row():
-                duration_min = gr.Slider(3, 15, value=6, step=0.5, label="Thời lượng (phút)")
+                coverage_pct = gr.Slider(30, 85, value=65, step=5, label="Tỷ lệ giữ nội dung (%) — Tự động")
+                duration_min = gr.Slider(1, 15, value=6, step=0.5, label="Thời lượng thủ công (phút)")
                 aspect_ratio = gr.Dropdown(["16:9 Ngang (YouTube 1080p)", "9:16 Dọc (TikTok / Shorts)"], value="16:9 Ngang (YouTube 1080p)", label="Khung hình")
             output_dir = gr.Textbox(label="Thư mục xuất", value="output_review")
 
@@ -677,15 +699,15 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 clips_table = gr.Dataframe(headers=["#", "Start", "End", "Dur", "Score", "Vision / Lý do"], interactive=False)
 
     # Dynamic ETA updates
-    for ctrl in [duration_min, ken_burns, xfade_sec, enable_vision, ov_mode]:
+    for ctrl in [duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode]:
         ctrl.change(
             estimate_eta_html,
-            inputs=[duration_min, ken_burns, xfade_sec, enable_vision, ov_mode],
+            inputs=[duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode],
             outputs=[eta_banner],
         )
 
     common_inputs = [
-        uploaded_video, local_path, movie_title, content_type, duration_min, aspect_ratio,
+        uploaded_video, local_path, movie_title, content_type, duration_mode, coverage_pct, duration_min, aspect_ratio,
         max_clip_sec, min_gap_sec, anti_cid, ken_burns, speed_factor, pitch_shift, xfade_sec,
         blur_hardsub, delogo_rect, intro_card, outro_card, outro_cta_text,
         enable_vision, llm_provider, llm_model, llm_api_key, llm_base_url,

@@ -136,7 +136,9 @@ class ReviewConfig(BaseModel):
     movie_title: str = "Review Video"
     content_type: ContentType = "movie_review"
     multi_voice_dialogue: bool = False
-    target_duration_sec: int = Field(default=360, ge=180, le=900)
+    duration_mode: Literal["auto", "manual"] = "auto"
+    target_coverage_pct: int = Field(default=65, ge=25, le=90)
+    target_duration_sec: int = Field(default=360, ge=30, le=1800)
     script_language: str = "vi"
     whisper_model: str = "base"
     source_srt: Optional[Path] = None
