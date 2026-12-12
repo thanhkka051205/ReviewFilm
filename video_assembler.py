@@ -195,9 +195,10 @@ def _cut_normalized_clip(
     target_duration: float,
     out_mp4: Path,
     cfg: ReviewConfig,
+    override_speed: Optional[float] = None,
 ) -> None:
     """Cut a single <=14s clip with optional delogo, hardsub blur, Ken Burns, speed & pitch shift."""
-    speed = cfg.video.speed_factor
+    speed = float(override_speed if override_speed is not None else cfg.video.speed_factor)
     # Ensure raw source cut NEVER exceeds 14.0s even when speed > 1.0
     safe_source_dur = min(target_duration * speed, cfg.clips.max_clip_sec, 14.0)
     w, h, fps = cfg.video.width, cfg.video.height, cfg.video.fps
@@ -394,7 +395,12 @@ def assemble_final_video(
         check_cancelled(cancel_event)
         part_mp4 = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
         cut_dur = min(14.0, dur + cfg.video.xfade_sec) if (has_xfade and idx < len(slices)) else dur
-        _cut_normalized_clip(cfg.input_video, clip, cut_dur, part_mp4, cfg)
+        eff_spd = cfg.video.speed_factor
+        if getattr(cfg, "elastic_av_sync", True) and dur > 0.5:
+            ratio = (clip.duration / dur)
+            if 0.85 <= ratio <= 1.15 and abs(ratio - cfg.video.speed_factor) <= 0.12:
+                eff_spd = max(0.88, min(1.18, ratio))
+        _cut_normalized_clip(cfg.input_video, clip, cut_dur, part_mp4, cfg, override_speed=eff_spd)
         part_paths.append(part_mp4)
         part_durations.append(cut_dur)
 

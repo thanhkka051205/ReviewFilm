@@ -192,8 +192,8 @@ def transcribe_video_whisper(
 
     try:
         cmd = [
-            "ffmpeg", "-hide_banner", "-loglevel", "error",
-            "-i", str(video_path), "-vn", "-ac", "1", "-ar", "16000",
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
+            "-i", str(video_path), "-vn", "-af", "aresample=async=1:first_pts=0", "-ac", "1", "-ar", "16000",
             "-f", "f32le", "pipe:1",
         ]
         res = subprocess.run(cmd, capture_output=True)
@@ -386,7 +386,7 @@ def generate_review_script(
         "2) CẤM TUYỆT ĐỐI CÁC TỪ CHUNG CHUNG: Cấm hoàn toàn các từ 'nam chính', 'nữ chính', 'nhân vật chính', 'chàng trai kia', 'cô gái kia', 'lão già', 'lão giả', 'một cao thủ', 'nam áo trắng', 'lão già áo trắng'. " 
         "BẮT BUỘC gọi đúng TÊN RIÊNG của nhân vật, tông môn, chiêu thức lấy từ movie_lore_context, title và dialogue_context/SRT (ví dụ: Vương Lâm, Thanh Thủy, Diêu gia, Lôi Tiên Điện, Hô Phong, Hoán Vũ...). Nếu SRT bị lỗi nghe nhầm chính tả (vd 'Nhiêu Gia' -> 'Diêu gia', 'hồ phông' -> 'Hô Phong'), hãy tự đối chiếu movie_lore_context để sửa lại cho chuẩn! "
         "3) CẤM TUYỆT ĐỐI tả kỹ thuật quay phim ('góc quay', 'máy quay', 'ống kính', 'khung hình', 'cận cảnh', 'toàn cảnh'). "
-        "4) NGHE ĐẾN ĐÂU HIỂU NGAY ĐẾN ĐÓ & ĐỌC KHÔNG NGỪNG: Mỗi đoạn phải kể thẳng AI đang làm GÌ với AI và TẠI SAO ngay tại cảnh đó theo mạch nhân-quả liên tục ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...', 'Thế là...'). Câu ngắn dứt khoát, nối đuôi nhau liên tục không nghỉ chết như video review mẫu! "
+        "4) BÁM SÁT KHUNG HÌNH & CỐT TRUYỆN: Chỉ kể hành động cốt truyện chính và diễn biến nhân vật đang diễn ra trên cảnh đó; CẤM tả dáng đi, ánh mắt, không khí rườm rà và CẤM bịa chuyện không có trên hình. NGHE ĐẾN ĐÂU HIỂU NGAY ĐẾN ĐÓ & ĐỌC KHÔNG NGỪNG: Mỗi đoạn phải kể thẳng AI đang làm GÌ với AI và TẠI SAO ngay tại cảnh đó theo mạch nhân-quả liên tục ('Ngay lập tức...', 'Thấy vậy...', 'Không ngờ...', 'Thế là...'). Câu ngắn dứt khoát, nối đuôi nhau liên tục không nghỉ chết như video review mẫu! "
         "BỘ TỪ KHÓA THEO THỂ LOẠI PHIM (tự nhận diện thể loại phù hợp nhất): "
         "- Hành động/Võ thuật: nghẹt thở, mãn nhãn, cận chiến khốc liệt, tung đòn chí mạng, cuộc thanh trừng, không một động tác thừa. "
         "- Tâm lý/Trinh thám/Giật gân: hack não, cú bẻ lái không tưởng, thao túng tâm lý, chiếc mặt nạ hoàn hảo, lật tẩy chân tướng, rợn tóc gáy. "
@@ -415,6 +415,7 @@ def generate_review_script(
             "task": f"Write a complete {cfg.content_type} narration script.",
             "title": cfg.movie_title,
             "movie_lore_context": lore_context,
+            "character_roster_override": cfg.character_roster,
             "content_type": cfg.content_type,
             "target_duration_sec": cfg.target_duration_sec,
             "target_total_words": target_words,

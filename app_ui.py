@@ -27,6 +27,7 @@ from config import (
 from metadata_generator import generate_seo_metadata, generate_thumbnail
 from scene_extractor import (
     HighlightClip,
+    check_media_health,
     compute_auto_target_duration,
     extract_highlights,
     get_video_duration,
@@ -133,6 +134,15 @@ def estimate_eta_html(
     cpu_low = round(0.5 + vision_min + whisper_cpu_add + tts_cpu_min * 0.85 + render_min, 1)
     cpu_high = round(0.9 + vision_min + whisper_cpu_add * 1.35 + tts_cpu_min * 1.25 + render_min * 1.35, 1)
 
+    health_warn = ""
+    try:
+        vp_chk = _resolve_video_path(uploaded_video, local_path)
+        hw_msg = check_media_health(vp_chk)
+        if hw_msg:
+            health_warn = f"<div style='width:100%;color:#fca5a5;font-weight:600;margin-top:4px'>⚠️ {hw_msg}</div>"
+    except Exception:
+        pass
+
     has_cuda = _has_cuda()
     hw_badge = "🟢 Máy bạn: GPU NVIDIA" if has_cuda else "💻 Máy bạn: CPU"
     mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA"
@@ -144,6 +154,7 @@ def estimate_eta_html(
         f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU)</span> "
         f"<span class='eta-sep'>|</span> "
         f"<span style='color:#7dd3fc;font-weight:600'>{hw_badge}</span>"
+        f"{health_warn}"
         f"</div>"
     )
 
@@ -228,6 +239,7 @@ def _build_config(
     ref_audio_2: Optional[str], ref_text_2: str, multi_voice: bool,
     instruct: str, voice_speed: float, clone_steps: int, pause_ms: int, preprocess_ref: bool,
     bgm_file: Optional[str], orig_vol: float, bgm_vol: float,
+    elastic_av_sync: bool, ad_skip_mode: str, ad_skip_ranges: str, use_char_roster: bool, char_roster_df,
     staging_dir: Path,
 ) -> ReviewConfig:
     width, height = (1080, 1920) if aspect_ratio.startswith("9:16") else (1920, 1080)
@@ -252,6 +264,13 @@ def _build_config(
             speed=float(voice_speed),
         )
 
+    parsed_roster = []
+    if use_char_roster and char_roster_df is not None:
+        rows = char_roster_df.values.tolist() if hasattr(char_roster_df, "values") else list(char_roster_df)
+        for r in rows:
+            if len(r) >= 2 and str(r[0]).strip():
+                parsed_roster.append({"name": str(r[0]).strip(), "role": str(r[1]).strip()})
+
     return ReviewConfig(
         input_video=video_path,
         output_dir=staging_dir,
@@ -268,6 +287,10 @@ def _build_config(
         script_language=primary_lang,
         whisper_model=(whisper_model or "base").strip(),
         source_srt=Path(source_srt_file) if source_srt_file else None,
+        character_roster=parsed_roster,
+        ad_skip_mode=ad_skip_mode or 'off',
+        ad_skip_ranges=(ad_skip_ranges or '').strip(),
+        elastic_av_sync=bool(elastic_av_sync),
         clips=ClipRuleConfig(
             max_clip_sec=min(float(max_clip_sec), 14.0),
             min_gap_sec=max(float(min_gap_sec), 8.0),
@@ -335,6 +358,7 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
+        elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
     ) = args
 
     check_cancelled(CANCEL_EVENT)
@@ -348,13 +372,13 @@ def _step_generate_script_internal(staging_dir: Path, *args, progress=gr.Progres
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, staging_dir,
+        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df, staging_dir,
     )
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
 
     check_cancelled(CANCEL_EVENT)
     progress(0.15, desc="1/6 Đang phân tích cảnh highlight (≤14s, ≥8s)...")
-    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips, cancel_event=CANCEL_EVENT)
+    clips = extract_highlights(cfg.input_video, cfg.target_duration_sec, cfg.clips, cancel_event=CANCEL_EVENT, ad_skip_mode=cfg.ad_skip_mode, ad_skip_ranges=cfg.ad_skip_ranges)
     (cfg.output_dir / "clips.json").write_text(
         json.dumps([c.to_dict() for c in clips], ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -396,6 +420,7 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
+        elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
     ) = args
 
     check_cancelled(CANCEL_EVENT)
@@ -409,7 +434,7 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         primary_lang, extra_langs, burn_in, bilingual,
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
-        bgm_file, orig_vol, bgm_vol, staging_dir,
+        bgm_file, orig_vol, bgm_vol, elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df, staging_dir,
     )
 
     clips_json_path = cfg.output_dir / "clips.json"
@@ -511,6 +536,13 @@ def prepare_confirmation(action_type: str, *args):
             "Chạy <code>large-v3-turbo</code> trên CPU sẽ tốn nhiều RAM (~2+ GB) và thời gian nghe thoại lâu hơn <code>base</code>."
         )
 
+    try:
+        vp_chk = _resolve_video_path(uploaded_video, local_path)
+        hw_msg = check_media_health(vp_chk)
+        if hw_msg:
+            warnings.append(f"⚠️ <b>Cảnh báo file phim:</b> {hw_msg}")
+    except Exception:
+        pass
     if not warnings:
         warnings.append("✅ <b>Cấu hình ổn định:</b> Sẵn sàng xử lý ngay.")
 
@@ -1211,11 +1243,25 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                     blur_hardsub = gr.Checkbox(label="Làm mờ thêm dải đáy (boxblur)", value=False)
                     delogo_rect = gr.Textbox(label="Xóa logo góc (x=..:y=..:w=..:h=..)", placeholder="x=20:y=20:w=160:h=60")
                 with gr.Row():
+                    elastic_av_sync = gr.Checkbox(label="⏱️ Co giãn nhẹ tốc độ hình (±15%) cho khớp khít đầu-cuối giọng đọc", value=True)
+                    ad_skip_mode = gr.Radio([("Tắt", "off"), ("Tự động bỏ đầu/đuôi", "auto"), ("Thủ công (mốc giây)", "manual")], value="off", label="🧹 Xóa QC / Đoạn thừa")
+                ad_skip_ranges = gr.Textbox(label="Mốc giây cần bỏ (vd: 0-15, 1140-1200)", placeholder="0-15, 1140-1200", visible=False)
+                with gr.Row():
                     intro_card = gr.Checkbox(label="Chèn Intro Title Card (3s)", value=True)
                     outro_card = gr.Checkbox(label="Chèn Outro CTA (4s)", value=True)
                 outro_cta_text = gr.Textbox(label="Nội dung Outro CTA", value="Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!", visible=True)
 
             with gr.Accordion("Vision AI, Kịch Bản & Phụ Đề", open=True):
+                use_char_roster = gr.Checkbox(label="👥 Bật Bảng Nhân Vật & Xưng Hô (điền tay để AI không bao giờ nhầm tên)", value=False)
+                char_roster_df = gr.Dataframe(
+                    headers=["Tên nhân vật", "Vai trò / Mối quan hệ"],
+                    datatype=["str", "str"],
+                    row_count=(4, "dynamic"),
+                    col_count=(2, "fixed"),
+                    interactive=True,
+                    visible=False,
+                    value=[["", ""], ["", ""], ["", ""], ["", ""]],
+                )
                 with gr.Row():
                     enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
                     enable_web_search = gr.Checkbox(label="🔍 Tự động Search Web tra tên nhân vật & xưng hô chuẩn theo Tiêu đề", value=True)
@@ -1304,6 +1350,16 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
                 clips_table = gr.Dataframe(headers=["#", "Start", "End", "Dur", "Score", "Vision / Lý do"], interactive=False)
 
     # Dynamic Show / Hide Controls
+    ad_skip_mode.change(
+        lambda m: gr.update(visible=(m == "manual")),
+        inputs=[ad_skip_mode],
+        outputs=[ad_skip_ranges],
+    )
+    use_char_roster.change(
+        lambda on: gr.update(visible=bool(on)),
+        inputs=[use_char_roster],
+        outputs=[char_roster_df],
+    )
     source_srt_file.change(
         lambda f: gr.update(visible=(f is None)),
         inputs=[source_srt_file],
@@ -1357,6 +1413,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         ov_mode, edge_voice_choice, ov_api_url, ref_audio, ref_text, ref_audio_2, ref_text_2, multi_voice,
         instruct, voice_speed, clone_steps, pause_ms, preprocess_ref,
         bgm_file, orig_vol, bgm_vol,
+        elastic_av_sync, ad_skip_mode, ad_skip_ranges, use_char_roster, char_roster_df,
     ]
 
     # Step A: Clicking any run button opens the warning & confirmation box

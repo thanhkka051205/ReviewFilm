@@ -48,6 +48,62 @@ def get_video_duration(video_path: Path) -> float:
     return float(data["format"]["duration"])
 
 
+
+
+def check_media_health(video_path: Path) -> Optional[str]:
+    """Check if audio stream is missing or significantly shorter than video stream."""
+    try:
+        cmd = [
+            "ffprobe", "-v", "error",
+            "-show_entries", "stream=codec_type,duration",
+            "-of", "json", str(video_path),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        if res.returncode != 0:
+            return None
+        streams = json.loads(res.stdout).get("streams", [])
+        v_durs = [float(s["duration"]) for s in streams if s.get("codec_type") == "video" and s.get("duration")]
+        a_durs = [float(s["duration"]) for s in streams if s.get("codec_type") == "audio" and s.get("duration")]
+        if not v_durs:
+            return None
+        v_dur = max(v_durs)
+        if not a_durs:
+            return f"File phim không có track âm thanh (hình {v_dur:.0f}s)."
+        a_dur = max(a_durs)
+        if v_dur > 30 and a_dur < v_dur * 0.80 and (v_dur - a_dur) > 15:
+            return f"Cảnh báo file phim có thể bị lỗi: phần tiếng ({a_dur:.0f}s) ngắn hơn phần hình ({v_dur:.0f}s) rất nhiều!"
+    except Exception:
+        return None
+    return None
+
+
+def parse_exclude_ranges(raw: str, total_dur: float) -> List[tuple[float, float]]:
+    """Parse manual ad/intro skip ranges like '0-15, 1140-1200' or '0:00-0:15'."""
+    out: List[tuple[float, float]] = []
+    if not raw or not raw.strip():
+        return out
+    def _to_sec(tok: str) -> float:
+        tok = tok.strip()
+        if ":" in tok:
+            parts = [float(x) for x in tok.split(":")]
+            if len(parts) == 2:
+                return parts[0] * 60 + parts[1]
+            if len(parts) == 3:
+                return parts[0] * 3600 + parts[1] * 60 + parts[2]
+        return float(tok)
+    for item in raw.split(","):
+        if "-" not in item:
+            continue
+        a, b = item.split("-", 1)
+        try:
+            s, e = _to_sec(a), _to_sec(b)
+            if e > s >= 0:
+                out.append((max(0.0, s), min(total_dur, e)))
+        except ValueError:
+            continue
+    return out
+
+
 def detect_scene_changes(video_path: Path, threshold: float = 0.32, cancel_event: Optional[threading.Event] = None) -> List[float]:
     """Use FFmpeg scdet/scene filter to find visual cut timestamps."""
     cmd = [
@@ -152,6 +208,8 @@ def select_compliant_highlights(
     audio_rms: Optional[np.ndarray],
     rules: ClipRuleConfig,
     audio_window_sec: float = 2.0,
+    ad_skip_mode: str = 'off',
+    ad_skip_ranges: str = '',
 ) -> List[HighlightClip]:
     """
     Select highlight clips across the movie timeline such that:
@@ -208,7 +266,15 @@ def select_compliant_highlights(
                 reason = "high_action_audio"
             else:
                 reason = "scene_progression"
-            candidates.append((t, end, score, reason))
+            # Skip ad / intro-outro bumper ranges if configured
+        skip_zones: List[tuple[float, float]] = []
+        if ad_skip_mode == "manual" and ad_skip_ranges:
+            skip_zones = parse_exclude_ranges(ad_skip_ranges, video_duration)
+        elif ad_skip_mode == "auto" and video_duration > 90:
+            skip_zones = [(0.0, min(8.0, video_duration * 0.02)), (max(0.0, video_duration - min(12.0, video_duration * 0.03)), video_duration)]
+        if any(not (end <= zs or start >= ze) for zs, ze in skip_zones):
+            continue
+        candidates.append((t, end, score, reason))
 
         t += step
 

@@ -194,6 +194,10 @@ class ReviewConfig(BaseModel):
     whisper_model: str = "base"
     source_srt: Optional[Path] = None
     generate_metadata: bool = True
+    character_roster: List[Dict[str, str]] = Field(default_factory=list)
+    ad_skip_mode: Literal['off', 'auto', 'manual'] = 'off'
+    ad_skip_ranges: str = ''
+    elastic_av_sync: bool = True
 
     clips: ClipRuleConfig = Field(default_factory=ClipRuleConfig)
     omnivoice: OmniVoiceConfig = Field(default_factory=OmniVoiceConfig)
