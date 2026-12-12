@@ -604,7 +604,7 @@ class OmniVoiceSynthesizer:
             cur_group: List[str] = []
             cur_len = 0
             for sent in sentences:
-                if cur_group and cur_len + len(sent) > 220:
+                if cur_group and cur_len + len(sent) > 130:
                     groups.append(cur_group)
                     cur_group = [sent]
                     cur_len = len(sent)
@@ -665,7 +665,7 @@ class OmniVoiceSynthesizer:
 
         full_audio = np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
         sf.write(str(out_wav), full_audio, sr)
-        total_dur = round(float(len(full_audio) / sr), 3)
+        total_dur = float(len(full_audio) / sr)
         return total_dur, timings
 
 

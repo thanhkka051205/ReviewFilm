@@ -36,9 +36,9 @@ def extract_clip_keyframes(
             "-frames:v",
             "1",
             "-vf",
-            "scale=640:-1",
+            "scale=768:-1",
             "-q:v",
-            "5",
+            "4",
             str(out_jpg),
         ]
         res = subprocess.run(cmd, capture_output=True)
@@ -63,7 +63,7 @@ def _describe_batch_openai(
             "text": (
                 f"You are analyzing keyframes from movie highlight clips. "
                 f"For each clip_index below, write a concise 1-sentence visual description in {language} "
-                f"focusing on action, character expression, and setting. "
+                f"transcribing any burned-in subtitle text visible on screen AND describing who is doing what on screen. "
                 f"Return strict JSON: {{\"descriptions\": {{\"<clip_index>\": \"...\"}}}}"
             ),
         }
@@ -104,7 +104,7 @@ def _describe_batch_gemini(
     parts: list = [
         (
             f"Analyze keyframes from movie highlight clips. For each clip_index, write a concise "
-            f"1-sentence visual description in {language} (actions, expressions, setting). "
+            f"1-2 sentence description in {language}: (1) TRANSCRIBE any burned-in subtitle/hardsub text visible at the bottom or top of the frame, and (2) describe who is doing what to whom on screen. "
             f"Return strict JSON: {{\"descriptions\": {{\"<clip_index>\": \"...\"}}}}"
         )
     ]

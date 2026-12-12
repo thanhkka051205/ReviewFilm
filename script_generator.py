@@ -435,6 +435,74 @@ def _deduplicate_adjacent_sentences(segments: List[ScriptSegment]) -> List[Scrip
     return segments
 
 
+
+def _expand_script_to_target_words(
+    cfg: ReviewConfig,
+    segments: List[ScriptSegment],
+    clip_map: Dict[int, dict],
+    lore_context: str,
+    target_words: int,
+    eff_speed: float,
+    cancel_event: Optional[threading.Event] = None,
+) -> List[ScriptSegment]:
+    """Ensure generated script reaches at least ~80% of target_words so review matches target duration (e.g. 65% of movie)."""
+    for _pass in range(2):
+        cur_words = sum(len(s.narration_text.split()) for s in segments)
+        if cur_words >= int(target_words * 0.80) or target_words < 120:
+            break
+        check_cancelled(cancel_event)
+        scale = min(2.6, target_words / max(1, cur_words))
+        payload_segs = [
+            {
+                "segment_id": s.segment_id,
+                "clip_indices": s.clip_indices,
+                "clips": [clip_map.get(cid, {}) for cid in s.clip_indices],
+                "current_text": s.narration_text,
+                "target_words_for_segment": max(35, int(round(len(s.narration_text.split()) * scale))),
+            }
+            for s in segments
+        ]
+        try:
+            res = _call_llm_json(
+                cfg.llm,
+                (
+                    "Bạn là biên tập viên kịch bản review phim ngôi thứ 3. Kịch bản hiện tại bị NGẮN HƠN NHIỀU so với thời lượng mục tiêu. "
+                    "Hãy viết MỞ RỘNG và CHI TIẾT HƠN TỪNG ĐOẠN dưới đây bằng cách kể kỹ hơn diễn biến, đối thoại, chiêu thức và tình huống đang chiếu trong clips/dialogue_context/visual_description của đoạn đó "
+                    "(TUYỆT ĐỐI không bịa cảnh ngoài phim, không dùng từ chung chung 'nam chính/nữ chính', không thêm lời chào rườm rà). "
+                    "Mỗi đoạn phải đạt sát `target_words_for_segment` từ. "
+                    "Trả về JSON: {\"segments\": [{\"segment_id\": 1, \"narration_text\": \"...\", \"estimated_duration_sec\": 18.0}]}"
+                ),
+                json.dumps(
+                    {
+                        "movie_title": cfg.movie_title,
+                        "total_target_words": target_words,
+                        "character_roster": cfg.character_roster,
+                        "lore_context": lore_context[:1200],
+                        "segments": payload_segs,
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            expanded_map = {
+                int(item["segment_id"]): item
+                for item in res.get("segments", [])
+                if item.get("narration_text")
+            }
+            wps = 2.9 * eff_speed
+            for s in segments:
+                if s.segment_id in expanded_map:
+                    new_txt = _sanitize_for_tts_and_platform(
+                        str(expanded_map[s.segment_id]["narration_text"]),
+                        target_lang=cfg.script_language,
+                    )
+                    if len(new_txt.split()) > len(s.narration_text.split()):
+                        s.narration_text = new_txt
+                        s.estimated_duration_sec = round(len(new_txt.split()) / max(1.5, wps), 2)
+        except Exception:
+            break
+    return segments
+
+
 def _audit_and_refine_segments(
     cfg: ReviewConfig,
     segments: List[ScriptSegment],
@@ -682,6 +750,7 @@ def generate_review_script(
         if seg.get("narration_text") and seg.get("clip_indices")
     ]
 
+    segments = _expand_script_to_target_words(cfg, segments, clip_map, lore_context, target_words, eff_speed, cancel_event=cancel_event)
     segments = _audit_and_refine_segments(cfg, segments, clip_map, lore_context, eff_speed, cancel_event=cancel_event)
     segments = _deduplicate_adjacent_sentences(segments)
 

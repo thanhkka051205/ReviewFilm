@@ -763,87 +763,40 @@ def assemble_final_video(
             cancel_event=cancel_event,
         )
 
-    # Verify narration WAVs and match intro silence sample_rate/channels
+    # Build narration_full.wav sample-accurately in Python (guarantees exact intro silence & zero sub drift)
+    import numpy as np
+    import soundfile as sf
+
     seg_wavs: List[Path] = []
     for seg in script.segments:
         if not seg.audio_path or not Path(seg.audio_path).exists():
             raise FileNotFoundError(f"Missing TTS audio for segment {seg.segment_id}")
         seg_wavs.append(Path(seg.audio_path))
 
-    import soundfile as sf
-    first_info = sf.info(str(seg_wavs[0]))
-    target_sr = int(first_info.samplerate)
-    target_ch = int(first_info.channels)
-    ch_layout = "mono" if target_ch == 1 else "stereo"
-
-    audio_parts: List[Path] = []
+    first_arr, target_sr = sf.read(str(seg_wavs[0]), dtype="float32")
+    target_sr = int(target_sr) or 24000
+    audio_chunks: List[np.ndarray] = []
     if intro_offset > 0:
-        silence_wav = work_dir / "intro_silence.wav"
-        _run_ffmpeg(
-            [
-                "ffmpeg",
-                "-y",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-f",
-                "lavfi",
-                "-i",
-                f"anullsrc=channel_layout={ch_layout}:sample_rate={target_sr}",
-                "-t",
-                f"{intro_offset:.3f}",
-                str(silence_wav),
-            ],
-            cancel_event=cancel_event,
-        )
-        audio_parts.append(silence_wav)
+        silence_samples = int(round(float(intro_offset) * target_sr))
+        audio_chunks.append(np.zeros(silence_samples, dtype=np.float32))
 
-    for w_idx, w_path in enumerate(seg_wavs, start=1):
-        w_info = sf.info(str(w_path))
-        if int(w_info.samplerate) != target_sr or int(w_info.channels) != target_ch:
-            norm_wav = work_dir / f"norm_seg_{w_idx:03d}.wav"
-            _run_ffmpeg(
-                [
-                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                    "-i", str(w_path),
-                    "-ar", str(target_sr),
-                    "-ac", str(target_ch),
-                    str(norm_wav),
-                ],
-                cancel_event=cancel_event,
-            )
-            audio_parts.append(norm_wav)
-        else:
-            audio_parts.append(w_path)
+    for seg, w_path in zip(script.segments, seg_wavs):
+        arr, sr = sf.read(str(w_path), dtype="float32")
+        if arr.ndim > 1:
+            arr = arr.mean(axis=1)
+        if int(sr) != target_sr and len(arr) > 0:
+            new_len = max(1, int(round(len(arr) * (target_sr / float(sr)))))
+            arr = np.interp(
+                np.linspace(0, len(arr) - 1, new_len),
+                np.arange(len(arr)),
+                arr,
+            ).astype(np.float32)
+        seg.actual_audio_sec = len(arr) / float(target_sr)
+        audio_chunks.append(arr)
 
-    concat_audio_list = work_dir / "concat_audio.txt"
-    concat_audio_list.write_text(
-        "\n".join(f"file '{p.resolve().as_posix()}'" for p in audio_parts) + "\n",
-        encoding="utf-8",
-    )
-
+    full_mono = np.concatenate(audio_chunks) if audio_chunks else np.zeros(target_sr, dtype=np.float32)
     narration_wav = work_dir / "narration_full.wav"
-    _run_ffmpeg(
-        [
-            "ffmpeg",
-            "-y",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-f",
-            "concat",
-            "-safe",
-            "0",
-            "-i",
-            str(concat_audio_list),
-            "-ar",
-            "48000",
-            "-ac",
-            "2",
-            str(narration_wav),
-        ],
-        cancel_event=cancel_event,
-    )
+    sf.write(str(narration_wav), full_mono, target_sr, subtype="PCM_16")
 
     # Final mix: video + burn-in ASS + enhanced voice + ducked orig audio + optional BGM + soft SRTs
     cmd = [
@@ -872,7 +825,7 @@ def assemble_final_video(
 
     enhance_key = getattr(cfg.video, "audio_enhance_preset", "clean_speech")
     enhance_af = AUDIO_ENHANCE_PRESETS.get(enhance_key, AUDIO_ENHANCE_PRESETS["clean_speech"])
-    voice_prefix = f"[1:a]{enhance_af}," if enhance_af != "anull" else "[1:a]"
+    voice_prefix = f"[1:a]aresample=48000:async=1:first_pts=0,{enhance_af}," if enhance_af != "anull" else "[1:a]aresample=48000:async=1:first_pts=0,"
 
     if has_bgm:
         fc_parts = [
