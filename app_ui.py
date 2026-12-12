@@ -54,7 +54,17 @@ CONTENT_TYPE_CHOICES = [
 ]
 
 
+def _has_cuda() -> bool:
+    try:
+        import torch
+        return bool(torch.cuda.is_available())
+    except Exception:
+        return False
+
+
 def estimate_eta_html(
+    uploaded_video: Optional[str],
+    local_path: str,
     duration_mode: str,
     coverage_pct: int,
     duration_min: float,
@@ -65,29 +75,63 @@ def estimate_eta_html(
     whisper_model: str,
     source_srt_file: Optional[str],
 ) -> str:
-    """Compute realistic completion time estimate in minutes."""
+    """Compute real per-video completion time estimate using actual video duration & hardware."""
     is_auto = str(duration_mode).startswith("🤖")
-    dur = float(duration_min if duration_min is not None else 6.0)
-    vision_min = 0.5 if enable_vision else 0.1
-    whisper_cpu_add = 0.0 if source_srt_file else (2.5 if whisper_model == "large-v3-turbo" else 0.3)
-    tts_gpu_min = dur * 0.08
-    tts_cpu_min = 0.15 if ov_mode == "edge_tts" else dur * 0.45
+    src_dur_sec: Optional[float] = None
+    try:
+        vpath = _resolve_video_path(uploaded_video, local_path)
+        src_dur_sec = float(get_video_duration(vpath))
+    except Exception:
+        src_dur_sec = None
+
+    if is_auto:
+        if src_dur_sec and src_dur_sec > 0:
+            target_sec = compute_auto_target_duration(src_dur_sec, int(coverage_pct or 65))
+            dur = max(0.5, target_sec / 60.0)
+            src_m, src_s = int(src_dur_sec // 60), int(src_dur_sec % 60)
+            tgt_m, tgt_s = int(target_sec // 60), int(target_sec % 60)
+            label = f"Video gốc {src_m}p{src_s:02d}s → Review ~{tgt_m}p{tgt_s:02d}s ({int(coverage_pct or 65)}%)"
+        else:
+            dur = 6.0
+            label = f"Chưa chọn video (mẫu ~6p / {int(coverage_pct or 65)}%)"
+    else:
+        dur = float(duration_min if duration_min is not None else 6.0)
+        if src_dur_sec and src_dur_sec > 0:
+            src_m, src_s = int(src_dur_sec // 60), int(src_dur_sec % 60)
+            label = f"Video gốc {src_m}p{src_s:02d}s → Review {dur:.1f} phút"
+        else:
+            label = f"Thủ công {dur:.1f} phút"
+
+    src_min = (src_dur_sec / 60.0) if (src_dur_sec and src_dur_sec > 0) else dur * 2.0
+    vision_min = (0.35 + dur * 0.08) if enable_vision else 0.1
+    if source_srt_file:
+        whisper_cpu_add = 0.0
+    elif whisper_model == "large-v3-turbo":
+        whisper_cpu_add = max(1.2, src_min * 0.45)
+    else:
+        whisper_cpu_add = max(0.2, src_min * 0.07)
+
+    tts_gpu_min = 0.12 if ov_mode == "edge_tts" else dur * 0.08
+    tts_cpu_min = 0.12 if ov_mode == "edge_tts" else dur * 0.95
     render_mult = 1.0 + (0.65 if ken_burns else 0.0) + (0.25 if float(xfade_sec or 0.0) > 0 else 0.0)
     render_min = dur * 0.25 * render_mult
 
-    gpu_low = round(0.7 + vision_min + tts_gpu_min + render_min * 0.85, 1)
-    gpu_high = round(1.1 + vision_min + tts_gpu_min + render_min * 1.25, 1)
-    cpu_low = round(0.9 + vision_min + whisper_cpu_add + tts_cpu_min * 0.8 + render_min, 1)
-    cpu_high = round(1.3 + vision_min + whisper_cpu_add * 1.4 + tts_cpu_min * 1.2 + render_min * 1.35, 1)
+    gpu_low = round(0.4 + vision_min + tts_gpu_min + render_min * 0.85, 1)
+    gpu_high = round(0.8 + vision_min + tts_gpu_min + render_min * 1.25, 1)
+    cpu_low = round(0.5 + vision_min + whisper_cpu_add + tts_cpu_min * 0.85 + render_min, 1)
+    cpu_high = round(0.9 + vision_min + whisper_cpu_add * 1.35 + tts_cpu_min * 1.25 + render_min * 1.35, 1)
 
-    mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA (CUDA)"
-    label = f"Tự động giữ {int(coverage_pct or 65)}% video" if is_auto else f"{dur:.1f} phút"
+    has_cuda = _has_cuda()
+    hw_badge = "🟢 Máy bạn: GPU NVIDIA" if has_cuda else "💻 Máy bạn: CPU"
+    mode_note = "API Server" if ov_mode == "api" else "GPU NVIDIA"
     return (
         f"<div class='eta-card'>"
         f"<span>⏱️ <b>Ước tính ({label}):</b></span> "
         f"<span class='eta-gpu'>~{gpu_low}–{gpu_high} phút ({mode_note})</span> "
         f"<span class='eta-sep'>|</span> "
-        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU)</span>"
+        f"<span class='eta-cpu'>~{cpu_low}–{cpu_high} phút (CPU)</span> "
+        f"<span class='eta-sep'>|</span> "
+        f"<span style='color:#7dd3fc;font-weight:600'>{hw_badge}</span>"
         f"</div>"
     )
 
@@ -414,6 +458,9 @@ def _step_render_internal(staging_dir: Path, script_json_str: str, *args, progre
         cfg.output_dir / "thumbnail.jpg",
         top_line=seo_data.get("thumb_top_line"),
         main_line=seo_data.get("thumb_main_line"),
+        crop_bottom_pct=cfg.video.crop_bottom_pct if cfg.video.crop_remove_hardsub else 0.14,
+        crop_top_pct=cfg.video.crop_top_pct if cfg.video.crop_remove_hardsub else 0.0,
+        llm_cfg=cfg.llm,
     )
 
     out_files = [str(p) for k, p in sub_paths.items() if not k.startswith("_") and p.exists()]
@@ -1087,7 +1134,7 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
 
     eta_banner = gr.HTML(
         value=estimate_eta_html(
-            "🤖 Tự động (giữ 60–70% nội dung & cao trào)", 65, 6.0, False, 0.20, True,
+            None, "", "🤖 Tự động (giữ 60–70% nội dung & cao trào)", 65, 6.0, False, 0.20, True,
             os.getenv("OMNIVOICE_MODE", "edge_tts"), "base", None
         )
     )
@@ -1267,11 +1314,11 @@ with gr.Blocks(title="Auto Review Studio Pro") as demo:
         outputs=[mc2_group],
     )
 
-    # Dynamic ETA updates
-    for ctrl in [duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file]:
+    # Dynamic ETA updates for every video & parameter change
+    for ctrl in [uploaded_video, local_path, duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file]:
         ctrl.change(
             estimate_eta_html,
-            inputs=[duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file],
+            inputs=[uploaded_video, local_path, duration_mode, coverage_pct, duration_min, ken_burns, xfade_sec, enable_vision, ov_mode, whisper_model, source_srt_file],
             outputs=[eta_banner],
         )
 

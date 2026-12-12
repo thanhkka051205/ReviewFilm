@@ -1,33 +1,17 @@
 from __future__ import annotations
 
+import io
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
-from config import ReviewConfig
+from config import LLMConfig, ReviewConfig
 from scene_extractor import HighlightClip
 from script_generator import ReviewScript, _call_llm_json
-
-
-def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    candidates = [
-        "C:/Windows/Fonts/impact.ttf",
-        "C:/Windows/Fonts/arialbd.ttf",
-        "C:/Windows/Fonts/seguibl.ttf",
-        "C:/Windows/Fonts/segoeui.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    ]
-    for path in candidates:
-        if Path(path).exists():
-            try:
-                return ImageFont.truetype(path, size=size)
-            except Exception:
-                pass
-    return ImageFont.load_default()
 
 
 def _load_clean_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -137,20 +121,76 @@ def generate_seo_metadata(
     return meta_txt, data
 
 
+def _enhance_frame_with_gemini(
+    base_img: Image.Image,
+    movie_title: str,
+    llm_cfg: Optional[LLMConfig],
+) -> Image.Image:
+    """
+    Send the cleaned (subtitle-cropped) climax frame to Gemini image generation/editing
+    to remove any stray text/subtitles and upscale/enhance it into crisp, vivid 4K artwork.
+    Falls back gracefully to local enhancement if Gemini image API is unavailable.
+    """
+    api_key = (llm_cfg.api_key if llm_cfg else None) or os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return base_img
+
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key)
+        prompt = (
+            f"Enhance this video frame for '{movie_title}' into an ultra-sharp, vibrant 4K cinematic YouTube thumbnail artwork. "
+            "Completely remove any remaining subtitles, captions, channel logos, or overlaid text from the image. "
+            "Dramatically sharpen the main character and action, boost rim lighting, glowing effects, and color contrast "
+            "so it looks eye-catching and clickable. Keep the bottom-left area slightly darker and uncluttered for title text. "
+            "Do NOT draw any text or letters onto the image."
+        )
+        buf = io.BytesIO()
+        base_img.convert("RGB").save(buf, format="JPEG", quality=92)
+        img_bytes = buf.getvalue()
+
+        for model_name in ("gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=[
+                        types.Part.from_bytes(data=img_bytes, mime_type="image/jpeg"),
+                        prompt,
+                    ],
+                    config=types.GenerateContentConfig(
+                        response_modalities=["IMAGE"],
+                    ),
+                )
+                for cand in getattr(resp, "candidates", []) or []:
+                    for part in getattr(cand.content, "parts", []) or []:
+                        inline = getattr(part, "inline_data", None)
+                        if inline and getattr(inline, "data", None):
+                            enhanced = Image.open(io.BytesIO(inline.data)).convert("RGB")
+                            return enhanced
+            except Exception:
+                continue
+    except Exception:
+        pass
+
+    return base_img
+
+
 def _fit_font_to_width(
     draw: ImageDraw.ImageDraw,
     text: str,
     start_size: int,
     max_width: int,
-    min_size: int = 34,
+    min_size: int = 72,
 ) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     size = start_size
     while size >= min_size:
         f = _load_clean_font(size)
-        bbox = draw.textbbox((0, 0), text, font=f, stroke_width=6)
+        bbox = draw.textbbox((0, 0), text, font=f, stroke_width=14)
         if (bbox[2] - bbox[0]) <= max_width:
             return f
-        size -= 4
+        size -= 8
     return _load_clean_font(min_size)
 
 
@@ -161,16 +201,35 @@ def generate_thumbnail(
     out_jpg: Path,
     top_line: Optional[str] = None,
     main_line: Optional[str] = None,
+    crop_bottom_pct: float = 0.16,
+    crop_top_pct: float = 0.0,
+    llm_cfg: Optional[LLMConfig] = None,
 ) -> Path:
     """
-    Pick highest-energy climax frame, boost contrast/vibrance, and render a
-    2-tier viral multi-color impact thumbnail (leaving bottom-right clear for duration badge).
+    Extract climax frame with hardsub/titles cropped out, optionally enhance via Gemini
+    into ultra-sharp 4K (3840x2160) artwork, and render 2-tier multi-color impact text
+    under YouTube's 2MB upload limit.
     """
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
     best_clip = max(clips, key=lambda c: c.score) if clips else None
     ts = (best_clip.start + best_clip.duration * 0.5) if best_clip else 10.0
 
+    # 4K 16:9 canvas (3840x2160)
+    tw, th = 3840, 2160
     raw_frame = out_jpg.with_name("_raw_thumb.jpg")
+
+    # Crop out any existing subtitles/titles at bottom & top BEFORE scaling
+    c_bot = max(0.0, min(0.30, float(crop_bottom_pct)))
+    c_top = max(0.0, min(0.20, float(crop_top_pct)))
+    keep_h_expr = f"ih*(1-{c_bot + c_top:.4f})"
+    crop_y_expr = f"ih*{c_top:.4f}"
+    vf_chain = (
+        f"crop=iw:{keep_h_expr}:0:{crop_y_expr},"
+        f"scale={tw}:{th}:force_original_aspect_ratio=increase:flags=lanczos,"
+        f"crop={tw}:{th},"
+        f"unsharp=5:5:1.1:5:5:0.0"
+    )
+
     cmd = [
         "ffmpeg",
         "-y",
@@ -184,40 +243,50 @@ def generate_thumbnail(
         "-frames:v",
         "1",
         "-vf",
-        "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720",
+        vf_chain,
         "-q:v",
-        "2",
+        "1",
         str(raw_frame),
     ]
     res = subprocess.run(cmd, capture_output=True)
     if res.returncode == 0 and raw_frame.exists():
         img = Image.open(raw_frame).convert("RGB")
         raw_frame.unlink(missing_ok=True)
-        # Boost vibrance & contrast for eye-catching YouTube CTR
-        img = ImageEnhance.Contrast(img).enhance(1.16)
-        img = ImageEnhance.Color(img).enhance(1.24)
-        img = ImageEnhance.Sharpness(img).enhance(1.18)
-        img = img.convert("RGBA")
     else:
-        img = Image.new("RGBA", (1280, 720), (15, 23, 42, 255))
+        img = Image.new("RGB", (tw, th), (15, 23, 42))
 
-    # Smooth bottom gradient scrim (keeps top face/action bright, makes bottom text pop)
+    # Send cleaned frame to Gemini Image API for 4K sharp enhancement & stray text removal
+    if llm_cfg is not None:
+        enhanced = _enhance_frame_with_gemini(img, movie_title, llm_cfg)
+        if enhanced.size != (tw, th):
+            enhanced = enhanced.resize((tw, th), Image.Resampling.LANCZOS)
+        img = enhanced
+
+    # Vibrant color & sharpness boost
+    img = ImageEnhance.Contrast(img).enhance(1.16)
+    img = ImageEnhance.Color(img).enhance(1.24)
+    img = ImageEnhance.Sharpness(img).enhance(1.25)
+    img = img.filter(ImageFilter.UnsharpMask(radius=1.5, percent=110, threshold=2))
+    img = img.convert("RGBA")
+
+    # Smooth bottom dark scrim so 2-tier text pops cleanly
     overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
     ov_draw = ImageDraw.Draw(overlay)
-    for y in range(380, 720):
-        alpha = int(((y - 380) / 340) ** 1.25 * 225)
-        ov_draw.line([(0, y), (1280, y)], fill=(6, 8, 14, alpha))
+    scrim_start = int(th * 0.52)
+    for y in range(scrim_start, th):
+        alpha = int(((y - scrim_start) / (th - scrim_start)) ** 1.25 * 228)
+        ov_draw.line([(0, y), (tw, y)], fill=(6, 8, 14, alpha))
     img = Image.alpha_composite(img, overlay).convert("RGB")
 
     d = ImageDraw.Draw(img)
 
-    # Top-left clean pill badge ("NEW" style)
-    badge_font = _load_clean_font(28)
+    # Top-left clean pill badge ("NEW" style scaled for 4K)
+    badge_font = _load_clean_font(84)
     badge_text = "NEW"
     bb = d.textbbox((0, 0), badge_text, font=badge_font)
     bw, bh = bb[2] - bb[0], bb[3] - bb[1]
-    d.rounded_rectangle([(32, 28), (32 + bw + 28, 28 + bh + 20)], radius=12, fill=(255, 255, 255))
-    d.text((46, 35), badge_text, font=badge_font, fill=(15, 23, 42))
+    d.rounded_rectangle([(96, 84), (96 + bw + 84, 84 + bh + 60)], radius=36, fill=(255, 255, 255))
+    d.text((138, 105), badge_text, font=badge_font, fill=(15, 23, 42))
 
     # Tier 1: Multi-color bold kicker words at bottom-left (e.g. ALL IN ONE)
     kicker = (top_line or "ALL IN ONE").strip().upper()
@@ -228,9 +297,9 @@ def generate_thumbnail(
         (248, 60, 60),    # Vivid Red
         (56, 189, 248),   # Electric Cyan
     ]
-    kicker_font = _load_clean_font(54)
-    kx = 40
-    ky = 505
+    kicker_font = _load_clean_font(162)
+    kx = 120
+    ky = 1515
     for idx, word in enumerate(kicker_words):
         col = kicker_colors[idx % len(kicker_colors)]
         d.text(
@@ -238,32 +307,36 @@ def generate_thumbnail(
             word,
             font=kicker_font,
             fill=col,
-            stroke_width=6,
+            stroke_width=18,
             stroke_fill=(0, 0, 0),
         )
-        wb = d.textbbox((0, 0), word + " ", font=kicker_font, stroke_width=6)
-        kx += (wb[2] - wb[0]) + 4
+        wb = d.textbbox((0, 0), word + " ", font=kicker_font, stroke_width=18)
+        kx += (wb[2] - wb[0]) + 12
 
     # Tier 2: Giant Neon Magenta/Pink main hook title (safe from bottom-right duration pill)
     main_txt = (main_line or movie_title).strip().upper()[:34]
-    main_font = _fit_font_to_width(d, main_txt, start_size=78, max_width=980, min_size=38)
-    # Subtle drop shadow + heavy black stroke
+    main_font = _fit_font_to_width(d, main_txt, start_size=234, max_width=2940, min_size=110)
     d.text(
-        (44, 586),
+        (132, 1758),
         main_txt,
         font=main_font,
         fill=(0, 0, 0),
-        stroke_width=9,
+        stroke_width=26,
         stroke_fill=(0, 0, 0),
     )
     d.text(
-        (40, 580),
+        (120, 1740),
         main_txt,
         font=main_font,
         fill=(244, 63, 210),
-        stroke_width=7,
+        stroke_width=20,
         stroke_fill=(0, 0, 0),
     )
 
-    img.save(out_jpg, quality=94)
+    # Save crisp 4K JPEG while keeping file size <= 1.95 MB (YouTube thumbnail limit is 2MB)
+    for q in (94, 90, 86, 82, 76):
+        img.save(out_jpg, quality=q, optimize=True)
+        if out_jpg.stat().st_size <= 1_950_000:
+            break
+
     return out_jpg
