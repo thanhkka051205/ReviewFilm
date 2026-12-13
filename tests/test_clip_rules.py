@@ -139,7 +139,9 @@ class TestClipRules(unittest.TestCase):
 
     def test_openmontage_script_director_catches_slow_opening(self):
         self.assertIsNotNone(SLOW_OPENING_FILLER_RE.search("Hôm nay chúng ta sẽ cùng xem bộ phim Tiên Nghịch."))
-        self.assertIsNone(SLOW_OPENING_FILLER_RE.search("Vừa bước vào cổ mộ, Vương Lâm đã bị ba tên tu sĩ chặn đường."))
+        self.assertIsNone(
+            SLOW_OPENING_FILLER_RE.search("Vừa bước vào cổ mộ, Vương Lâm đã bị ba tên tu sĩ chặn đường.")
+        )
 
     def test_openmontage_group_a_presets_and_visual_qa_missing_file(self):
         self.assertIn("clean_speech", AUDIO_ENHANCE_PRESETS)

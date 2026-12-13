@@ -5,45 +5,24 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import Dict, List, Literal, Optional
-from pydantic import BaseModel, Field, field_validator
+from typing import BinaryIO, Dict, List, Literal, Optional
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-
-GEMINI_FALLBACK_MODELS = [
-    "gemini-3.5-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-4-neon",
-    "gemini-4-hydrogen",
-]
+load_dotenv()
 
 
 def gemini_generate_with_fallback(client, primary_model: str, contents, gen_config):
-    """Call Gemini API with automatic fallback across latest Gemini 3.5+/4 models on 429/503/404."""
-    if not primary_model or "gemini-2." in primary_model:
-        primary_model = "gemini-3.5-flash-lite"
-    candidates = []
-    for m in [primary_model] + GEMINI_FALLBACK_MODELS:
-        if m and m not in candidates:
-            candidates.append(m)
-    last_err = None
-    for cand in candidates:
-        for attempt in range(2):
-            try:
-                return client.models.generate_content(
-                    model=cand,
-                    contents=contents,
-                    config=gen_config,
-                )
-            except Exception as exc:
-                last_err = exc
-                msg = str(exc)
-                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
-                    break  # immediately rotate to another model with separate quota
-                if "503" in msg or "UNAVAILABLE" in msg:
-                    time.sleep(1.5 * (attempt + 1))
-                    continue
+    """Retry a single transient outage, preserving the chosen model."""
+    for attempt in range(2):
+        try:
+            return client.models.generate_content(
+                model=primary_model or "gemini-3.8-flash", contents=contents, config=gen_config
+            )
+        except Exception as exc:
+            if attempt or not any(word in str(exc) for word in ("503", "UNAVAILABLE")):
                 raise
-    raise last_err  # type: ignore[misc]
+            time.sleep(1.5)
 
 
 class RenderCancelledError(Exception):
@@ -58,13 +37,16 @@ def check_cancelled(cancel_event: Optional[threading.Event]) -> None:
 def run_cancellable_subprocess(
     cmd: List[str],
     cancel_event: Optional[threading.Event] = None,
-    poll_interval: float = 0.05,
+    poll_interval: float = 0.02,
     text: bool = False,
+    stdin: Optional[BinaryIO] = None,
+    timeout: Optional[float] = None,
 ) -> subprocess.CompletedProcess:
     """Run subprocess while draining stdout/stderr on background threads (prevents Windows pipe deadlock) and polling cancel_event."""
     check_cancelled(cancel_event)
     proc = subprocess.Popen(
         cmd,
+        stdin=stdin,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
@@ -88,12 +70,13 @@ def run_cancellable_subprocess(
     t_out.start()
     t_err.start()
 
+    started = time.monotonic()
     try:
         while True:
             ret = proc.poll()
             if ret is not None:
-                t_out.join(timeout=2.0)
-                t_err.join(timeout=2.0)
+                t_out.join()
+                t_err.join()
                 stdout_b = b"".join(out_chunks)
                 stderr_b = b"".join(err_chunks)
                 out_val = stdout_b.decode("utf-8", errors="ignore") if text else stdout_b
@@ -109,12 +92,21 @@ def run_cancellable_subprocess(
                     proc.kill()
                     proc.wait()
                 raise RenderCancelledError("Đã hủy tiến trình FFmpeg ngay lập tức.")
+            if timeout is not None and time.monotonic() - started >= timeout:
+                raise subprocess.TimeoutExpired(cmd, timeout)
             time.sleep(poll_interval)
     except BaseException:
         if proc.poll() is None:
             proc.kill()
             proc.wait()
         raise
+    finally:
+        t_out.join()
+        t_err.join()
+        if proc.stdout is not None:
+            proc.stdout.close()
+        if proc.stderr is not None:
+            proc.stderr.close()
 
 
 ContentType = Literal[
@@ -123,6 +115,14 @@ ContentType = Literal[
     "short_drama",
     "documentary",
     "gaming_story",
+    "action",
+    "wuxia",
+    "mystery",
+    "fantasy",
+    "romance",
+    "horror",
+    "comedy",
+    "drama",
 ]
 
 ReviewStyle = Literal[
@@ -152,7 +152,8 @@ ColorPreset = Literal[
 
 
 class ClipRuleConfig(BaseModel):
-    """Strict highlight cutting rules to avoid copyright / Content ID strikes."""
+    """Bounds for selecting candidate scenes in the source."""
+
     max_clip_sec: float = Field(default=14.0, gt=0.0, le=14.0)
     min_clip_sec: float = Field(default=3.5, gt=0.5, le=14.0)
     min_gap_sec: float = Field(default=8.0, ge=8.0)
@@ -175,6 +176,7 @@ class ClipRuleConfig(BaseModel):
 
 class VoiceProfile(BaseModel):
     """Named voice profile for multi-voice narration."""
+
     voice_id: str = "default"
     ref_audio: Optional[str] = None
     ref_text: Optional[str] = None
@@ -184,13 +186,19 @@ class VoiceProfile(BaseModel):
 
 
 class OmniVoiceConfig(BaseModel):
-    mode: Literal["local", "api", "edge_tts", "gemini_tts", "piper_tts"] = Field(
+    mode: Literal["local", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts"] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
     edge_voice: str = Field(default=os.getenv("EDGE_TTS_VOICE", "vi-VN-NamMinhNeural"))
-    gemini_tts_voice: str = Field(default=os.getenv("GEMINI_TTS_VOICE", "Kore"))
+    gemini_tts_voice: str = Field(default=os.getenv("GEMINI_TTS_VOICE", "Charon"))
     gemini_tts_model: str = Field(default=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts"))
     gemini_api_key: Optional[str] = Field(default=os.getenv("GEMINI_API_KEY") or None)
+    openai_tts_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or None)
+    openai_tts_model: str = Field(default_factory=lambda: os.getenv("OPENAI_TTS_MODEL", "gpt-realtime-2.1-mini"))
+    openai_tts_voice: str = Field(default_factory=lambda: os.getenv("OPENAI_TTS_VOICE", "marin"))
+    elevenlabs_api_key: Optional[str] = Field(default_factory=lambda: os.getenv("ELEVENLABS_API_KEY") or None)
+    elevenlabs_model: str = Field(default_factory=lambda: os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5"))
+    elevenlabs_voice_id: str = Field(default_factory=lambda: os.getenv("ELEVENLABS_VOICE_ID", ""))
     piper_model: str = Field(default=os.getenv("PIPER_MODEL", "vi_VN-vais1000-medium"))
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
@@ -198,18 +206,14 @@ class OmniVoiceConfig(BaseModel):
     num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
     speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
-    preprocess_ref_audio: bool = True  # Clean denoise + trim 3-10s for 80-100% clone similarity
+    preprocess_ref_audio: bool = True  # Normalize a clean reference without cutting its transcript
     sentence_pause_ms: int = Field(default=20, ge=0, le=1000)
 
     # Primary default voice
     ref_audio: Optional[str] = Field(default=os.getenv("OMNIVOICE_REF_AUDIO") or None)
     ref_text: Optional[str] = Field(default=os.getenv("OMNIVOICE_REF_TEXT") or None)
-    voice_prompt_cache: Optional[str] = Field(
-        default=os.getenv("OMNIVOICE_PROMPT_CACHE") or None
-    )
-    instruct: Optional[str] = Field(
-        default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, young adult"
-    )
+    voice_prompt_cache: Optional[str] = Field(default=os.getenv("OMNIVOICE_PROMPT_CACHE") or None)
+    instruct: Optional[str] = Field(default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, young adult")
 
     # Multi-voice registry (voice_id -> VoiceProfile)
     voices: Dict[str, VoiceProfile] = Field(default_factory=dict)
@@ -226,19 +230,29 @@ class LLMConfig(BaseModel):
     )
     model: str = Field(default=os.getenv("LLM_MODEL", "gpt-4o-mini"))
     vision_model: Optional[str] = Field(default=os.getenv("LLM_VISION_MODEL") or None)
-    api_key: Optional[str] = Field(
-        default=os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY") or None
-    )
+    api_key: Optional[str] = Field(default=None)
+
+    @model_validator(mode="after")
+    def resolve_provider_key(self):
+        if not self.api_key:
+            env_key = {
+                "openai": "OPENAI_API_KEY",
+                "gemini": "GEMINI_API_KEY",
+                "openai_compatible": "OPENAI_COMPATIBLE_API_KEY",
+            }
+            self.api_key = os.getenv(env_key[self.provider]) or None
+        return self
+
     base_url: Optional[str] = Field(default=os.getenv("LLM_BASE_URL") or None)
     temperature: float = 0.7
     enable_vision: bool = True
-    enable_web_search: bool = True
+    enable_web_search: bool = False
 
 
 class SubtitleConfig(BaseModel):
     primary_lang: str = "vi"
-    extra_langs: list[str] = Field(default_factory=lambda: ["en"])
-    burn_in: bool = True
+    extra_langs: list[str] = Field(default_factory=list)
+    burn_in: bool = False
     bilingual_burn_in: bool = False
     font_name: str = "Arial"
     font_size: int = 24
@@ -258,15 +272,15 @@ class VideoOutputConfig(BaseModel):
     audio_enhance_preset: AudioEnhancePreset = "clean_speech"
 
     crop_remove_hardsub: bool = True
-    crop_bottom_pct: float = Field(default=0.18, ge=0.0, le=0.35)
-    crop_top_pct: float = Field(default=0.10, ge=0.0, le=0.25)
+    crop_bottom_pct: float = Field(default=0.0, ge=0.0, le=0.35)
+    crop_top_pct: float = Field(default=0.0, ge=0.0, le=0.25)
     blur_hardsub: bool = False
     hardsub_region_pct: float = Field(default=0.16, ge=0.05, le=0.35)
-    auto_detect_sub_region: bool = False
+    auto_detect_sub_region: bool = True
     delogo_rect: Optional[str] = None
     smart_face_reframe: bool = True
 
-    anti_cid_slight_crop: bool = True
+    anti_cid_slight_crop: bool = False
     mirror_flip: bool = False
     color_grade_anti_cid: bool = True
     color_preset: ColorPreset = "custom"
@@ -277,15 +291,15 @@ class VideoOutputConfig(BaseModel):
     color_vignette: bool = False
 
     ken_burns: bool = False
-    speed_factor: float = Field(default=1.03, ge=0.95, le=1.15)
+    speed_factor: float = Field(default=1.0, ge=0.95, le=1.15)
     audio_pitch_shift: float = Field(default=1.02, ge=0.92, le=1.08)
     xfade_sec: float = Field(default=0.20, ge=0.0, le=1.0)
     auto_h264_proxy: bool = True
     run_visual_qa: bool = True
 
-    intro_title_card: bool = True
+    intro_title_card: bool = False
     intro_duration_sec: float = Field(default=3.0, ge=1.0, le=6.0)
-    outro_cta_card: bool = True
+    outro_cta_card: bool = False
     outro_duration_sec: float = Field(default=4.0, ge=1.0, le=8.0)
     outro_cta_text: str = "Đừng quên LIKE, SHARE & SUBSCRIBE để đón xem video mới nhất!"
 
@@ -299,14 +313,15 @@ class ReviewConfig(BaseModel):
     story_adherence: int = Field(default=8, ge=1, le=10)
     multi_voice_dialogue: bool = False
     duration_mode: Literal["auto", "manual"] = "auto"
-    target_coverage_pct: int = Field(default=65, ge=25, le=90)
-    target_duration_sec: int = Field(default=360, ge=30, le=1800)
+    target_coverage_pct: int = Field(default=60, ge=5, le=90)
+    target_duration_sec: int = Field(default=360, ge=1, le=86400)
     script_language: str = "vi"
     whisper_model: str = "base"
     source_srt: Optional[Path] = None
     generate_metadata: bool = True
     character_roster: List[Dict[str, str]] = Field(default_factory=list)
-    ad_skip_mode: Literal["off", "auto", "manual"] = "off"
+    ad_skip_mode: Literal["off", "auto", "manual"] = "auto"
+    series_context: str = ""
     ad_skip_ranges: str = ""
     ad_skip_action: Literal["cut", "blur"] = "cut"
     elastic_av_sync: bool = True
@@ -322,3 +337,17 @@ class ReviewConfig(BaseModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     subtitles: SubtitleConfig = Field(default_factory=SubtitleConfig)
     video: VideoOutputConfig = Field(default_factory=VideoOutputConfig)
+
+
+def review_body_duration(cfg: ReviewConfig) -> float:
+    """Length of the narrated body inside the requested final runtime."""
+    fps = cfg.video.fps
+    intro = review_intro_duration(cfg)
+    outro = round(cfg.video.outro_duration_sec * fps) / fps if cfg.video.outro_cta_card else 0.0
+    return cfg.target_duration_sec - intro - outro
+
+
+def review_intro_duration(cfg: ReviewConfig) -> float:
+    if not cfg.video.intro_title_card:
+        return 0.0
+    return round(cfg.video.intro_duration_sec * cfg.video.fps) / cfg.video.fps

@@ -11,7 +11,6 @@ from rich.table import Table
 
 from config import (
     ClipRuleConfig,
-    ContentType,
     LLMConfig,
     OmniVoiceConfig,
     ReviewConfig,
@@ -20,11 +19,14 @@ from config import (
     VoiceProfile,
 )
 from metadata_generator import generate_seo_metadata, generate_thumbnail
-from scene_extractor import HighlightClip, extract_highlights, validate_clip_rules
+from scene_extractor import (
+    compute_auto_target_duration,
+    HighlightClip,
+    extract_highlights,
+    get_video_duration,
+    validate_clip_rules,
+)
 from script_generator import ReviewScript, generate_review_script
-from subtitle_engine import generate_multilingual_subtitles
-from tts_omnivoice import synthesize_script_audio
-from video_assembler import assemble_final_video
 from vision_analyzer import analyze_clips_with_vision
 
 load_dotenv()
@@ -37,14 +39,18 @@ def run(
     input_video: Path = typer.Option(..., "--input", "-i", help="Source video path"),
     title: str = typer.Option(..., "--title", "-t", help="Video / Movie / Product title"),
     content_type: str = typer.Option(
-        "movie_review", "--type", help="movie_review | product_review | sports_highlight | gaming_recap | vlog_documentary"
+        "movie_review",
+        "--type",
+        help="movie_review | anime_recap | drama | action | wuxia | romance | mystery | short_drama | documentary",
     ),
     output_dir: Path = typer.Option(Path("output_review"), "--output-dir", "-o"),
-    duration: int = typer.Option(360, "--duration", "-d", min=180, max=900, help="Target length in seconds (180-900s)"),
+    duration: Optional[int] = typer.Option(
+        None, "--duration", "-d", min=10, max=86400, help="Manual duration, by default follows the actual narration"
+    ),
     lang: str = typer.Option("vi", "--lang", help="Primary narration language"),
-    sub_langs: str = typer.Option("vi,en", "--sub-langs", help="Comma-separated subtitle languages"),
+    sub_langs: str = typer.Option("vi", "--sub-langs", help="Comma-separated subtitle languages"),
     bilingual_burn_in: bool = typer.Option(False, "--bilingual", help="Burn dual-language subtitles"),
-    no_burn_in: bool = typer.Option(False, "--no-burn-in", help="Disable burned-in subtitles"),
+    no_burn_in: bool = typer.Option(True, "--no-burn-in/--burn-in", help="Disable burned-in subtitles"),
     source_srt: Optional[Path] = typer.Option(None, "--srt", help="Optional source .srt"),
     bgm: Optional[Path] = typer.Option(None, "--bgm", help="Optional background music"),
     ref_audio: Optional[Path] = typer.Option(None, "--ref-audio", help="Primary OmniVoice clone WAV (3-10s)"),
@@ -60,8 +66,8 @@ def run(
     speed_factor: float = typer.Option(1.0, "--speed", help="Playback speed factor (e.g. 1.03)"),
     pitch_shift: float = typer.Option(1.0, "--pitch", help="Orig audio pitch shift (e.g. 1.02)"),
     xfade: float = typer.Option(0.0, "--xfade", help="Crossfade seconds between clips (e.g. 0.35)"),
-    no_intro: bool = typer.Option(False, "--no-intro", help="Disable 3s Intro Title Card"),
-    no_outro: bool = typer.Option(False, "--no-outro", help="Disable 4s Outro CTA Card"),
+    no_intro: bool = typer.Option(True, "--no-intro/--intro", help="Disable 3s Intro Title Card"),
+    no_outro: bool = typer.Option(True, "--no-outro/--outro", help="Disable 4s Outro CTA Card"),
     anti_cid: bool = typer.Option(False, "--anti-cid", help="Enable subtle 4% center crop"),
     script_only: bool = typer.Option(False, "--script-only", help="Stop after script.json"),
     from_script: Optional[Path] = typer.Option(None, "--from-script", help="Resume from script.json"),
@@ -102,7 +108,8 @@ def run(
         movie_title=title,
         content_type=content_type,  # type: ignore[arg-type]
         multi_voice_dialogue=multi_voice,
-        target_duration_sec=duration,
+        duration_mode="manual" if duration else "auto",
+        target_duration_sec=duration or compute_auto_target_duration(get_video_duration(input_video)),
         script_language=lang,
         source_srt=source_srt,
         clips=ClipRuleConfig(),
@@ -143,8 +150,11 @@ def run(
         raw_clips = json.loads(clips_json.read_text(encoding="utf-8"))
         clips = [
             HighlightClip(
-                index=c["index"], start=c["start"], end=c["end"],
-                score=c["score"], reason=c.get("reason", "highlight"),
+                index=c["index"],
+                start=c["start"],
+                end=c["end"],
+                score=c["score"],
+                reason=c.get("reason", "highlight"),
             )
             for c in raw_clips
         ]
@@ -184,37 +194,39 @@ def run(
         )
 
     if script_only:
+        from story_outputs import deliver_documents
+
+        evidence = output_dir / "scene_evidence.json"
+        docs = deliver_documents(
+            output_dir / "Loi_doc_du_kien.txt",
+            script,
+            json.loads(evidence.read_text(encoding="utf-8")) if evidence.is_file() else {},
+            source=cfg.input_video.name,
+        )
+        console.print(*docs)
         console.print("[yellow]--script-only enabled. Edit script.json and re-run with --from-script.[/yellow]")
         raise typer.Exit(code=0)
 
-    console.print("[cyan]3/6 Synthesizing multi-voice OmniVoice narration with exact sentence timings...[/cyan]")
-    script = synthesize_script_audio(script, cfg.omnivoice, output_dir / "audio")
-    script_json.write_text(
-        json.dumps(script.to_dict(), ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    console.print("[cyan]3/6 Synthesizing narration and measuring segment durations...[/cyan]")
+    from review_timeline import prepare_timeline, export_timeline
 
-    console.print("[cyan]4/6 Generating frame-synced multilingual subtitles...[/cyan]")
-    sub_paths = generate_multilingual_subtitles(
-        script, cfg.subtitles, cfg.llm, output_dir / "subtitles",
-        width=cfg.video.width, height=cfg.video.height,
-        time_offset_sec=cfg.video.intro_duration_sec if cfg.video.intro_title_card else 0.0,
+    evidence = output_dir / "scene_evidence.json"
+    timeline = prepare_timeline(
+        cfg,
+        script,
+        clips,
+        json.loads(evidence.read_text(encoding="utf-8")) if evidence.exists() else {},
+        output_dir / "timeline.json",
     )
-
-    final_mp4 = output_dir / f"{title.replace(' ', '_')}_review.mp4"
-    console.print("[cyan]5/6 Assembling final video with FFmpeg...[/cyan]")
-    assemble_final_video(
-        cfg, clips, script, sub_paths,
-        work_dir=output_dir / "tmp_ffmpeg",
-        output_mp4=final_mp4,
-    )
-
+    final_mp4, sub_paths = export_timeline(cfg, timeline, allow_draft=True)
+    script = timeline.script
+    console.print("SRT", sub_paths[lang])
     if cfg.generate_metadata:
         console.print("[cyan]6/6 Generating SEO metadata.txt & thumbnail.jpg...[/cyan]")
         generate_seo_metadata(cfg, script, output_dir)
         generate_thumbnail(cfg.input_video, clips, cfg.movie_title, output_dir / "thumbnail.jpg")
 
-    console.print(f"[bold green]Done! Final video saved to:[/bold green] {final_mp4}")
+    console.print(f"[bold green]Done![/bold green] {final_mp4} · {get_video_duration(final_mp4):.1f}s")
 
 
 if __name__ == "__main__":

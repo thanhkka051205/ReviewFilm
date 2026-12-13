@@ -2,15 +2,16 @@ pydantic>=2.7.0
 python-dotenv>=1.0.1
 typer>=0.12.3
 rich>=13.7.1
-gradio>=4.44.0
+gradio==6.33.0
 Pillow>=10.0.0
+opencv-python-headless>=4.9
 numpy>=1.26.0
 requests>=2.31.0
+websocket-client>=1.8,<2
 soundfile>=0.12.1
-edge-tts>=6.1.12
+edge-tts>=7.4.2,<8
 openai>=1.30.0
-google-genai>=0.3.0
+google-genai>=1.11,<4
 faster-whisper>=1.0.3
-# Install PyTorch + OmniVoice separately for your CUDA version:
-# pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu128
-# pip install "omnivoice[tn]"
+# Optional local models: use setup_clone.bat or the in-app Piper installer.
+

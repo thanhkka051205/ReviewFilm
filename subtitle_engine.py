@@ -164,76 +164,28 @@ def build_cues_for_segments(
     max_words_per_cue: int = 8,
     max_lines: int = 2,
 ) -> List[SubtitleCue]:
-    """
-    Build frame-accurate SubtitleCues using exact per-sentence `sub_timings`
-    recorded by OmniVoice TTS (never drifting across 3-15 min videos),
-    with OpenMontage subtitle-sync cue word/char limits and 0.5s-5.0s duration clamping.
-    """
-    cues: List[SubtitleCue] = []
+    """Use measured sentence boundaries. Line wrapping must preserve every word."""
+    cues = []
     cursor = float(time_offset_sec)
-    cue_idx = 1
-
-    for seg_i, seg in enumerate(segments):
-        seg_dur = float(seg.actual_audio_sec or seg.estimated_duration_sec)
-        seg_text = override_texts[seg_i] if override_texts else seg.narration_text
-
-        if seg.sub_timings and override_texts is None:
-            # Exact millisecond-level alignment from TTS per sentence
-            for st in seg.sub_timings:
-                s_start = cursor + float(st["start_offset"])
-                s_end = cursor + float(st["end_offset"])
-                s_dur = max(0.25, s_end - s_start)
-                chunks = _split_text_to_chunks(
-                    st["text"],
-                    max_chars=max_chars_per_line,
-                    max_words=max_words_per_cue,
-                    max_lines=max_lines,
+    for i, seg in enumerate(segments):
+        duration = float(seg.actual_audio_sec or seg.estimated_duration_sec)
+        text = _clean_sub_text(override_texts[i] if override_texts is not None else seg.narration_text)
+        if duration <= 0 or not text:
+            raise ValueError(f"Câu {i + 1} không có lời hoặc thời lượng hợp lệ.")
+        timings = seg.sub_timings or []
+        if override_texts is not None or " ".join(_clean_sub_text(t["text"]) for t in timings) != text:
+            timings = [{"start_offset": 0, "end_offset": duration, "text": text}]
+        for t in timings:
+            start = max(round(cursor + float(t["start_offset"]), 3), cues[-1].end if cues else 0)
+            end = round(cursor + min(duration, float(t["end_offset"])), 3)
+            if end <= start:
+                raise ValueError(f"Mốc SRT sai ở câu {i + 1}.")
+            cues.append(
+                SubtitleCue(
+                    len(cues) + 1, start, end, _wrap_two_lines(_clean_sub_text(t["text"]), max_chars_per_line)
                 )
-                if not chunks:
-                    continue
-                total_chars = sum(len(c) for c in chunks) or 1
-                sub_cur = s_start
-                for ch in chunks:
-                    share = (len(ch) / total_chars) * s_dur
-                    cue_end = _clamp_cue_end(sub_cur, sub_cur + share, s_end)
-                    cues.append(
-                        SubtitleCue(
-                            index=cue_idx,
-                            start=sub_cur,
-                            end=cue_end,
-                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line) if max_lines > 1 else ch,
-                        )
-                    )
-                    cue_idx += 1
-                    sub_cur += share
-        else:
-            # Proportional fallback (e.g. translated extra languages mapped onto exact segment duration)
-            chunks = _split_text_to_chunks(
-                seg_text,
-                max_chars=max_chars_per_line,
-                max_words=max_words_per_cue,
-                max_lines=max_lines,
             )
-            if chunks:
-                total_chars = sum(len(c) for c in chunks) or 1
-                seg_cur = cursor
-                seg_end = cursor + seg_dur
-                for ch in chunks:
-                    share = (len(ch) / total_chars) * seg_dur
-                    cue_end = _clamp_cue_end(seg_cur, seg_cur + share, seg_end)
-                    cues.append(
-                        SubtitleCue(
-                            index=cue_idx,
-                            start=seg_cur,
-                            end=cue_end,
-                            text=_wrap_two_lines(ch, max_chars=max_chars_per_line) if max_lines > 1 else ch,
-                        )
-                    )
-                    cue_idx += 1
-                    seg_cur += share
-
-        cursor += seg_dur
-
+        cursor += duration
     return cues
 
 
@@ -291,9 +243,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     events = []
     for c in primary_cues:
         txt = c.text.replace("\n", "\\N")
-        events.append(
-            f"Dialogue: 0,{_format_ass_time(c.start)},{_format_ass_time(c.end)},Primary,,0,0,0,,{txt}"
-        )
+        events.append(f"Dialogue: 0,{_format_ass_time(c.start)},{_format_ass_time(c.end)},Primary,,0,0,0,,{txt}")
     if secondary_cues:
         for c in secondary_cues:
             txt = c.text.replace("\n", "\\N")
@@ -324,15 +274,20 @@ def translate_segments(
         f"You are a professional movie subtitle translator. "
         f"Translate each item from {source_lang} to {target_lang} naturally and concisely. "
         f"Remove any TTS tags like [laughter] or [sigh]. "
-        f"Return strict JSON: {{\"translations\": [\"...\"]}} with the exact same array length."
+        f'Return strict JSON: {{"translations": ["..."]}} with the exact same array length.'
     )
-    user_prompt = json.dumps({"segments": segments_text}, ensure_ascii=False)
-    data = _call_llm_json(llm_cfg, system_prompt, user_prompt)
-    translated = [str(x).strip() for x in data.get("translations", [])]
-    if len(translated) != len(segments_text):
-        while len(translated) < len(segments_text):
-            translated.append(segments_text[len(translated)])
-        translated = translated[: len(segments_text)]
+    translated = []
+    for start in range(0, len(segments_text), 40):
+        batch = segments_text[start : start + 40]
+        data = _call_llm_json(llm_cfg, system_prompt, json.dumps({"segments": batch}, ensure_ascii=False))
+        phrases = data.get("translations", [])
+        if (
+            not isinstance(phrases, list)
+            or len(phrases) != len(batch)
+            or any(not isinstance(text, str) or not text.strip() for text in phrases)
+        ):
+            raise ValueError(f"Bản dịch {target_lang} sai số câu hoặc có đoạn rỗng.")
+        translated.extend(text.strip() for text in phrases)
     return translated
 
 
@@ -362,16 +317,17 @@ def generate_multilingual_subtitles(
         max_lines=profile["max_lines"],
     )
     all_cues[sub_cfg.primary_lang] = primary_cues
-    srt_paths[sub_cfg.primary_lang] = write_srt(
-        primary_cues, sub_dir / f"subtitles_{sub_cfg.primary_lang}.srt"
-    )
+    srt_paths[sub_cfg.primary_lang] = write_srt(primary_cues, sub_dir / f"subtitles_{sub_cfg.primary_lang}.srt")
 
+    warnings = []
     for lang in sub_cfg.extra_langs:
         if lang == sub_cfg.primary_lang:
             continue
-        trans_texts = translate_segments(
-            primary_texts, script.language, lang, llm_cfg
-        )
+        try:
+            trans_texts = translate_segments(primary_texts, script.language, lang, llm_cfg)
+        except Exception:
+            warnings.append(f"Không tạo được phụ đề dịch [{lang}]. Đã giữ phụ đề lời dẫn gốc.")
+            continue
         cues = build_cues_for_segments(
             script.segments,
             override_texts=trans_texts,
@@ -383,6 +339,15 @@ def generate_multilingual_subtitles(
         all_cues[lang] = cues
         srt_paths[lang] = write_srt(cues, sub_dir / f"subtitles_{lang}.srt")
 
+    warning_path = sub_dir / "subtitle_warnings.txt"
+    if warnings:
+        warning_path.write_text("\n".join(warnings) + "\n", encoding="utf-8")
+        srt_paths["_warnings"] = warning_path
+    else:
+        warning_path.unlink(missing_ok=True)
+
+    if not sub_cfg.burn_in:
+        return srt_paths
     secondary_cues = None
     if sub_cfg.bilingual_burn_in and sub_cfg.extra_langs:
         first_extra = sub_cfg.extra_langs[0]

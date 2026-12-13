@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import math
+import shutil
 import subprocess
 import threading
 from pathlib import Path
@@ -8,13 +10,16 @@ from typing import Dict, List, Optional, Tuple
 
 from PIL import Image, ImageDraw, ImageFont
 
-from config import ReviewConfig, check_cancelled, run_cancellable_subprocess
+from config import (
+    ReviewConfig,
+    check_cancelled,
+    review_body_duration,
+    review_intro_duration,
+    run_cancellable_subprocess,
+)
 from scene_extractor import HighlightClip, validate_clip_rules
 from script_generator import ReviewScript
-from subtitle_engine import ISO_639_2
 
-
-_ACTIVE_CANCEL_EVENT: Optional[threading.Event] = None
 
 # OpenMontage tools/audio/audio_enhance.py presets (before sidechain ducking)
 AUDIO_ENHANCE_PRESETS: Dict[str, str] = {
@@ -31,14 +36,8 @@ AUDIO_ENHANCE_PRESETS: Dict[str, str] = {
         "equalizer=f=5000:t=q:w=1.5:g=2,"
         "acompressor=threshold=-20dB:ratio=2.5:attack=10:release=100"
     ),
-    "podcast": (
-        "highpass=f=80,"
-        "acompressor=threshold=-18dB:ratio=4:attack=5:release=100:makeup=2"
-    ),
-    "noise_reduce": (
-        "afftdn=nf=-25:nt=w,"
-        "highpass=f=100"
-    ),
+    "podcast": ("highpass=f=80,acompressor=threshold=-18dB:ratio=4:attack=5:release=100:makeup=2"),
+    "noise_reduce": ("afftdn=nf=-25:nt=w,highpass=f=100"),
     "normalize_only": "anull",
 }
 
@@ -179,7 +178,13 @@ def run_visual_qa(
     try:
         probe_res = subprocess.run(
             [
-                "ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json",
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_format",
+                "-show_streams",
+                "-of",
+                "json",
                 str(output_mp4),
             ],
             capture_output=True,
@@ -211,15 +216,29 @@ def run_visual_qa(
             # Sample 3 frames for black-frame detection
             if dur > 2.0:
                 import numpy as np
+
                 black_hits = 0
                 for frac in (0.15, 0.50, 0.85):
                     ts = max(0.2, dur * frac)
                     f_res = subprocess.run(
                         [
-                            "ffmpeg", "-hide_banner", "-loglevel", "error",
-                            "-ss", f"{ts:.2f}", "-i", str(output_mp4),
-                            "-frames:v", "1", "-vf", "scale=64:36",
-                            "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1",
+                            "ffmpeg",
+                            "-hide_banner",
+                            "-loglevel",
+                            "error",
+                            "-ss",
+                            f"{ts:.2f}",
+                            "-i",
+                            str(output_mp4),
+                            "-frames:v",
+                            "1",
+                            "-vf",
+                            "scale=64:36",
+                            "-f",
+                            "rawvideo",
+                            "-pix_fmt",
+                            "rgb24",
+                            "pipe:1",
                         ],
                         capture_output=True,
                         timeout=10,
@@ -238,10 +257,10 @@ def run_visual_qa(
 
 
 def _run_ffmpeg(cmd: List[str], cancel_event: Optional[threading.Event] = None) -> None:
-    ev = cancel_event or _ACTIVE_CANCEL_EVENT
-    res = run_cancellable_subprocess(cmd, cancel_event=ev, text=True)
-    if res.returncode != 0:
-        raise RuntimeError(f"FFmpeg failed:\n{' '.join(cmd)}\n\n{(res.stderr or '')[-2000:]}")
+    try:
+        run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"FFmpeg lỗi: {(exc.stderr or '')[-1600:]}") from exc
 
 
 def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
@@ -313,13 +332,15 @@ def _render_card_clip(
             "-t",
             f"{duration:.3f}",
             "-vf",
-            f"fps={fps},format=yuv420p",
+            f"fps={fps},setsar=1,format=yuv420p",
             "-c:v",
             "libx264",
             "-preset",
             "veryfast",
+            "-threads",
+            "3",
             "-crf",
-            "20",
+            "18",
             "-c:a",
             "aac",
             "-shortest",
@@ -335,76 +356,87 @@ def plan_segment_clip_slices(
     max_clip_sec: float = 14.0,
     min_gap_sec: float = 8.0,
     speed_factor: float = 1.0,
+    fps: int = 30,
+    elastic_av_sync: bool = True,
 ) -> List[Tuple[HighlightClip, float]]:
-    """
-    Pair each narration segment's exact audio duration with one or more compliant
-    source clips so that NO single extracted clip ever exceeds max_clip_sec (14s)
-    and all used clips respect min_gap_sec (8s) in the source timeline.
-    """
+    """Allocate whole frames on a single narration timeline, in source order."""
     validate_clip_rules(clips, max_clip_sec=max_clip_sec, min_gap_sec=min_gap_sec)
-    clip_by_id = {c.index: c for c in clips}
-    used_indices = set()
-    ordered_clips = sorted(clips, key=lambda c: c.start)
-
-    planned: List[Tuple[HighlightClip, float]] = []
-
+    ordered = sorted(clips, key=lambda c: c.start)
+    by_id = {c.index: idx for idx, c in enumerate(ordered)}
+    assignments = []
+    last = -1
     for seg in script.segments:
-        needed = float(seg.actual_audio_sec or seg.estimated_duration_sec)
-        candidate_clips: List[HighlightClip] = []
+        try:
+            indices = sorted({by_id[cid] for cid in seg.clip_indices})
+        except KeyError as exc:
+            raise ValueError(f"Đoạn {seg.segment_id} tham chiếu clip không có trong dự án ({exc.args[0]}).") from exc
+        if not indices or indices[0] <= last:
+            raise ValueError(f"Đoạn {seg.segment_id} gán clip trùng hoặc đi ngược thứ tự phim. Hãy tạo lại kịch bản.")
+        last = indices[-1]
+        assignments.append(indices)
 
-        for cid in seg.clip_indices:
-            if cid in clip_by_id and cid not in used_indices:
-                candidate_clips.append(clip_by_id[cid])
-                used_indices.add(cid)
+    planned = []
+    last_used = -1
+    elapsed = 0.0
+    prev_frame = 0
+    for position, (seg, indices) in enumerate(zip(script.segments, assignments)):
+        duration = seg.actual_audio_sec if seg.actual_audio_sec is not None else seg.estimated_duration_sec
+        if not math.isfinite(duration) or duration <= 0:
+            raise ValueError(f"Thời lượng lời dẫn đoạn {seg.segment_id} không hợp lệ.")
+        elapsed += duration
+        next_frame = round(elapsed * fps)
+        frames = next_frame - prev_frame
+        prev_frame = next_frame
+        if frames <= 0:
+            continue
+        if len(indices) > frames:
+            raise ValueError(f"Đoạn {seg.segment_id} có quá ít lời dẫn cho số clip đã gán.")
 
-        while sum(c.duration for c in candidate_clips) < needed:
-            spare = next((c for c in ordered_clips if c.index not in used_indices), None)
-            if spare is None:
+        target = frames / fps
+        natural_duration = sum(ordered[idx].duration / speed_factor for idx in indices)
+        next_start = assignments[position + 1][0] if position + 1 < len(assignments) else len(ordered)
+        adjacent = [
+            idx for idx in range(last_used + 1, next_start) if idx not in indices and ordered[idx].duration >= 1 / fps
+        ]
+        adjacent.sort(key=lambda idx: min(abs(idx - assigned) for assigned in indices))
+        for idx in adjacent:
+            if natural_duration >= target - 1 / fps or len(indices) == frames:
                 break
-            candidate_clips.append(spare)
-            used_indices.add(spare.index)
+            indices.append(idx)
+            natural_duration += ordered[idx].duration / speed_factor
+        indices.sort()
 
-        if not candidate_clips:
-            reused = [clip_by_id[cid] for cid in seg.clip_indices if cid in clip_by_id]
-            if reused:
-                candidate_clips.extend(reused)
-            elif ordered_clips:
-                candidate_clips.append(ordered_clips[(seg.segment_id - 1) % len(ordered_clips)])
-            else:
-                raise ValueError(f"No compliant clips available for segment {seg.segment_id}")
+        selected = [ordered[idx] for idx in indices]
+        source_total = sum(clip.duration for clip in selected)
+        min_speed = min(speed_factor, 0.88) if elastic_av_sync else speed_factor
+        max_duration = source_total / min_speed + 1.0 * len(selected)
+        if target > max_duration + 1 / fps:
+            raise ValueError(
+                f"Đoạn {seg.segment_id} có {target:.1f}s lời dẫn nhưng chỉ có {source_total:.1f}s hình phù hợp. "
+                "Hãy gán thêm clip đúng diễn biến, giảm độ dài đoạn hoặc giảm thời lượng mục tiêu."
+            )
 
-        spd = max(0.8, float(speed_factor or 1.0))
-        max_out_per_clip = max(1.0, min(max_clip_sec, 14.0) / spd)
-        remaining = needed
-        for idx, clip in enumerate(candidate_clips):
-            if remaining <= 0:
-                break
-            avail_out = clip.duration / spd
-            if idx == len(candidate_clips) - 1 and remaining <= min(avail_out, max_out_per_clip):
-                take_dur = remaining
-            else:
-                take_dur = min(avail_out, remaining, max_out_per_clip)
-
-            planned.append((clip, round(take_dur, 3)))
-            remaining = round(remaining - take_dur, 3)
-
-        if remaining > 0.05:
-            for spare in ordered_clips:
-                if spare.index not in used_indices and remaining > 0:
-                    take = min(spare.duration / spd, remaining, max_out_per_clip)
-                    planned.append((spare, round(take, 3)))
-                    used_indices.add(spare.index)
-                    remaining = round(remaining - take, 3)
-
-        cycle_idx = 0
-        while remaining > 0.05 and ordered_clips:
-            spare = ordered_clips[cycle_idx % len(ordered_clips)]
-            take = min(spare.duration / spd, remaining, max_out_per_clip)
-            planned.append((spare, round(take, 3)))
-            remaining = round(remaining - take, 3)
-            cycle_idx += 1
-
+        assigned_frames = 0
+        proportion = 0.0
+        for idx, clip in enumerate(selected):
+            proportion += clip.duration / source_total
+            end_frame = min(frames - (len(selected) - idx - 1), max(assigned_frames + 1, round(frames * proportion)))
+            planned.append((clip, (end_frame - assigned_frames) / fps))
+            assigned_frames = end_frame
+        last_used = indices[-1]
+    if not planned:
+        raise ValueError("Không có clip để dựng video.")
     return planned
+
+
+def portrait_fill(w, h):
+    """Keep the full scene within a portrait output, using its own blurred edges as background."""
+    return (
+        f"split=2[bg0][fg0];[bg0]scale={w // 4}:{h // 4}:force_original_aspect_ratio=increase,"
+        f"crop={w // 4}:{h // 4},boxblur=10:2,eq=brightness=-0.12,scale={w}:{h},setsar=1[bg];"
+        f"[fg0]scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[fg];"
+        "[bg][fg]overlay=(W-w)/2:(H-h)/2:shortest=1"
+    )
 
 
 def _cut_normalized_clip(
@@ -415,13 +447,14 @@ def _cut_normalized_clip(
     cfg: ReviewConfig,
     override_speed: Optional[float] = None,
     cancel_event: Optional[threading.Event] = None,
+    has_source_audio: bool = True,
 ) -> None:
     """Cut a single <=14s clip with optional delogo, smart face 9:16 crop, color preset, Ken Burns, speed & pitch shift."""
     speed = float(override_speed if override_speed is not None else cfg.video.speed_factor)
-    safe_source_dur = min(target_duration * speed, cfg.clips.max_clip_sec, 14.0)
+    safe_source_dur = min(target_duration * speed, clip.duration, cfg.clips.max_clip_sec)
     w, h, fps = cfg.video.width, cfg.video.height, cfg.video.fps
 
-    base_filters = []
+    base_filters = [f"trim=duration={safe_source_dur:.6f}", "setpts=PTS-STARTPTS"]
     if cfg.video.delogo_rect:
         base_filters.append(f"delogo={cfg.video.delogo_rect}")
     if cfg.video.crop_remove_hardsub and (cfg.video.crop_bottom_pct > 0 or cfg.video.crop_top_pct > 0):
@@ -452,34 +485,40 @@ def _cut_normalized_clip(
     if cfg.video.ken_burns:
         n_frames = max(30, int(safe_source_dur * fps))
         base_filters.append(
-            f"scale={int(w*1.1)}:{int(h*1.1)}:force_original_aspect_ratio=increase,"
+            f"scale={int(w * 1.1)}:{int(h * 1.1)}:force_original_aspect_ratio=increase,"
             f"zoompan=z='1+0.06*(on/{n_frames})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={fps}"
         )
+    elif h > w and not cfg.video.smart_face_reframe:
+        base_filters.append(portrait_fill(w, h))
     elif cfg.video.crop_remove_hardsub or h > w:
         if face_x is not None:
             crop_expr = f"crop={w}:{h}:'max(0,min(iw-{w},iw*{face_x:.3f}-{w}/2))':(ih-{h})/2"
         else:
             crop_expr = f"crop={w}:{h}"
-        base_filters.append(
-            f"scale={w}:{h}:force_original_aspect_ratio=increase,"
-            f"{crop_expr},fps={fps}"
-        )
+        base_filters.append(f"scale={w}:{h}:force_original_aspect_ratio=increase,{crop_expr}")
     else:
         base_filters.append(
-            f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
-            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,fps={fps}"
+            f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black"
         )
 
     if abs(speed - 1.0) > 1e-3:
         base_filters.append(f"setpts=PTS/{speed:.4f}")
 
+    target_frames = round(target_duration * fps)
+    base_filters.extend(
+        [
+            f"fps={fps}",
+            "setsar=1",
+            f"tpad=stop_mode=clone:stop={target_frames}",
+            f"trim=end_frame={target_frames}",
+            f"setpts=N/({fps}*TB)",
+        ]
+    )
     pitch = cfg.video.audio_pitch_shift
-    af_parts = []
+    af_parts = ["aresample=48000", "asetpts=N/SR/TB"]
     if abs(pitch - 1.0) > 1e-3:
         atempo_comp = speed / pitch
-        af_parts.append(
-            f"asetrate=48000*{pitch:.4f},aresample=48000,atempo={atempo_comp:.4f}"
-        )
+        af_parts.append(f"asetrate=48000*{pitch:.4f},aresample=48000,atempo={atempo_comp:.4f}")
     elif abs(speed - 1.0) > 1e-3:
         af_parts.append(f"atempo={speed:.4f}")
 
@@ -491,15 +530,30 @@ def _cut_normalized_clip(
         "error",
         "-ss",
         f"{clip.start:.3f}",
+        "-t",
+        f"{safe_source_dur:.6f}",
+        "-threads",
+        "2",
         "-i",
         str(input_video),
+        "-f",
+        "lavfi",
         "-t",
-        f"{safe_source_dur:.3f}",
+        f"{target_duration:.6f}",
+        "-i",
+        "anullsrc=channel_layout=stereo:sample_rate=48000",
+        "-filter_complex_threads",
+        "1",
     ]
 
     ad_blur_hit = False
-    if getattr(cfg, "ad_skip_mode", "off") == "manual" and getattr(cfg, "ad_skip_action", "cut") == "blur" and getattr(cfg, "ad_skip_ranges", ""):
+    if (
+        getattr(cfg, "ad_skip_mode", "off") == "manual"
+        and getattr(cfg, "ad_skip_action", "cut") == "blur"
+        and getattr(cfg, "ad_skip_ranges", "")
+    ):
         from scene_extractor import parse_exclude_ranges
+
         for zs, ze in parse_exclude_ranges(cfg.ad_skip_ranges, clip.end + 10.0, edge_pad_sec=0.3):
             if not (clip.end <= zs or clip.start >= ze):
                 ad_blur_hit = True
@@ -513,13 +567,16 @@ def _cut_normalized_clip(
             f"[sub]crop=iw:ih*{pct:.3f}:0:ih*(1-{pct:.3f}),boxblur=14:2[blurred];"
             f"[main][blurred]overlay=0:H-h,format=yuv420p[vout]"
         )
-        cmd.extend(["-filter_complex", fc, "-map", "[vout]", "-map", "0:a?"])
     else:
-        base_filters.append("format=yuv420p")
-        cmd.extend(["-vf", ",".join(base_filters)])
+        fc = f"[0:v]{','.join(base_filters)},format=yuv420p[vout]"
 
-    if af_parts:
-        cmd.extend(["-af", ",".join(af_parts)])
+    audio_map = "1:a"
+    if has_source_audio:
+        af_parts.append("aformat=channel_layouts=stereo")
+        fc += f";[0:a:0]{','.join(af_parts)}[source_a]"
+        fc += ";[1:a][source_a]amix=inputs=2:duration=first:normalize=0[aout]"
+        audio_map = "[aout]"
+    cmd.extend(["-filter_complex", fc, "-map", "[vout]", "-map", audio_map])
 
     cmd.extend(
         [
@@ -527,8 +584,10 @@ def _cut_normalized_clip(
             "libx264",
             "-preset",
             "veryfast",
+            "-threads",
+            "3",
             "-crf",
-            "20",
+            "18",
             "-c:a",
             "aac",
             "-ar",
@@ -536,84 +595,102 @@ def _cut_normalized_clip(
             "-ac",
             "2",
             "-t",
-            f"{target_duration:.3f}",
+            f"{target_duration:.6f}",
             str(out_mp4),
         ]
     )
     _run_ffmpeg(cmd, cancel_event=cancel_event)
 
 
-def _concat_with_xfade(
-    clip_paths: List[Path],
+def _concat_parts(
+    paths: List[Path],
     durations: List[float],
-    xfade_sec: float,
-    out_mp4: Path,
-    cancel_event: Optional[threading.Event] = None,
+    output: Path,
+    cancel_event: Optional[threading.Event],
 ) -> None:
-    """Concatenate clips with smooth xfade video + acrossfade audio transitions (chunked if > 24 clips)."""
-    if len(clip_paths) == 1 or xfade_sec <= 0.0:
-        raise ValueError("Use standard concat for single clip or xfade_sec <= 0")
+    if len(paths) == 1:
+        shutil.copyfile(paths[0], output)
+        return
+    concat_list = output.with_suffix(".ffconcat")
+    lines = []
+    for path, duration in zip(paths, durations):
+        escaped = path.resolve().as_posix().replace("'", "'\\''")
+        lines.extend([f"file '{escaped}'", f"duration {duration:.6f}"])
+    concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    _run_ffmpeg(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
+            str(output),
+        ],
+        cancel_event=cancel_event,
+    )
 
-    # Chunk in groups of 24 so long 10-15 min reviews never overflow FFmpeg filter graph limits
-    if len(clip_paths) > 24:
-        chunk_dir = out_mp4.parent / "xfade_chunks"
-        chunk_dir.mkdir(parents=True, exist_ok=True)
-        chunk_outs: List[Path] = []
-        for b_idx in range(0, len(clip_paths), 24):
-            sub_paths = clip_paths[b_idx : b_idx + 24]
-            sub_durs = durations[b_idx : b_idx + 24]
-            sub_out = chunk_dir / f"chunk_{b_idx // 24:03d}.mp4"
-            if len(sub_paths) == 1:
-                sub_out.write_bytes(sub_paths[0].read_bytes())
-            else:
-                _concat_with_xfade(sub_paths, sub_durs, xfade_sec, sub_out, cancel_event=cancel_event)
-            chunk_outs.append(sub_out)
-        concat_list = chunk_dir / "chunks_concat.txt"
-        concat_list.write_text(
-            "\n".join(f"file '{p.resolve().as_posix()}'" for p in chunk_outs) + "\n",
-            encoding="utf-8",
-        )
-        _run_ffmpeg(
-            [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                "-f", "concat", "-safe", "0", "-i", str(concat_list), "-c", "copy", str(out_mp4),
-            ],
-            cancel_event=cancel_event,
-        )
+
+def _concat_with_xfade(
+    paths: List[Path],
+    durations: List[float],
+    overlaps: List[float],
+    output: Path,
+    fps: int,
+    cancel_event: Optional[threading.Event],
+) -> None:
+    """Apply fades where scheduled and preserve the same timeline at chunk boundaries."""
+    if not any(overlaps):
+        _concat_parts(paths, durations, output, cancel_event)
         return
 
-    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
-    for p in clip_paths:
-        cmd.extend(["-i", str(p)])
-
-    v_chains = []
-    a_chains = []
-    offset = max(0.2, durations[0] - xfade_sec)
-    prev_v = "0:v"
-    prev_a = "0:a"
-
-    for i in range(1, len(clip_paths)):
-        out_v = f"v{i}" if i < len(clip_paths) - 1 else "vout"
-        out_a = f"a{i}" if i < len(clip_paths) - 1 else "aout"
-        v_chains.append(
-            f"[{prev_v}][{i}:v]xfade=transition=fade:duration={xfade_sec:.3f}:offset={offset:.3f}[{out_v}]"
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-filter_complex_threads", "1"]
+    filters = []
+    for idx, (path, duration) in enumerate(zip(paths, durations)):
+        cmd.extend(["-i", str(path)])
+        filters.extend(
+            [
+                f"[{idx}:v]setpts=PTS-STARTPTS,fps={fps}[cv{idx}]",
+                f"[{idx}:a]atrim=duration={duration:.6f},asetpts=PTS-STARTPTS[ca{idx}]",
+            ]
         )
-        a_chains.append(
-            f"[{prev_a}][{i}:a]acrossfade=d={xfade_sec:.3f}[{out_a}]"
-        )
-        prev_v = out_v
-        prev_a = out_a
-        offset += max(0.2, durations[i] - xfade_sec)
-
-    fc = ";".join(v_chains + a_chains)
+    elapsed = durations[0]
+    prev_v, prev_a = "cv0", "ca0"
+    for idx, overlap in enumerate(overlaps, start=1):
+        out_v, out_a = f"v{idx}", f"a{idx}"
+        if overlap > 0:
+            filters.extend(
+                [
+                    f"[{prev_v}][cv{idx}]xfade=transition=fade:duration={overlap:.6f}:offset={elapsed - overlap:.6f},fps={fps}[{out_v}]",
+                    f"[{prev_a}][ca{idx}]acrossfade=d={overlap:.6f}[{out_a}]",
+                ]
+            )
+        else:
+            filters.extend(
+                [
+                    f"[{prev_v}][cv{idx}]concat=n=2:v=1:a=0,fps={fps}[{out_v}]",
+                    f"[{prev_a}][ca{idx}]concat=n=2:v=0:a=1[{out_a}]",
+                ]
+            )
+        elapsed += durations[idx] - overlap
+        prev_v, prev_a = out_v, out_a
+    frames = round(elapsed * fps)
+    filters.append(f"[{prev_v}]tpad=stop_mode=clone:stop=2,trim=end_frame={frames},setsar=1,format=yuv420p[vgroup]")
     cmd.extend(
         [
             "-filter_complex",
-            fc,
+            ";".join(filters),
             "-map",
-            "[vout]",
+            "[vgroup]",
             "-map",
-            "[aout]",
+            f"[{prev_a}]",
             "-c:v",
             "libx264",
             "-preset",
@@ -624,10 +701,29 @@ def _concat_with_xfade(
             "aac",
             "-ar",
             "48000",
-            str(out_mp4),
+            str(output),
         ]
     )
     _run_ffmpeg(cmd, cancel_event=cancel_event)
+
+
+def _probe_streams(path: Path, cancel_event: Optional[threading.Event]) -> List[dict]:
+    result = run_cancellable_subprocess(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_type,duration,codec_name,width,height,pix_fmt,r_frame_rate",
+            "-of",
+            "json",
+            str(path),
+        ],
+        cancel_event=cancel_event,
+        text=True,
+        timeout=15,
+    )
+    return json.loads(result.stdout).get("streams", [])
 
 
 def assemble_final_video(
@@ -638,165 +734,146 @@ def assemble_final_video(
     work_dir: Path,
     output_mp4: Path,
     cancel_event: Optional[threading.Event] = None,
+    prepared_parts: Optional[List[Tuple[Path, float]]] = None,
 ) -> Path:
     """Cut compliant clips, add Intro/Outro CTA, mix enhanced OmniVoice + ducked movie audio + BGM, add subtitles, and run Visual QA."""
-    global _ACTIVE_CANCEL_EVENT
-    _ACTIVE_CANCEL_EVENT = cancel_event
+    import numpy as np
+    import soundfile as sf
+
     check_cancelled(cancel_event)
     work_dir.mkdir(parents=True, exist_ok=True)
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
+    fps = cfg.video.fps
+    intro_offset = review_intro_duration(cfg)
+    body_duration = review_body_duration(cfg)
+    outro_duration = cfg.target_duration_sec - body_duration - intro_offset
 
-    slices = plan_segment_clip_slices(
-        script,
-        clips,
-        max_clip_sec=cfg.clips.max_clip_sec,
-        min_gap_sec=cfg.clips.min_gap_sec,
-        speed_factor=cfg.video.speed_factor,
-    )
-    clips_dir = work_dir / "clips"
-    clips_dir.mkdir(parents=True, exist_ok=True)
+    audio_chunks = [np.zeros(round(intro_offset * 24000), dtype=np.float32)]
+    for seg in script.segments:
+        if not seg.audio_path:
+            raise ValueError(f"Thiếu giọng đọc cho đoạn {seg.segment_id}.")
+        arr, sr = sf.read(seg.audio_path, dtype="float32", always_2d=True)
+        if sr != 24000 or not len(arr):
+            raise ValueError(f"Giọng đọc đoạn {seg.segment_id} phải là WAV 24 kHz có âm thanh.")
+        seg.actual_audio_sec = len(arr) / sr
+        audio_chunks.append(arr.mean(axis=1))
+    actual_body = sum(len(chunk) for chunk in audio_chunks[1:]) / 24000
+    if cfg.duration_mode == "auto":
+        body_duration = actual_body
+    if abs(actual_body - body_duration) > max(0.06, 1 / fps):
+        raise ValueError(
+            f"Lời dẫn dài {actual_body:.2f}s, phần dựng cần {body_duration:.2f}s. Hãy tạo lại giọng đọc."
+        )
+    audio_chunks.append(np.zeros(round(outro_duration * 24000), dtype=np.float32))
+    narration_wav = work_dir / "narration_full.wav"
+    with sf.SoundFile(narration_wav, "w", samplerate=24000, channels=1, subtype="PCM_16") as voice_file:
+        for chunk in audio_chunks:
+            voice_file.write(chunk)
+    audio_chunks.clear()
 
-    part_paths: List[Path] = []
-    part_durations: List[float] = []
-
-    has_xfade = cfg.video.xfade_sec > 0.0 and len(slices) > 1
-    for idx, (clip, dur) in enumerate(slices, start=1):
-        check_cancelled(cancel_event)
-        part_mp4 = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
-        cut_dur = min(14.0, dur + cfg.video.xfade_sec) if (has_xfade and idx < len(slices)) else dur
-        eff_spd = cfg.video.speed_factor
-        if getattr(cfg, "elastic_av_sync", True) and dur > 0.5:
-            ratio = (clip.duration / dur)
-            if 0.85 <= ratio <= 1.15 and abs(ratio - cfg.video.speed_factor) <= 0.12:
-                eff_spd = max(0.88, min(1.18, ratio))
-        _cut_normalized_clip(cfg.input_video, clip, cut_dur, part_mp4, cfg, override_speed=eff_spd, cancel_event=cancel_event)
-        part_paths.append(part_mp4)
-        part_durations.append(cut_dur)
-
-    # Merge highlight clips (xfade or fast concat)
     body_video = work_dir / "body_video.mp4"
-    if has_xfade:
-        _concat_with_xfade(part_paths, part_durations, cfg.video.xfade_sec, body_video, cancel_event=cancel_event)
+    if prepared_parts is not None:
+        if not prepared_parts:
+            raise ValueError("Timeline không có đoạn để ghép.")
+        prepared_paths, durations = zip(*prepared_parts)
+        _concat_parts(list(prepared_paths), list(durations), body_video, cancel_event)
+        cut_body_duration = sum(durations)
     else:
-        concat_video_list = work_dir / "concat_video.txt"
-        concat_video_list.write_text(
-            "\n".join(f"file '{p.resolve().as_posix()}'" for p in part_paths) + "\n",
-            encoding="utf-8",
+        slices = plan_segment_clip_slices(
+            script,
+            clips,
+            max_clip_sec=cfg.clips.max_clip_sec,
+            min_gap_sec=cfg.clips.min_gap_sec,
+            speed_factor=cfg.video.speed_factor,
+            fps=fps,
+            elastic_av_sync=cfg.elastic_av_sync,
         )
-        _run_ffmpeg(
-            [
-                "ffmpeg",
-                "-y",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(concat_video_list),
-                "-c",
-                "copy",
-                str(body_video),
-            ],
-            cancel_event=cancel_event,
-        )
+        clips_dir = work_dir / "clips"
+        clips_dir.mkdir(parents=True, exist_ok=True)
+        has_audio = any(stream["codec_type"] == "audio" for stream in _probe_streams(cfg.input_video, cancel_event))
+
+        group_size = 12
+        fades = [
+            math.floor(min(cfg.video.xfade_sec, dur / 3, slices[idx + 1][1] / 3) * fps + 1e-6) / fps
+            if idx + 1 < len(slices) and (idx + 1) % group_size != 0
+            else 0.0
+            for idx, (_, dur) in enumerate(slices)
+        ]
+        part_paths: List[Path] = []
+        part_durations: List[float] = []
+        for idx, ((clip, duration), overlap) in enumerate(zip(slices, fades)):
+            check_cancelled(cancel_event)
+            speed = cfg.video.speed_factor
+            if cfg.elastic_av_sync and clip.duration < duration * speed:
+                speed = max(min(speed, 0.88), clip.duration / duration)
+            part = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
+            _cut_normalized_clip(
+                cfg.input_video,
+                clip,
+                duration + overlap,
+                part,
+                cfg,
+                override_speed=speed,
+                cancel_event=cancel_event,
+                has_source_audio=has_audio,
+            )
+            part_paths.append(part)
+            part_durations.append(duration + overlap)
+
+        body_video = work_dir / "body_video.mp4"
+        if any(fades):
+            groups, group_durations = [], []
+            for start in range(0, len(slices), group_size):
+                end = min(start + group_size, len(slices))
+                group = clips_dir / f"group_{start:04d}.mp4"
+                _concat_with_xfade(
+                    part_paths[start:end], part_durations[start:end], fades[start : end - 1], group, fps, cancel_event
+                )
+                groups.append(group)
+                group_durations.append(sum(duration for _, duration in slices[start:end]))
+            _concat_parts(groups, group_durations, body_video, cancel_event)
+        else:
+            _concat_parts(part_paths, part_durations, body_video, cancel_event)
+
+        cut_body_duration = sum(duration for _, duration in slices)
 
     # Optional Intro Title Card & Outro CTA Card
     bookend_parts: List[Path] = []
-    intro_offset = 0.0
+    bookend_durations = []
     if cfg.video.intro_title_card:
         intro_mp4 = work_dir / "intro_card.mp4"
         _render_card_clip(
             cfg.movie_title.upper(),
             "REVIEW PHIM & PHÂN TÍCH CHI TIẾT",
-            cfg.video.intro_duration_sec,
+            intro_offset,
             intro_mp4,
             cfg,
             cancel_event=cancel_event,
         )
         bookend_parts.append(intro_mp4)
-        intro_offset = cfg.video.intro_duration_sec
+        bookend_durations.append(intro_offset)
 
     bookend_parts.append(body_video)
+    bookend_durations.append(cut_body_duration)
 
     if cfg.video.outro_cta_card:
         outro_mp4 = work_dir / "outro_cta.mp4"
         _render_card_clip(
             "CẢM ƠN BẠN ĐÃ XEM!",
             cfg.video.outro_cta_text,
-            cfg.video.outro_duration_sec,
+            outro_duration,
             outro_mp4,
             cfg,
             accent_rgb=(250, 204, 21),
             cancel_event=cancel_event,
         )
         bookend_parts.append(outro_mp4)
+        bookend_durations.append(outro_duration)
 
-    merged_video = work_dir / "merged_video.mp4"
-    if len(bookend_parts) == 1:
-        merged_video = body_video
-    else:
-        bookend_list = work_dir / "bookends.txt"
-        bookend_list.write_text(
-            "\n".join(f"file '{p.resolve().as_posix()}'" for p in bookend_parts) + "\n",
-            encoding="utf-8",
-        )
-        _run_ffmpeg(
-            [
-                "ffmpeg",
-                "-y",
-                "-hide_banner",
-                "-loglevel",
-                "error",
-                "-f",
-                "concat",
-                "-safe",
-                "0",
-                "-i",
-                str(bookend_list),
-                "-c",
-                "copy",
-                str(merged_video),
-            ],
-            cancel_event=cancel_event,
-        )
-
-    # Build narration_full.wav sample-accurately in Python (guarantees exact intro silence & zero sub drift)
-    import numpy as np
-    import soundfile as sf
-
-    seg_wavs: List[Path] = []
-    for seg in script.segments:
-        if not seg.audio_path or not Path(seg.audio_path).exists():
-            raise FileNotFoundError(f"Missing TTS audio for segment {seg.segment_id}")
-        seg_wavs.append(Path(seg.audio_path))
-
-    first_arr, target_sr = sf.read(str(seg_wavs[0]), dtype="float32")
-    target_sr = int(target_sr) or 24000
-    audio_chunks: List[np.ndarray] = []
-    if intro_offset > 0:
-        silence_samples = int(round(float(intro_offset) * target_sr))
-        audio_chunks.append(np.zeros(silence_samples, dtype=np.float32))
-
-    for seg, w_path in zip(script.segments, seg_wavs):
-        arr, sr = sf.read(str(w_path), dtype="float32")
-        if arr.ndim > 1:
-            arr = arr.mean(axis=1)
-        if int(sr) != target_sr and len(arr) > 0:
-            new_len = max(1, int(round(len(arr) * (target_sr / float(sr)))))
-            arr = np.interp(
-                np.linspace(0, len(arr) - 1, new_len),
-                np.arange(len(arr)),
-                arr,
-            ).astype(np.float32)
-        seg.actual_audio_sec = len(arr) / float(target_sr)
-        audio_chunks.append(arr)
-
-    full_mono = np.concatenate(audio_chunks) if audio_chunks else np.zeros(target_sr, dtype=np.float32)
-    narration_wav = work_dir / "narration_full.wav"
-    sf.write(str(narration_wav), full_mono, target_sr, subtype="PCM_16")
+    merged_video = body_video
+    if len(bookend_parts) > 1:
+        merged_video = work_dir / "merged_video.mp4"
+        _concat_parts(bookend_parts, bookend_durations, merged_video, cancel_event)
 
     # Final mix: video + burn-in ASS + enhanced voice + ducked orig audio + optional BGM + soft SRTs
     cmd = [
@@ -805,6 +882,8 @@ def assemble_final_video(
         "-hide_banner",
         "-loglevel",
         "error",
+        "-filter_complex_threads",
+        "1",
         "-i",
         str(merged_video),
         "-i",
@@ -815,17 +894,14 @@ def assemble_final_video(
     if has_bgm:
         cmd.extend(["-stream_loop", "-1", "-i", str(cfg.video.bgm_path)])
 
-    srt_langs: List[Tuple[str, Path]] = [
-        (lang, p)
-        for lang, p in subtitle_paths.items()
-        if not lang.startswith("_") and p.exists()
-    ]
-    for _, srt_p in srt_langs:
-        cmd.extend(["-i", str(srt_p)])
-
+    # SRT is a sidecar, never attach tracks from the source or generated SRT.
     enhance_key = getattr(cfg.video, "audio_enhance_preset", "clean_speech")
     enhance_af = AUDIO_ENHANCE_PRESETS.get(enhance_key, AUDIO_ENHANCE_PRESETS["clean_speech"])
-    voice_prefix = f"[1:a]aresample=48000:async=1:first_pts=0,{enhance_af}," if enhance_af != "anull" else "[1:a]aresample=48000:async=1:first_pts=0,"
+    voice_prefix = (
+        f"[1:a]aresample=48000:async=1:first_pts=0,{enhance_af},"
+        if enhance_af != "anull"
+        else "[1:a]aresample=48000:async=1:first_pts=0,"
+    )
 
     if has_bgm:
         fc_parts = [
@@ -846,43 +922,47 @@ def assemble_final_video(
             "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aout]",
         ]
 
-    video_map = "0:v"
+    total_duration = intro_offset + actual_body + outro_duration
+    copy_picture = prepared_parts is not None and not cfg.subtitles.burn_in and len(bookend_parts) == 1
+    video_map = "0:v:0"
+    if not copy_picture:
+        fc_parts.append(f"[0:v]setpts=N/({fps}*TB),fps={fps},tpad=stop_mode=clone:stop=2[video_base]")
+        video_map = "[video_base]"
     ass_path = subtitle_paths.get("_ass_burnin")
     if cfg.subtitles.burn_in and ass_path and ass_path.exists():
         escaped_ass = ass_path.resolve().as_posix().replace(":", "\\:")
-        fc_parts.append(f"[0:v]ass='{escaped_ass}'[vout]")
+        fc_parts.append(f"[video_base]ass='{escaped_ass}'[vout]")
         video_map = "[vout]"
 
     cmd.extend(["-filter_complex", ";".join(fc_parts)])
     cmd.extend(["-map", video_map, "-map", "[aout]"])
 
-    srt_start_idx = 3 if has_bgm else 2
-    for offset, _ in enumerate(srt_langs):
-        cmd.extend(["-map", f"{srt_start_idx + offset}:0"])
-
     cmd.extend(
-        [
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-b:v",
-            cfg.video.video_bitrate,
-            "-c:a",
-            "aac",
-            "-b:a",
-            cfg.video.audio_bitrate,
-        ]
+        ["-c:v", "copy"]
+        if copy_picture
+        else ["-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-b:v", cfg.video.video_bitrate]
     )
+    cmd.extend(["-c:a", "aac", "-b:a", cfg.video.audio_bitrate])
 
-    if srt_langs:
-        cmd.extend(["-c:s", "mov_text"])
-        for offset, (lang, _) in enumerate(srt_langs):
-            iso_code = ISO_639_2.get(lang, "und")
-            cmd.extend([f"-metadata:s:s:{offset}", f"language={iso_code}"])
-
-    cmd.extend(["-shortest", "-movflags", "+faststart", str(output_mp4)])
-    _run_ffmpeg(cmd, cancel_event=cancel_event)
+    pending = output_mp4.with_suffix(".rendering.mp4")
+    cmd.extend(["-t", f"{total_duration:.6f}", "-movflags", "+faststart", str(pending)])
+    try:
+        _run_ffmpeg(cmd, cancel_event=cancel_event)
+        streams = _probe_streams(pending, cancel_event)
+        durations = {
+            stream["codec_type"]: float(stream["duration"])
+            for stream in streams
+            if stream["codec_type"] in ("video", "audio") and stream.get("duration") not in (None, "N/A")
+        }
+        tolerance = max(0.10, 2 / fps)
+        if any(abs(durations.get(track, 0) - total_duration) > tolerance for track in ("video", "audio")):
+            raise RuntimeError(
+                f"Xuất video sai thời lượng. Mục tiêu {total_duration:.1f}s, "
+                f"hình {durations.get('video', 0):.2f}s, tiếng {durations.get('audio', 0):.2f}s."
+            )
+        pending.replace(output_mp4)
+    finally:
+        pending.unlink(missing_ok=True)
 
     if getattr(cfg.video, "run_visual_qa", True):
         qa = run_visual_qa(output_mp4, cfg.video.width, cfg.video.height)

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -78,11 +77,27 @@ def merge_videos_tool(
     for idx, vf in enumerate(video_files, 1):
         norm_p = out_dir / f"merge_norm_{idx:03d}.mp4"
         cmd = [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-i", str(vf),
-            "-vf", f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,fps={int(fps)},format=yuv420p",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-            "-c:a", "aac", "-ar", "48000", "-ac", "2",
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(vf),
+            "-vf",
+            f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black,fps={int(fps)},format=yuv420p",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "20",
+            "-c:a",
+            "aac",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
             str(norm_p),
         ]
         subprocess.run(cmd, check=True, capture_output=True)
@@ -96,9 +111,21 @@ def merge_videos_tool(
     out_mp4 = out_dir / "merged_output.mp4"
     subprocess.run(
         [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-f", "concat", "-safe", "0", "-i", str(concat_txt),
-            "-c", "copy", "-movflags", "+faststart",
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_txt),
+            "-c",
+            "copy",
+            "-movflags",
+            "+faststart",
             str(out_mp4),
         ],
         check=True,
@@ -137,15 +164,17 @@ def standalone_tts_tool(
         },
     )
     synth = OmniVoiceSynthesizer(cfg, cache_dir=out_dir / "cache")
-    from script_generator import ScriptSegment
-    seg = ScriptSegment(
-        segment_id=1,
-        clip_indices=[1],
-        narration_text=clean_text,
-        estimated_duration_sec=max(3.0, len(clean_text.split()) / 2.8),
-    )
     out_wav = out_dir / "standalone_voice.wav"
-    _, dur, _ = synth.synthesize_segment(seg, out_wav)
+    try:
+        dur, _ = synth.synthesize_segment_with_timings(
+            clean_text,
+            "default",
+            "neutral",
+            cfg.sentence_pause_ms,
+            out_wav,
+        )
+    except Exception as exc:
+        return None, f"Lỗi tạo giọng đọc ({mode}): {exc}"
     return str(out_wav), f"Đã tạo giọng đọc xong ({dur:.1f}s)."
 
 
@@ -170,10 +199,20 @@ def batch_split_video_tool(
         while cur < dur - 1.0:
             out_part = out_dir / f"{src.stem}_part{idx:02d}.mp4"
             cmd = [
-                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-                "-ss", f"{cur:.2f}", "-i", str(src),
-                "-t", f"{seg_sec:.2f}",
-                "-c", "copy", str(out_part),
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-ss",
+                f"{cur:.2f}",
+                "-i",
+                str(src),
+                "-t",
+                f"{seg_sec:.2f}",
+                "-c",
+                "copy",
+                str(out_part),
             ]
             subprocess.run(cmd, check=True, capture_output=True)
             outputs.append(str(out_part))
@@ -181,16 +220,26 @@ def batch_split_video_tool(
             idx += 1
         return outputs, f"Đã chia video thành {len(outputs)} phần."
 
-    # Trim 5s intro & 8s outro anti-CID quick cut
+    # Trim 5s intro & 8s outro in standalone trim mode
     trim_start = min(5.0, dur * 0.05)
     trim_len = max(5.0, dur - trim_start - min(8.0, dur * 0.05))
     out_trim = out_dir / f"{src.stem}_trimmed.mp4"
     subprocess.run(
         [
-            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-            "-ss", f"{trim_start:.2f}", "-i", str(src),
-            "-t", f"{trim_len:.2f}",
-            "-c", "copy", str(out_trim),
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-ss",
+            f"{trim_start:.2f}",
+            "-i",
+            str(src),
+            "-t",
+            f"{trim_len:.2f}",
+            "-c",
+            "copy",
+            str(out_trim),
         ],
         check=True,
         capture_output=True,
@@ -221,8 +270,7 @@ def cleanup_temp_workspace(staging_dir_str: str) -> str:
 
 PIPER_VI_MODEL_NAME = "vi_VN-vais1000-medium"
 PIPER_VI_ONNX_URL = (
-    "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/"
-    "vi_VN-vais1000-medium.onnx"
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/vi_VN-vais1000-medium.onnx"
 )
 PIPER_VI_JSON_URL = (
     "https://huggingface.co/rhasspy/piper-voices/resolve/main/vi/vi_VN/vais1000/medium/"
@@ -230,13 +278,55 @@ PIPER_VI_JSON_URL = (
 )
 
 DEPENDENCY_CATALOG = [
-    {"key": "ffmpeg", "label": "FFmpeg & FFprobe", "pkg": None, "min_ver": None, "note": "Cắt ghép, trộn âm, xuất video"},
-    {"key": "piper_tts", "label": "Piper TTS + Giọng Việt", "pkg": "piper-tts", "min_ver": None, "note": "Đọc giọng offline CPU + model vi_VN-vais1000-medium"},
-    {"key": "google_genai", "label": "Google GenAI SDK", "pkg": "google-genai", "min_ver": "2.25.0", "note": "Gemini AI & Gemini 3.8 TTS (>= 2.25.0)"},
-    {"key": "edge_tts", "label": "Edge-TTS", "pkg": "edge-tts", "min_ver": None, "note": "Giọng Microsoft miền Bắc miễn phí"},
-    {"key": "opencv", "label": "OpenCV (Face Tracker)", "pkg": "opencv-python", "min_ver": None, "note": "Tự bám khuôn mặt khi crop 9:16"},
-    {"key": "faster_whisper", "label": "Faster-Whisper", "pkg": "faster-whisper", "min_ver": None, "note": "Tách thoại tự động khi không có SRT"},
-    {"key": "omnivoice", "label": "OmniVoice", "pkg": "omnivoice", "min_ver": None, "note": "Clone giọng mẫu AI local"},
+    {
+        "key": "ffmpeg",
+        "label": "FFmpeg & FFprobe",
+        "pkg": None,
+        "min_ver": None,
+        "note": "Cắt ghép, trộn âm, xuất video",
+    },
+    {
+        "key": "piper_tts",
+        "label": "Piper TTS + Giọng Việt",
+        "pkg": "piper-tts",
+        "min_ver": None,
+        "note": "Đọc giọng offline CPU + model vi_VN-vais1000-medium",
+    },
+    {
+        "key": "google_genai",
+        "label": "Google GenAI SDK",
+        "pkg": "google-genai",
+        "min_ver": "2.25.0",
+        "note": "Gemini AI & Gemini 3.8 TTS (>= 2.25.0)",
+    },
+    {
+        "key": "edge_tts",
+        "label": "Edge-TTS",
+        "pkg": "edge-tts",
+        "min_ver": None,
+        "note": "Giọng Microsoft miền Bắc miễn phí",
+    },
+    {
+        "key": "opencv",
+        "label": "OpenCV (Face Tracker)",
+        "pkg": "opencv-python",
+        "min_ver": None,
+        "note": "Tự bám khuôn mặt khi crop 9:16",
+    },
+    {
+        "key": "faster_whisper",
+        "label": "Faster-Whisper",
+        "pkg": "faster-whisper",
+        "min_ver": None,
+        "note": "Tách thoại tự động khi không có SRT",
+    },
+    {
+        "key": "omnivoice",
+        "label": "OmniVoice",
+        "pkg": "omnivoice",
+        "min_ver": None,
+        "note": "Clone giọng mẫu AI local",
+    },
 ]
 
 
@@ -251,6 +341,7 @@ def _parse_ver(v: str) -> tuple:
 def _get_pkg_version(pkg_name: str) -> Optional[str]:
     try:
         from importlib import metadata
+
         return metadata.version(pkg_name)
     except Exception:
         return None
@@ -260,6 +351,7 @@ def _get_pypi_latest(pkg_name: str) -> Optional[str]:
     try:
         import json
         import urllib.request
+
         req = urllib.request.Request(
             f"https://pypi.org/pypi/{pkg_name}/json",
             headers={"User-Agent": "AutoReviewStudio/1.0"},
@@ -273,10 +365,9 @@ def _get_pypi_latest(pkg_name: str) -> Optional[str]:
 
 def _piper_model_ready() -> bool:
     models_dir = Path.home() / ".piper" / "models"
-    return (
-        (models_dir / f"{PIPER_VI_MODEL_NAME}.onnx").is_file()
-        and (models_dir / f"{PIPER_VI_MODEL_NAME}.onnx.json").is_file()
-    )
+    return (models_dir / f"{PIPER_VI_MODEL_NAME}.onnx").is_file() and (
+        models_dir / f"{PIPER_VI_MODEL_NAME}.onnx.json"
+    ).is_file()
 
 
 def check_dependencies_status(check_pypi: bool = False) -> Tuple[List[List[str]], str]:
@@ -333,6 +424,7 @@ def check_dependencies_status(check_pypi: bool = False) -> Tuple[List[List[str]]
 
 def _download_file(url: str, dest: Path) -> None:
     import urllib.request
+
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": "AutoReviewStudio/1.0"})
     with urllib.request.urlopen(req, timeout=180) as r, open(dest, "wb") as f:
@@ -370,13 +462,27 @@ def install_or_update_dependency(target_key: str):
                 yield _emit("✅ FFmpeg đã có sẵn trong PATH.")
                 continue
             import os
+
             if os.name == "nt" and shutil.which("winget"):
                 yield _emit("⏳ Đang cài FFmpeg qua winget (Gyan.FFmpeg)...")
                 res = subprocess.run(
-                    ["winget", "install", "-e", "--id", "Gyan.FFmpeg", "--accept-source-agreements", "--accept-package-agreements"],
-                    capture_output=True, text=True,
+                    [
+                        "winget",
+                        "install",
+                        "-e",
+                        "--id",
+                        "Gyan.FFmpeg",
+                        "--accept-source-agreements",
+                        "--accept-package-agreements",
+                    ],
+                    capture_output=True,
+                    text=True,
                 )
-                yield _emit("✅ Đã chạy winget xong (hãy mở lại app nếu cần nhận PATH mới)." if res.returncode == 0 else f"❌ Winget lỗi: {(res.stderr or res.stdout)[-300:]}")
+                yield _emit(
+                    "✅ Đã chạy winget xong (hãy mở lại app nếu cần nhận PATH mới)."
+                    if res.returncode == 0
+                    else f"❌ Winget lỗi: {(res.stderr or res.stdout)[-300:]}"
+                )
             else:
                 yield _emit("⚠️ Hãy tải FFmpeg tại https://ffmpeg.org/download.html và thêm vào PATH.")
             continue
@@ -385,7 +491,8 @@ def install_or_update_dependency(target_key: str):
         yield _emit(f"⏳ Đang cài đặt / cập nhật `{pkg}`...")
         res = subprocess.run(
             [sys.executable, "-m", "pip", "install", "-U", pkg],
-            capture_output=True, text=True,
+            capture_output=True,
+            text=True,
         )
         if res.returncode != 0:
             yield _emit(f"❌ Lỗi cài `{pkg}`: {(res.stderr or res.stdout)[-400:]}")

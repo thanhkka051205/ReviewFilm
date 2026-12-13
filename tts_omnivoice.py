@@ -1,28 +1,64 @@
 from __future__ import annotations
 
+import asyncio
+import base64
+import hashlib
+import importlib.util
+import json
 import os
 import re
 import shutil
 import subprocess
 import sys
 import threading
+import time
+import wave
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+from tempfile import TemporaryDirectory
 from pathlib import Path
+from urllib.parse import quote
 from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 import requests
 import soundfile as sf
 
-from config import OmniVoiceConfig, VoiceProfile, check_cancelled
+from config import (
+    OmniVoiceConfig,
+    ReviewConfig,
+    VoiceProfile,
+    check_cancelled,
+    review_body_duration,
+    run_cancellable_subprocess,
+)
 from script_generator import ReviewScript, _sanitize_for_tts_and_platform
 
 
 VALID_OMNIVOICE_EN_INSTRUCTS = {
-    "american accent", "australian accent", "british accent", "canadian accent",
-    "child", "chinese accent", "elderly", "female", "high pitch", "indian accent",
-    "japanese accent", "korean accent", "low pitch", "male", "middle-aged",
-    "moderate pitch", "portuguese accent", "russian accent", "teenager",
-    "very high pitch", "very low pitch", "whisper", "young adult",
+    "american accent",
+    "australian accent",
+    "british accent",
+    "canadian accent",
+    "child",
+    "chinese accent",
+    "elderly",
+    "female",
+    "high pitch",
+    "indian accent",
+    "japanese accent",
+    "korean accent",
+    "low pitch",
+    "male",
+    "middle-aged",
+    "moderate pitch",
+    "portuguese accent",
+    "russian accent",
+    "teenager",
+    "very high pitch",
+    "very low pitch",
+    "whisper",
+    "young adult",
 }
 
 
@@ -61,97 +97,155 @@ def _split_sentences_for_pacing(text: str) -> List[str]:
     return [p.replace("<DOT>", ".").strip() for p in parts if p.strip() and any(ch.isalnum() for ch in p)]
 
 
+_MODEL_LOCK = threading.RLock()
+_TTS_LIMIT = threading.BoundedSemaphore(5)
+_LOCAL_MODELS = {}
+
+
+def _reference_stats(path: Path):
+    if not path.is_file():
+        raise ValueError("Không thấy bản thu giọng mẫu.")
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-t", "31", "-ac", "1", "-ar", "16000", "-f", "f32le", "pipe:1"],
+        capture_output=True,
+        timeout=24,
+    )
+    audio = np.frombuffer(result.stdout, dtype="<f4")
+    seconds = len(audio) / 16000
+    if not len(audio) or not np.isfinite(audio).all():
+        raise ValueError("Không giải mã được giọng mẫu.")
+    db = float(20 * np.log10(max(1e-8, np.sqrt(np.mean(audio**2)))))
+    clipped = float(np.mean(np.abs(audio) >= 0.995))
+    if seconds < 2.5 or seconds > 30:
+        raise ValueError("Dùng mẫu 2,5–30 giây. Nên ghi 5–12 giây trọn câu, một giọng, không nhạc.")
+    if db < -47:
+        raise ValueError("Bản thu quá nhỏ hoặc im lặng. Hãy thu gần mic hơn.")
+    return seconds, db, clipped
+
+
+def voice_report(path):
+    if not path:
+        return ""
+    try:
+        seconds, db, clipped = _reference_stats(Path(path))
+        tips = []
+        if clipped > 0.001:
+            tips.append("Có dấu hiệu vỡ tiếng, nên giảm mức mic.")
+        if db < -32:
+            tips.append("Giọng hơi nhỏ, nên thu gần hơn.")
+        if seconds < 5 or seconds > 12:
+            tips.append("Nên dùng 5–12 giây trọn câu.")
+        return f"**{seconds:.1f} giây** · {db:.1f} dBFS · {clipped:.2%} mẫu sát ngưỡng. " + " ".join(tips)
+    except Exception as exc:
+        return str(exc)
+
+
 def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
-    """
-    Denoise, normalize to 24kHz mono PCM, and cap reference clip to 9.5 seconds
-    (OmniVoice's sweet spot for 80-100% zero-shot clone similarity).
-    """
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(src_path),
-        "-t", "9.5",
-        "-ac", "1", "-ar", "24000",
-        "-af", "highpass=f=80,afftdn=nf=-25,loudnorm=I=-16:TP=-1.5:LRA=11",
-        str(out_wav),
-    ]
-    res = subprocess.run(cmd, capture_output=True)
-    if res.returncode == 0 and out_wav.exists():
-        return out_wav
-    return src_path
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-v",
+            "error",
+            "-i",
+            str(src_path),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "24000",
+            "-af",
+            "highpass=f=65,afftdn=nr=5:nf=-40,loudnorm=I=-18:TP=-2:LRA=11",
+            str(out_wav),
+        ],
+        capture_output=True,
+        timeout=35,
+        check=True,
+    )
+    return out_wav
 
 
-def _synth_edge_tts_wav(text: str, voice: str, rate_mult: float, out_wav: Path, cancel_event: Optional[threading.Event] = None) -> Tuple[np.ndarray, float]:
-    """Synthesize crisp Northern Vietnamese speech via edge-tts with retries on transient 1006 drops."""
-    import asyncio
-    import time
-    import edge_tts
-
-    pct = int(round((rate_mult - 1.0) * 100))
-    rate_str = f"{pct:+d}%"
-    tmp_mp3 = out_wav.with_suffix(".mp3")
-
-    async def _run() -> None:
-        comm = edge_tts.Communicate(text=text, voice=voice, rate=rate_str)
-        await comm.save(str(tmp_mp3))
-
-    last_exc = None
-    for attempt in range(4):
+def _post_audio(url, cancel_event=None, **kwargs):
+    for attempt in range(2):
         check_cancelled(cancel_event)
         try:
-            asyncio.run(_run())
-            if tmp_mp3.exists() and tmp_mp3.stat().st_size > 0:
-                last_exc = None
-                break
-        except Exception as exc:
-            last_exc = exc
-            wait_s = 1.2 * (attempt + 1)
-            for _ in range(int(wait_s * 10)):
-                check_cancelled(cancel_event)
-                time.sleep(0.1)
-    if last_exc is not None:
-        raise last_exc
+            response = requests.post(url, **kwargs)
+            if response.ok or response.status_code not in (429, 502, 503, 504) or attempt:
+                return response
+        except requests.ConnectTimeout:
+            if attempt:
+                raise
+        if cancel_event:
+            cancel_event.wait(1.25)
+        else:
+            time.sleep(1.25)
 
-    cmd = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        "-i", str(tmp_mp3),
-        "-ac", "1", "-ar", "24000",
-        str(out_wav),
-    ]
-    subprocess.run(cmd, check=True, capture_output=True)
-    if tmp_mp3.exists():
-        tmp_mp3.unlink(missing_ok=True)
+
+def _read_audio(
+    source: Path,
+    out_wav: Path,
+    cancel_event: Optional[threading.Event],
+    input_args: Optional[List[str]] = None,
+    tempo: float = 1.0,
+) -> Tuple[np.ndarray, float]:
+    cmd = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", *(input_args or []), "-i", str(source)]
+    if abs(tempo - 1.0) > 0.001:
+        cmd.extend(["-af", f"atempo={tempo:.6f}"])
+    cmd.extend(["-ac", "1", "-ar", "24000", str(out_wav)])
+    run_cancellable_subprocess(cmd, cancel_event=cancel_event)
     data, sr = sf.read(str(out_wav), dtype="float32")
-    return data, float(len(data) / sr)
+    return data, len(data) / sr
 
 
+def _synth_edge_tts_wav(
+    text: str,
+    voice: str,
+    rate_mult: float,
+    out_wav: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[np.ndarray, float]:
+    import edge_tts
 
-GEMINI_TTS_FALLBACK_MODELS = [
-    "gemini-3.8-flash-tts",
-    "gemini-3.8-flash-lite-tts",
-]
-_DISCOVERED_TTS_MODEL_CACHE: Dict[str, List[str]] = {}
+    rate = f"{round((rate_mult - 1) * 100):+d}%"
+    tmp_mp3 = out_wav.with_suffix(".mp3")
 
-
-def _discover_gemini_tts_models(api_key: str) -> List[str]:
-    if api_key in _DISCOVERED_TTS_MODEL_CACHE:
-        return _DISCOVERED_TTS_MODEL_CACHE[api_key]
-    found: List[str] = []
-    try:
-        r = requests.get(
-            "https://generativelanguage.googleapis.com/v1beta/models",
-            params={"key": api_key, "pageSize": 100},
-            timeout=10,
+    async def request_audio() -> None:
+        communicate = edge_tts.Communicate(
+            text,
+            voice,
+            rate=rate,
+            connect_timeout=8,
+            receive_timeout=16,
         )
-        if r.status_code == 200:
-            for m in r.json().get("models", []):
-                name = str(m.get("name", "")).replace("models/", "")
-                if "tts" in name.lower() and name not in found:
-                    found.append(name)
-    except Exception:
-        pass
-    _DISCOVERED_TTS_MODEL_CACHE[api_key] = found
-    return found
+        task = asyncio.create_task(communicate.save(str(tmp_mp3)))
+        try:
+            for _ in range(140):
+                done, _ = await asyncio.wait({task}, timeout=0.25)
+                if done:
+                    task.result()
+                    if tmp_mp3.stat().st_size == 0:
+                        raise RuntimeError("Edge-TTS trả về tệp rỗng.")
+                    return
+                check_cancelled(cancel_event)
+            raise TimeoutError("Edge-TTS quá thời gian chờ (35 giây).")
+        finally:
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    for attempt in range(2):
+        check_cancelled(cancel_event)
+        try:
+            asyncio.run(request_audio())
+            break
+        except (TimeoutError, ValueError, ImportError):
+            raise
+        except Exception:
+            check_cancelled(cancel_event)
+            if attempt == 1:
+                raise
+    return _read_audio(tmp_mp3, out_wav, cancel_event)
 
 
 def _synth_gemini_tts_wav(
@@ -163,32 +257,38 @@ def _synth_gemini_tts_wav(
     emotion_tag: str,
     out_wav: Path,
     cancel_event: Optional[threading.Event] = None,
+    language: str = "vi",
 ) -> Tuple[np.ndarray, float]:
-    """Synthesize speech using Gemini TTS on v1beta (Interactions API + generateContent TTS fallback), normalized to 24kHz mono WAV."""
-    import base64
-
     check_cancelled(cancel_event)
     if not api_key:
         raise RuntimeError("Thiếu GEMINI_API_KEY để chạy Gemini TTS.")
+    model = model_id.removeprefix("models/")
+    voice = voice_name or "Kore"
+    style = (
+        "Vietnamese film storyteller, clear consonants, brisk and expressive, pause briefly at punctuation"
+        if language == "vi"
+        else f"natural narrator in {language}"
+    )
+    if emotion_tag != "neutral":
+        style = f"{style}, {emotion_tag}"
 
-    from google import genai
-    from google.genai import types
-
-    # Explicit v1beta per Gemini API requirement for TTS models
-    client = genai.Client(api_key=api_key, http_options={"api_version": "v1beta"})
-    candidates = []
-    for m in [model_id] + GEMINI_TTS_FALLBACK_MODELS + _discover_gemini_tts_models(api_key):
-        if m and m not in candidates:
-            candidates.append(m)
-
-    style_hint = f"{emotion_tag}, natural Northern Vietnamese narrator" if emotion_tag != "neutral" else "natural Northern Vietnamese narrator"
-    metadata = {"type": "speech_metadata", "style": style_hint}
-    audio_bytes: Optional[bytes] = None
-    last_err: Optional[Exception] = None
-
-    for cand in candidates:
+    host = "https://generativelanguage.googleapis.com/v1beta"
+    legacy = model.startswith("gemini-2.")
+    if legacy:
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
+            raise ValueError("Tên model Gemini TTS không hợp lệ.")
+        url = f"{host}/models/{model}:generateContent"
         payload = {
-            "model": cand,
+            "contents": [{"parts": [{"text": f"Read the transcript verbatim. Voice style: {style}.\n\n{text}"}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+            },
+        }
+    else:
+        url = f"{host}/interactions"
+        payload = {
+            "model": model,
             "input": [
                 {
                     "type": "user_input",
@@ -196,104 +296,150 @@ def _synth_gemini_tts_wav(
                         {
                             "type": "text",
                             "text": text,
-                            "annotations": [metadata],
+                            "annotations": [{"type": "speech_metadata", "style": style}],
                         }
                     ],
                 }
             ],
             "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": voice_name or "Kore"}]},
+            "generation_config": {"speech_config": [{"voice": voice}]},
         }
-        try:
-            if hasattr(client, "interactions"):
-                result = client.interactions.create(**payload)
-                audio = getattr(result, "output_audio", None)
-                if not audio or not getattr(audio, "data", None):
-                    audio = next(
-                        (
-                            part
-                            for step in (getattr(result, "steps", None) or [])
-                            if getattr(step, "type", None) == "model_output"
-                            for part in (getattr(step, "content", None) or [])
-                            if getattr(part, "type", None) == "audio" and getattr(part, "data", None)
-                        ),
-                        None,
-                    )
-                if audio and getattr(audio, "data", None):
-                    raw_d = audio.data
-                    audio_bytes = base64.b64decode(raw_d) if isinstance(raw_d, str) else raw_d
-            else:
-                resp = requests.post(
-                    "https://generativelanguage.googleapis.com/v1beta/interactions",
-                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                    json=payload,
-                    timeout=90,
-                )
-                resp.raise_for_status()
-                rj = resp.json()
-                out_a = (rj.get("output_audio") or {}).get("data")
-                if not out_a:
-                    for step in rj.get("steps", []) or []:
-                        if step.get("type") == "model_output":
-                            for part in step.get("content", []) or []:
-                                if part.get("type") == "audio" and part.get("data"):
-                                    out_a = part["data"]
-                                    break
-                        if out_a:
-                            break
-                if out_a:
-                    audio_bytes = base64.b64decode(out_a)
-            if audio_bytes:
-                break
-        except Exception as exc:
-            last_err = exc
-            # Fallback to v1beta generateContent with AUDIO modality if model supports it
-            try:
-                resp2 = client.models.generate_content(
-                    model=cand,
-                    contents=f"Đọc tự nhiên câu sau bằng tiếng Việt: {text}",
-                    config=types.GenerateContentConfig(
-                        response_modalities=["AUDIO"],
-                        speech_config=types.SpeechConfig(
-                            voice_config=types.VoiceConfig(
-                                prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name=voice_name or "Kore")
-                            )
-                        ),
-                    ),
-                )
-                for part in (resp2.candidates[0].content.parts if resp2.candidates else []):
-                    inline = getattr(part, "inline_data", None)
-                    if inline and getattr(inline, "data", None):
-                        raw_d2 = inline.data
-                        audio_bytes = base64.b64decode(raw_d2) if isinstance(raw_d2, str) else raw_d2
-                        break
-                if audio_bytes:
-                    break
-            except Exception as exc2:
-                last_err = exc2
-                msg = str(exc2)
-                if any(code in msg for code in ("429", "404", "400", "RESOURCE_EXHAUSTED", "NOT_FOUND", "not_found")):
+
+    response = _post_audio(url, cancel_event, headers={"x-goog-api-key": api_key}, json=payload, timeout=(8, 50))
+    check_cancelled(cancel_event)
+    if not response.ok:
+        hint = " Kiểm tra hạn mức API." if response.status_code == 429 else ""
+        raise RuntimeError(f"Gemini TTS {model} trả về HTTP {response.status_code}.{hint}")
+    result = response.json()
+    if legacy:
+        audio_parts = [
+            part.get("inlineData", {})
+            for candidate in result.get("candidates", [])
+            for part in candidate.get("content", {}).get("parts", [])
+        ]
+    else:
+        audio_parts = [
+            part
+            for step in result.get("steps", [])
+            if step.get("type") == "model_output"
+            for part in step.get("content", [])
+            if part.get("type") == "audio"
+        ] or [result.get("output_audio") or {}]
+    audio = [base64.b64decode(part["data"]) for part in audio_parts if part.get("data")]
+    if not audio:
+        raise RuntimeError(f"Gemini TTS {model} không trả về âm thanh.")
+    if len(audio) > 1 and any(part.startswith(b"RIFF") for part in audio):
+        decoded = []
+        for idx, part in enumerate(audio):
+            raw = out_wav.with_suffix(f".gem_{idx}")
+            raw.write_bytes(part)
+            fmt = None if part.startswith(b"RIFF") else ["-f", "s16le", "-ar", "24000", "-ac", "1"]
+            decoded.append(_read_audio(raw, out_wav, cancel_event, fmt, rate_mult)[0])
+        arr = np.concatenate(decoded)
+        return arr, len(arr) / 24000
+    raw = out_wav.with_suffix(".gemini")
+    raw.write_bytes(b"".join(audio))
+    fmt = None if audio[0].startswith(b"RIFF") else ["-f", "s16le", "-ar", "24000", "-ac", "1"]
+    return _read_audio(raw, out_wav, cancel_event, fmt, rate_mult)
+
+
+def _cloud_voice(
+    cfg: OmniVoiceConfig,
+    text: str,
+    speed: float,
+    emotion: str,
+    language: str,
+    wav: Path,
+    cancel_event: Optional[threading.Event],
+) -> Tuple[np.ndarray, float]:
+    style = (
+        "Đọc nguyên văn, giọng kể chuyện tự nhiên, phát âm tiếng Việt rõ ràng, "
+        f"ngắt nhịp theo dấu câu. Sắc thái {emotion}. Không thêm từ."
+        if language == "vi"
+        else f"Read the text verbatim in {language}. Natural narrative delivery, {emotion}."
+    )
+    raw = wav.with_suffix(".speech")
+    check_cancelled(cancel_event)
+    if cfg.mode == "elevenlabs_tts":
+        if not cfg.elevenlabs_api_key or not cfg.elevenlabs_voice_id:
+            raise ValueError("ElevenLabs cần API key và Voice ID.")
+        voice_id = quote(cfg.elevenlabs_voice_id, safe="")
+        response = _post_audio(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
+            cancel_event,
+            params={"output_format": "mp3_44100_128"},
+            headers={"xi-api-key": cfg.elevenlabs_api_key},
+            json={"text": text, "model_id": cfg.elevenlabs_model, "language_code": language},
+            timeout=(8, 45),
+        )
+        if not response.ok:
+            raise RuntimeError(f"ElevenLabs TTS trả về HTTP {response.status_code}. Kiểm tra Voice ID và hạn mức.")
+        raw.write_bytes(response.content)
+        return _read_audio(raw, wav, cancel_event, tempo=speed)
+
+    if not cfg.openai_tts_key:
+        raise ValueError("OpenAI TTS cần OPENAI_API_KEY.")
+    if not cfg.openai_tts_model.startswith("gpt-realtime"):
+        payload = {
+            "model": cfg.openai_tts_model,
+            "voice": cfg.openai_tts_voice,
+            "input": text,
+            "response_format": "wav",
+            "speed": speed,
+        }
+        if cfg.openai_tts_model.startswith("gpt-4o"):
+            payload["instructions"] = style
+        response = _post_audio(
+            "https://api.openai.com/v1/audio/speech",
+            cancel_event,
+            headers={"Authorization": f"Bearer {cfg.openai_tts_key}"},
+            json=payload,
+            timeout=(8, 45),
+        )
+        if not response.ok:
+            raise RuntimeError(f"OpenAI Speech trả về HTTP {response.status_code}. Kiểm tra model, giọng và hạn mức.")
+        raw.write_bytes(response.content)
+        return _read_audio(raw, wav, cancel_event)
+
+    import websocket
+
+    url = f"wss://api.openai.com/v1/realtime?model={quote(cfg.openai_tts_model, safe='')}"
+    request = {
+        "type": "response.create",
+        "response": {
+            "conversation": "none",
+            "output_modalities": ["audio"],
+            "audio": {"output": {"format": {"type": "audio/pcm", "rate": 24000}, "voice": cfg.openai_tts_voice}},
+            "instructions": style,
+            "input": [{"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]}],
+        },
+    }
+    conn = websocket.create_connection(url, header=[f"Authorization: Bearer {cfg.openai_tts_key}"], timeout=10)
+    try:
+        conn.settimeout(1.0)
+        conn.send(json.dumps(request, ensure_ascii=False))
+        deadline = time.monotonic() + 50
+        done = False
+        with raw.open("wb") as audio:
+            while time.monotonic() < deadline:
+                check_cancelled(cancel_event)
+                try:
+                    event = json.loads(conn.recv())
+                except websocket.WebSocketTimeoutException:
                     continue
-                continue
-
-    if not audio_bytes:
-        raise RuntimeError(f"Gemini TTS không trả về âm thanh ({last_err})")
-
-    raw_tmp = out_wav.with_suffix(".gem_raw")
-    raw_tmp.write_bytes(audio_bytes)
-    is_pcm = not audio_bytes.startswith(b"RIFF")
-    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
-    if is_pcm:
-        cmd.extend(["-f", "s16le", "-ar", "24000", "-ac", "1"])
-    cmd.extend(["-i", str(raw_tmp)])
-    if abs(rate_mult - 1.0) > 0.03:
-        spd = max(0.5, min(2.0, rate_mult))
-        cmd.extend(["-af", f"atempo={spd:.3f}"])
-    cmd.extend(["-ac", "1", "-ar", "24000", str(out_wav)])
-    subprocess.run(cmd, check=True, capture_output=True)
-    raw_tmp.unlink(missing_ok=True)
-    data, sr = sf.read(str(out_wav), dtype="float32")
-    return data, float(len(data) / sr)
+                if event["type"] == "response.output_audio.delta":
+                    audio.write(base64.b64decode(event["delta"]))
+                elif event["type"] == "error":
+                    code = event.get("error", {}).get("code") or "unknown"
+                    raise RuntimeError(f"OpenAI Realtime lỗi ({code}).")
+                elif event["type"] == "response.done":
+                    done = event.get("response", {}).get("status") == "completed"
+                    break
+        if not done or raw.stat().st_size == 0:
+            raise RuntimeError("OpenAI Realtime chưa trả xong giọng đọc.")
+    finally:
+        conn.close(timeout=1)
+    return _read_audio(raw, wav, cancel_event, ["-f", "s16le", "-ar", "24000", "-ac", "1"], speed)
 
 
 def _resolve_piper_model(model_name: str) -> str:
@@ -307,6 +453,30 @@ def _resolve_piper_model(model_name: str) -> str:
     return model_name
 
 
+@lru_cache(maxsize=1)
+def _piper_command() -> Tuple[List[str], str]:
+    # Prefer the Python executable running the app so pip-installed packages
+    # work even when their Scripts directory is missing from PATH.
+    for module in ("piper_tts", "piper"):
+        if importlib.util.find_spec(module):
+            command = [sys.executable, "-m", module]
+            result = subprocess.run(command + ["--help"], capture_output=True, text=True, timeout=15)
+            if result.returncode == 0:
+                return command, result.stdout
+    if executable := shutil.which("piper"):
+        command = [executable]
+        result = subprocess.run(command + ["--help"], capture_output=True, text=True, timeout=15)
+        return command, result.stdout + result.stderr
+    raise RuntimeError("Chưa cài Piper TTS. Chạy pip install piper-tts.")
+
+
+def _require_piper_model(model_name: str) -> Path:
+    model = Path(_resolve_piper_model(model_name or "vi_VN-vais1000-medium"))
+    if not model.is_file() or not model.with_suffix(model.suffix + ".json").is_file():
+        raise RuntimeError(f"Thiếu model Piper hoặc tệp .onnx.json đi kèm ({model}).")
+    return model.resolve()
+
+
 def _synth_piper_tts_wav(
     text: str,
     model_name: str,
@@ -314,63 +484,52 @@ def _synth_piper_tts_wav(
     out_wav: Path,
     cancel_event: Optional[threading.Event] = None,
 ) -> Tuple[np.ndarray, float]:
-    """Synthesize offline CPU speech using Piper TTS, normalized to 24kHz mono WAV."""
     check_cancelled(cancel_event)
-    piper_bin = shutil.which("piper")
-    if piper_bin:
-        cmd_base = [piper_bin]
-    else:
-        try:
-            import piper  # noqa: F401
-            cmd_base = [sys.executable, "-m", "piper"]
-        except ImportError:
-            raise RuntimeError(
-                "Chưa cài Piper TTS. Chạy: pip install piper-tts và tải model .onnx vào ~/.piper/models/"
-            )
-
-    resolved_model = _resolve_piper_model(model_name or "vi_VN-vais1000-medium")
-    length_scale = max(0.5, min(2.0, 1.0 / max(0.5, rate_mult)))
+    model = _require_piper_model(model_name)
+    command, help_text = _piper_command()
     raw_wav = out_wav.with_suffix(".piper.wav")
-    cmd = cmd_base + [
-        "--model", resolved_model,
-        "--length_scale", f"{length_scale:.3f}",
-        "--sentence_silence", "0.05",
-        "--output_file", str(raw_wav),
-    ]
-    res = subprocess.run(cmd, input=text.encode("utf-8"), capture_output=True)
-    if res.returncode != 0 or not raw_wav.exists():
-        err = (res.stderr or b"").decode("utf-8", errors="ignore")[-400:]
-        raise RuntimeError(f"Piper TTS lỗi (model='{resolved_model}'): {err}")
+    cmd = command + ["-m", str(model.resolve()), "-f", str(raw_wav)]
+    tempo = rate_mult
+    for flag in ("--length-scale", "--length_scale"):
+        if flag in help_text:
+            cmd.extend([flag, f"{1.0 / rate_mult:.4f}"])
+            tempo = 1.0
+            break
+    try:
+        with out_wav.with_suffix(".txt").open("w+b") as text_file:
+            text_file.write(text.encode("utf-8") + b"\n")
+            text_file.seek(0)
+            run_cancellable_subprocess(cmd, cancel_event=cancel_event, stdin=text_file, timeout=90)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(f"Piper TTS lỗi: {exc.stderr.decode('utf-8', errors='replace')[-400:]}") from exc
+    return _read_audio(raw_wav, out_wav, cancel_event, tempo=tempo)
 
-    subprocess.run(
-        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(raw_wav), "-ac", "1", "-ar", "24000", str(out_wav)],
-        check=True, capture_output=True,
-    )
-    raw_wav.unlink(missing_ok=True)
-    data, sr = sf.read(str(out_wav), dtype="float32")
-    return data, float(len(data) / sr)
+
+@lru_cache(maxsize=1)
+def _piper_instance(path, stamp):
+    from piper_tts import PiperVoice
+
+    return PiperVoice.load(path)
 
 
 class OmniVoiceSynthesizer:
     """
-    Enhanced k2-fsa/OmniVoice synthesizer supporting:
-      - Multi-voice registry (VoiceProfile per voice_id)
-      - High-fidelity Voice Cloning (auto-denoised 3-10s ref + cached .pt prompt + num_step=40)
-      - Emotion-aware speed modulation & natural sentence breathing pauses
-      - Exact per-sentence timings (`sub_timings`) for 100% locked subtitle & frame sync
+    Multi-provider narration with reusable local models and audio-derived segment timing.
     """
 
     def __init__(self, cfg: OmniVoiceConfig, cache_dir: Optional[Path] = None) -> None:
         self.cfg = cfg
         self.cache_dir = cache_dir or Path("voice_cache")
         self._model = None
-        self._active_device: str = 'cpu'
+        self._piper_voice = None
+        self._active_device: str = "cpu"
         self._prompt_cache: Dict[str, object] = {}
 
     @staticmethod
     def _can_normalize() -> bool:
         try:
             import tn  # noqa: F401
+
             return True
         except ImportError:
             return False
@@ -411,52 +570,55 @@ class OmniVoiceSynthesizer:
             dtype = torch.float32
 
         self._active_device = device
-        self._model = OmniVoice.from_pretrained(
-            self.cfg.model_id,
-            device_map=device,
-            dtype=dtype,
-        )
+        key = (self.cfg.model_id, device, str(dtype))
+        with _MODEL_LOCK:
+            if key not in _LOCAL_MODELS:
+                _LOCAL_MODELS.clear()
+                _LOCAL_MODELS[key] = OmniVoice.from_pretrained(self.cfg.model_id, device_map=device, dtype=dtype)
+            self._model = _LOCAL_MODELS[key]
 
     def _get_voice_clone_prompt(self, profile: VoiceProfile):
-        from omnivoice import VoiceClonePrompt
+        if not profile.ref_audio:
+            if profile.prompt_cache and Path(profile.prompt_cache).is_file():
+                from omnivoice import VoiceClonePrompt
 
-        if profile.voice_id in self._prompt_cache:
-            return self._prompt_cache[profile.voice_id]
+                if profile.prompt_cache not in self._prompt_cache:
+                    self._prompt_cache[profile.prompt_cache] = VoiceClonePrompt.load(profile.prompt_cache)
+                return self._prompt_cache[profile.prompt_cache]
+            raise ValueError("OmniVoice Clone cần giọng mẫu. Hãy thu âm hoặc tải tệp ở bước Giọng đọc.")
+        source = Path(profile.ref_audio)
+        if not source.is_file():
+            raise ValueError("Không thấy giọng mẫu. Hãy tải lại bản thu.")
+        key = hashlib.sha256(
+            source.read_bytes()
+            + json.dumps([profile.ref_text, self.cfg.model_id, self.cfg.preprocess_ref_audio, 2]).encode()
+        ).hexdigest()
+        if key in self._prompt_cache:
+            return self._prompt_cache[key]
+        _reference_stats(source)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        cache = self.cache_dir / f"clone_{key}.pt"
+        if cache.is_file():
+            try:
+                from omnivoice import VoiceClonePrompt
 
-        if profile.prompt_cache and Path(profile.prompt_cache).exists():
-            prompt = VoiceClonePrompt.load(profile.prompt_cache)
-            self._prompt_cache[profile.voice_id] = prompt
-            return prompt
-
-        if profile.ref_audio and Path(profile.ref_audio).exists():
-            ref_path = Path(profile.ref_audio)
-            if self.cfg.preprocess_ref_audio:
-                clean_wav = self.cache_dir / f"clean_{profile.voice_id}.wav"
-                ref_path = _preprocess_reference_audio(ref_path, clean_wav)
-
-            ref_transcript = (profile.ref_text or "").strip()
-            if not ref_transcript:
-                try:
-                    from script_generator import transcribe_video_whisper
-                    segs = transcribe_video_whisper(ref_path, "base")
-                    ref_transcript = " ".join(s["text"] for s in segs).strip()
-                    if ref_transcript:
-                        print(f"[OmniVoice] Tự động chép lời giọng mẫu bằng faster-whisper: {ref_transcript}")
-                except Exception as exc:
-                    print(f"[OmniVoice] Không chép lời tự động được ({exc}), dùng ASR mặc định.")
-
-            kwargs = {"ref_audio": str(ref_path)}
-            if ref_transcript:
-                kwargs["ref_text"] = ref_transcript
-            prompt = self._model.create_voice_clone_prompt(**kwargs)
-
-            save_path = Path(profile.prompt_cache) if profile.prompt_cache else (self.cache_dir / f"{profile.voice_id}.pt")
-            save_path.parent.mkdir(parents=True, exist_ok=True)
-            prompt.save(str(save_path))
-            self._prompt_cache[profile.voice_id] = prompt
-            return prompt
-
-        return None
+                self._prompt_cache[key] = VoiceClonePrompt.load(str(cache))
+                return self._prompt_cache[key]
+            except Exception:
+                cache.unlink(missing_ok=True)
+        ref = (
+            _preprocess_reference_audio(source, self.cache_dir / f"sample_{key}.wav")
+            if self.cfg.preprocess_ref_audio
+            else source
+        )
+        args = {"ref_audio": str(ref)}
+        if profile.ref_text and profile.ref_text.strip():
+            args["ref_text"] = profile.ref_text.strip()
+        prompt = self._model.create_voice_clone_prompt(**args)
+        if hasattr(prompt, "save"):
+            prompt.save(str(cache))
+        self._prompt_cache[key] = prompt
+        return prompt
 
     def _synth_single_utterance(
         self,
@@ -465,73 +627,47 @@ class OmniVoiceSynthesizer:
         emotion_tag: str,
         out_wav: Path,
         cancel_event: Optional[threading.Event] = None,
+        language: str = "vi",
     ) -> Tuple[np.ndarray, float]:
         """Synthesize one sentence/clause and return (audio_array_24k, duration_sec)."""
         eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(emotion_tag, 1.0)))
 
         if self.cfg.mode == "gemini_tts":
-            gem_key = self.cfg.gemini_api_key or os.getenv("GEMINI_API_KEY") or ""
-            try:
-                return _synth_gemini_tts_wav(
-                    text=text,
-                    voice_name=self.cfg.gemini_tts_voice,
-                    api_key=gem_key,
-                    model_id=self.cfg.gemini_tts_model,
-                    rate_mult=eff_speed,
-                    emotion_tag=emotion_tag,
-                    out_wav=out_wav,
-                    cancel_event=cancel_event,
-                )
-            except Exception as exc:
-                if exc.__class__.__name__ == "RenderCancelledError":
-                    raise
-                print(f"[Gemini-TTS] Tạm lỗi ({exc}) -> chuyển dự phòng Edge-TTS cho câu này.")
-                return _synth_edge_tts_wav(text, self.cfg.edge_voice, eff_speed, out_wav, cancel_event=cancel_event)
-
-        if self.cfg.mode == "piper_tts":
-            return _synth_piper_tts_wav(
-                text=text,
-                model_name=self.cfg.piper_model,
-                rate_mult=eff_speed,
-                out_wav=out_wav,
-                cancel_event=cancel_event,
+            return _synth_gemini_tts_wav(
+                text,
+                self.cfg.gemini_tts_voice,
+                self.cfg.gemini_api_key or os.getenv("GEMINI_API_KEY", ""),
+                self.cfg.gemini_tts_model,
+                eff_speed,
+                emotion_tag,
+                out_wav,
+                cancel_event,
+                language,
             )
-
-        if self.cfg.mode == "edge_tts":
-            edge_v = self.cfg.edge_voice if profile.voice_id == "default" else "vi-VN-HoaiMyNeural"
-            alt_voice_map = {
-                "vi-VN-NamMinhNeural": "vi-VN-HoaiMyNeural",
-                "vi-VN-HoaiMyNeural": "vi-VN-NamMinhNeural",
-                "en-US-AndrewNeural": "en-US-JennyNeural",
-                "en-US-GuyNeural": "en-US-JennyNeural",
-                "en-US-JennyNeural": "en-US-GuyNeural",
-            }
-            candidates = [edge_v]
-            if edge_v in alt_voice_map:
-                candidates.append(alt_voice_map[edge_v])
-            for cand_v in candidates:
-                try:
-                    return _synth_edge_tts_wav(text, cand_v, eff_speed, out_wav, cancel_event=cancel_event)
-                except Exception as exc:
-                    if exc.__class__.__name__ == "RenderCancelledError":
-                        raise
-                    print(f"[Edge-TTS] Giọng {cand_v} tạm lỗi ở 1 câu ({exc}), thử giọng dự phòng...")
-            # v0.3.16: Try gTTS fallback for this single sentence before falling back to local, keep edge_tts for next sentence
+        if self.cfg.mode in ("openai_tts", "elevenlabs_tts"):
+            return _cloud_voice(self.cfg, text, eff_speed, emotion_tag, language, out_wav, cancel_event)
+        if self.cfg.mode == "piper_tts":
             try:
-                from gtts import gTTS
-                lang_code = edge_v.split("-")[0] if "-" in edge_v else "vi"
-                tmp_mp3 = out_wav.with_suffix(".gtts.mp3")
-                gTTS(text=text, lang=lang_code).save(str(tmp_mp3))
-                subprocess.run(
-                    ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(tmp_mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
-                    check=True, capture_output=True,
+                from piper_tts import SynthesisConfig
+            except ImportError:
+                return _synth_piper_tts_wav(text, self.cfg.piper_model, eff_speed, out_wav, cancel_event)
+            if self._piper_voice is None:
+                path = _require_piper_model(self.cfg.piper_model)
+                self._piper_voice = _piper_instance(
+                    path, (path.stat().st_mtime_ns, Path(str(path) + ".json").stat().st_mtime_ns)
                 )
-                tmp_mp3.unlink(missing_ok=True)
-                data, sr = sf.read(str(out_wav), dtype="float32")
-                return data, float(len(data) / sr)
-            except Exception:
-                print("[Edge-TTS] Dùng OmniVoice Local tạm cho câu này, câu sau quay lại Edge-TTS.")
-
+            raw = out_wav.with_suffix(".piper.wav")
+            with wave.open(str(raw), "wb") as wav_file:
+                self._piper_voice.synthesize_wav(
+                    text,
+                    wav_file,
+                    syn_config=SynthesisConfig(length_scale=1.0 / eff_speed),
+                )
+            check_cancelled(cancel_event)
+            return _read_audio(raw, out_wav, cancel_event)
+        if self.cfg.mode == "edge_tts":
+            voice = self.cfg.edge_voice
+            return _synth_edge_tts_wav(text, voice, eff_speed, out_wav, cancel_event)
         if self.cfg.mode == "api":
             url = f"{self.cfg.api_url.rstrip('/')}/api/tts"
             headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
@@ -541,22 +677,29 @@ class OmniVoiceSynthesizer:
             elif profile.instruct:
                 payload["instruct"] = profile.instruct
             try:
-                resp = requests.post(url, json=payload, headers=headers, timeout=180)
+                resp = _post_audio(url, cancel_event, json=payload, headers=headers, timeout=(8, 60))
                 resp.raise_for_status()
-                out_wav.write_bytes(resp.content)
-                data, sr = sf.read(str(out_wav), dtype="float32")
-                return data, float(len(data) / sr)
             except requests.exceptions.RequestException as exc:
-                print(f"[OmniVoice] Không kết nối được API ({url}): {exc} -> Tự động chuyển sang Local!")
-                self.cfg.mode = "local"
+                status = f"HTTP {exc.response.status_code}" if exc.response is not None else type(exc).__name__
+                raise RuntimeError(f"OmniVoice API lỗi ({status}). Kiểm tra URL và máy chủ TTS.") from exc
+            check_cancelled(cancel_event)
+            raw = out_wav.with_suffix(".api_audio")
+            raw.write_bytes(resp.content)
+            return _read_audio(raw, out_wav, cancel_event)
 
-        self._init_local()
+        if not profile.ref_audio and not profile.prompt_cache:
+            raise ValueError("Thiếu giọng mẫu ở bước Giọng đọc.")
+        try:
+            self._init_local()
+        except ImportError as exc:
+            raise RuntimeError("Thiếu OmniVoice hoặc PyTorch. Chạy setup_clone.bat trước khi clone.") from exc
         assert self._model is not None
 
-        eff_steps = min(self.cfg.num_step, 16) if self._active_device == "cpu" else self.cfg.num_step
+        eff_steps = self.cfg.num_step
         gen_kwargs = {
             "text": text,
             "num_step": eff_steps,
+            "language": language,
             "speed": eff_speed,
             "normalize_text": self._can_normalize() if self.cfg.normalize_text else False,
         }
@@ -569,7 +712,10 @@ class OmniVoiceSynthesizer:
                 gen_kwargs["instruct"] = safe_inst
 
         audio = self._model.generate(**gen_kwargs)
-        arr = np.asarray(audio[0], dtype=np.float32)
+        wave_arr = audio[0]
+        if hasattr(wave_arr, "detach"):
+            wave_arr = wave_arr.detach().float().cpu().numpy()
+        arr = np.asarray(wave_arr, dtype=np.float32).reshape(-1)
         return arr, float(len(arr) / 24000.0)
 
     def synthesize_segment_with_timings(
@@ -580,93 +726,80 @@ class OmniVoiceSynthesizer:
         pause_ms: int,
         out_wav: Path,
         cancel_event: Optional[threading.Event] = None,
+        language: str = "vi",
     ) -> Tuple[float, List[dict]]:
-        """
-        Synthesize segment sentence-by-sentence, insert natural breathing pauses,
-        and return (total_duration_sec, per_sentence_timings).
-        """
+        """Synthesize complete phrases in batches and estimate cues within each batch."""
         out_wav.parent.mkdir(parents=True, exist_ok=True)
         profile = self._get_profile(voice_id)
-        clean_text = _sanitize_for_tts_and_platform(text, target_lang="vi") or text
+        clean_text = _sanitize_for_tts_and_platform(text, target_lang=language)
+        if not clean_text or not any(ch.isalnum() for ch in clean_text):
+            raise ValueError("Đoạn lời dẫn trống sau khi chuẩn hóa.")
         sentences = _split_sentences_for_pacing(clean_text) or [clean_text]
+        limit = {
+            "edge_tts": 450,
+            "gemini_tts": 650,
+            "piper_tts": 1400,
+            "api": 650,
+            "local": 500,
+            "openai_tts": 650,
+            "elevenlabs_tts": 950,
+        }[self.cfg.mode]
+        groups: List[List[str]] = [[]]
+        group_length = 0
+        for sentence in sentences:
+            while len(sentence) > limit:
+                split_at = sentence.rfind(" ", 0, limit + 1)
+                split_at = split_at if split_at > 0 else limit
+                if groups[-1]:
+                    groups.append([])
+                groups[-1].append(sentence[:split_at])
+                sentence = sentence[split_at:].lstrip()
+                groups.append([])
+                group_length = 0
+            if groups[-1] and group_length + len(sentence) + 1 > limit:
+                groups.append([])
+                group_length = 0
+            if sentence:
+                groups[-1].append(sentence)
+                group_length += len(sentence) + 1
 
         sr = 24000
-        pause_samples = int((max(0, pause_ms) / 1000.0) * sr)
-        silence = np.zeros(pause_samples, dtype=np.float32)
-
+        silence = np.zeros(round(sr * max(0, min(pause_ms, 1000)) / 1000), dtype=np.float32)
         chunks: List[np.ndarray] = []
         timings: List[dict] = []
-        cursor = 0.0
-
-        # On CPU, group sentences into <=220-char batches so model.generate() runs 3x-4x faster
-        if (self.cfg.mode in ("edge_tts", "gemini_tts", "piper_tts") or (self.cfg.mode == "local" and self._active_device == "cpu")) and len(sentences) > 1:
-            groups: List[List[str]] = []
-            cur_group: List[str] = []
-            cur_len = 0
-            for sent in sentences:
-                if cur_group and cur_len + len(sent) > 130:
-                    groups.append(cur_group)
-                    cur_group = [sent]
-                    cur_len = len(sent)
-                else:
-                    cur_group.append(sent)
-                    cur_len += len(sent) + 1
-            if cur_group:
-                groups.append(cur_group)
-
-            for g_idx, grp in enumerate(groups):
+        cursor = 0
+        with TemporaryDirectory(prefix="tts_", dir=out_wav.parent) as scratch:
+            for idx, group in enumerate(groups):
                 check_cancelled(cancel_event)
-                joined = " ".join(grp)
-                tmp_wav = out_wav.with_name(f"{out_wav.stem}_g{g_idx}.wav")
-                arr, dur = self._synth_single_utterance(joined, profile, emotion_tag, tmp_wav, cancel_event=cancel_event)
-                if tmp_wav.exists():
-                    tmp_wav.unlink(missing_ok=True)
-                chunks.append(arr)
-
-                weights = [max(1, len(s)) for s in grp]
-                total_w = float(sum(weights))
-                g_cursor = cursor
-                for s_text, w in zip(grp, weights):
-                    s_dur = dur * (w / total_w)
-                    timings.append(
-                        {
-                            "text": s_text,
-                            "start_offset": round(g_cursor, 3),
-                            "end_offset": round(g_cursor + s_dur, 3),
-                        }
-                    )
-                    g_cursor += s_dur
-                cursor += dur
-
-                if g_idx < len(groups) - 1 and pause_samples > 0:
-                    chunks.append(silence)
-                    cursor += pause_samples / sr
-        else:
-            for idx, sent in enumerate(sentences):
-                check_cancelled(cancel_event)
-                tmp_wav = out_wav.with_name(f"{out_wav.stem}_s{idx}.wav")
-                arr, dur = self._synth_single_utterance(sent, profile, emotion_tag, tmp_wav, cancel_event=cancel_event)
-                if tmp_wav.exists():
-                    tmp_wav.unlink(missing_ok=True)
-
-                chunks.append(arr)
-                timings.append(
-                    {
-                        "text": sent,
-                        "start_offset": round(cursor, 3),
-                        "end_offset": round(cursor + dur, 3),
-                    }
+                temp = Path(scratch) / f"group_{idx}.wav"
+                arr, _ = self._synth_single_utterance(
+                    " ".join(group),
+                    profile,
+                    emotion_tag,
+                    temp,
+                    cancel_event,
+                    language,
                 )
-                cursor += dur
-
-                if idx < len(sentences) - 1 and pause_samples > 0:
+                check_cancelled(cancel_event)
+                if not len(arr) or not np.isfinite(arr).all() or not np.any(np.abs(arr) >= 1 / 32768):
+                    raise RuntimeError("Model trả về âm thanh trống hoặc không hợp lệ.")
+                if chunks and len(silence):
                     chunks.append(silence)
-                    cursor += pause_samples / sr
-
-        full_audio = np.concatenate(chunks) if len(chunks) > 1 else chunks[0]
-        sf.write(str(out_wav), full_audio, sr)
-        total_dur = float(len(full_audio) / sr)
-        return total_dur, timings
+                    cursor += len(silence)
+                weights = [max(1, len(line.split())) for line in group]
+                total_weight = sum(weights)
+                consumed = 0
+                for line, weight in zip(group, weights):
+                    start = cursor + round(len(arr) * consumed / total_weight)
+                    consumed += weight
+                    end = cursor + round(len(arr) * consumed / total_weight)
+                    timings.append({"text": line, "start_offset": start / sr, "end_offset": end / sr})
+                chunks.append(arr)
+                cursor += len(arr)
+            output = Path(scratch) / "voice.wav"
+            sf.write(str(output), np.concatenate(chunks), sr)
+            output.replace(out_wav)
+        return cursor / sr, timings
 
 
 def synthesize_script_audio(
@@ -675,27 +808,159 @@ def synthesize_script_audio(
     audio_dir: Path,
     progress_callback: Optional[Callable[[int, int, str], None]] = None,
     cancel_event: Optional[threading.Event] = None,
+    review_cfg: Optional[ReviewConfig] = None,
+    output_name_prefix: str = "",
 ) -> ReviewScript:
-    """Synthesize multi-voice OmniVoice narration with exact per-sentence timings."""
+    if not script.segments:
+        raise ValueError("Kịch bản chưa có lời dẫn.")
+    if len({seg.segment_id for seg in script.segments}) != len(script.segments):
+        raise ValueError("Kịch bản có mã đoạn bị trùng.")
     synth = OmniVoiceSynthesizer(cfg, cache_dir=audio_dir / "_voice_cache")
     audio_dir.mkdir(parents=True, exist_ok=True)
-    total = len(script.segments)
-
-    for idx, seg in enumerate(script.segments, start=1):
-        check_cancelled(cancel_event)
-        if progress_callback is not None:
-            progress_callback(idx, total, seg.voice_id)
-        wav_path = audio_dir / f"seg_{seg.segment_id:03d}.wav"
-        dur, timings = synth.synthesize_segment_with_timings(
-            text=seg.narration_text,
-            voice_id=seg.voice_id,
-            emotion_tag=seg.emotion_tag,
-            pause_ms=seg.pause_ms,
-            out_wav=wav_path,
-            cancel_event=cancel_event,
+    refs = [cfg.ref_audio, cfg.voice_prompt_cache]
+    for profile in cfg.voices.values():
+        refs.extend([profile.ref_audio, profile.prompt_cache])
+    if cfg.mode == "piper_tts":
+        model = _resolve_piper_model(cfg.piper_model)
+        refs.extend([model, model + ".json"])
+    stamps = [
+        (
+            name,
+            Path(name).stat().st_mtime_ns,
+            hashlib.sha256(Path(name).read_bytes()).hexdigest() if cfg.mode == "local" else "",
         )
-        seg.audio_path = str(wav_path)
-        seg.actual_audio_sec = dur
-        seg.sub_timings = timings
+        for name in refs
+        if name and Path(name).is_file()
+    ]
+    settings = json.dumps(
+        [cfg.model_dump_json(), stamps, script.language, bool(output_name_prefix), 3], ensure_ascii=False
+    )
 
+    def render(seg):
+        check_cancelled(cancel_event)
+        key = hashlib.sha256(
+            json.dumps(
+                [
+                    settings,
+                    seg.narration_text,
+                    seg.voice_id,
+                    seg.emotion_tag,
+                    seg.pause_ms,
+                ]
+            ).encode("utf-8")
+        ).hexdigest()[:24]
+        raw = audio_dir / "_raw" / f"{seg.segment_id:03d}_{key}.wav"
+        meta = raw.with_suffix(".json")
+        try:
+            cues = json.loads(meta.read_text(encoding="utf-8"))
+            info = sf.info(str(raw))
+            if info.frames > 0 and info.samplerate == 24000 and info.channels == 1 and cues:
+                return raw, info.duration, cues
+        except (OSError, RuntimeError, ValueError):
+            pass
+        try:
+            with _MODEL_LOCK if cfg.mode in ("local", "piper_tts") else _TTS_LIMIT:
+                check_cancelled(cancel_event)
+                duration, cues = synth.synthesize_segment_with_timings(
+                    seg.narration_text,
+                    seg.voice_id,
+                    seg.emotion_tag,
+                    seg.pause_ms,
+                    raw,
+                    cancel_event,
+                    script.language,
+                )
+            if output_name_prefix and seg.pause_ms:
+                data, sr = sf.read(raw, dtype="float32")
+                padding = round(sr * min(500, max(0, seg.pause_ms)) / 1000.0)
+                sf.write(raw, np.pad(data, (0, padding)), sr)
+                duration = (len(data) + padding) / sr
+        except Exception as exc:
+            check_cancelled(cancel_event)
+            raise RuntimeError(f"{cfg.mode} · câu {seg.segment_id} · {exc}") from exc
+        meta.write_text(json.dumps(cues, ensure_ascii=False), encoding="utf-8")
+        return raw, duration, cues
+
+    results = []
+    worker_count = {"edge_tts": 3, "openai_tts": 2, "elevenlabs_tts": 2, "gemini_tts": 2}.get(cfg.mode, 1)
+    if worker_count > 1 and len(script.segments) > 1:
+        with ThreadPoolExecutor(max_workers=worker_count) as pool:
+            # Probe the selected provider on the first segment before queueing the rest.
+            results.append(render(script.segments[0]))
+            if progress_callback is not None:
+                progress_callback(1, len(script.segments), script.segments[0].voice_id)
+            futures = [pool.submit(render, seg) for seg in script.segments[1:]]
+            try:
+                for idx, (seg, future) in enumerate(zip(script.segments[1:], futures), start=2):
+                    results.append(future.result())
+                    if progress_callback is not None:
+                        progress_callback(idx, len(script.segments), seg.voice_id)
+            finally:
+                for future in futures:
+                    future.cancel()
+    else:
+        for idx, seg in enumerate(script.segments, start=1):
+            results.append(render(seg))
+            if progress_callback is not None:
+                progress_callback(idx, len(script.segments), seg.voice_id)
+
+    total = sum(duration for _, duration, _ in results)
+    enforce_target = review_cfg is not None and review_cfg.duration_mode == "manual"
+    target = review_body_duration(review_cfg) if enforce_target else total
+    if target <= 0:
+        raise ValueError("Thời lượng lời dẫn phải lớn hơn 0.")
+    tempo = total / target
+    if enforce_target and not 0.85 <= tempo <= 1.18:
+        final = total + review_cfg.target_duration_sec - target
+        raise ValueError(
+            f"Mục tiêu {review_cfg.target_duration_sec:.0f}s, giọng đọc đo được {total:.1f}s "
+            f"(dự kiến cả video {final:.1f}s). Chênh lệch quá lớn để chỉnh nhịp tự nhiên. "
+            "Hãy tạo lại hoặc sửa kịch bản, hoặc đặt thời lượng phù hợp với lời dẫn."
+        )
+
+    # Retime before generating subtitles so cues and video cuts use the same audio.
+    elapsed = 0.0
+    previous_sample = 0
+    for seg, (raw, duration, cues) in zip(script.segments, results):
+        check_cancelled(cancel_event)
+        final_path = audio_dir / f"{output_name_prefix}seg_{seg.segment_id:03d}.wav"
+        elapsed += duration
+        if enforce_target and abs(total - target) > 0.04:
+            next_sample = round(elapsed / tempo * 24000)
+            samples = next_sample - previous_sample
+            previous_sample = next_sample
+            run_cancellable_subprocess(
+                [
+                    "ffmpeg",
+                    "-y",
+                    "-nostdin",
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-i",
+                    str(raw),
+                    "-af",
+                    f"atempo={tempo:.8f},apad,atrim=end_sample={samples}",
+                    str(final_path),
+                ],
+                cancel_event=cancel_event,
+            )
+            actual = samples / 24000
+            cues = [
+                {
+                    **cue,
+                    "start_offset": cue["start_offset"] * actual / duration,
+                    "end_offset": cue["end_offset"] * actual / duration,
+                }
+                for cue in cues
+            ]
+        else:
+            shutil.copyfile(raw, final_path)
+            actual = duration
+        seg.audio_path = str(final_path)
+        seg.actual_audio_sec = actual
+        seg.sub_timings = cues
+    if review_cfg:
+        cards = review_cfg.target_duration_sec - review_body_duration(review_cfg)
+        script.target_duration_sec = round(sum(seg.actual_audio_sec for seg in script.segments) + cards)
     return script

@@ -98,7 +98,7 @@ def generate_seo_metadata(
         chapters.append(f"{m:02d}:{s:02d} {snippet}")
         cursor += float(seg.actual_audio_sec or seg.estimated_duration_sec)
 
-    titles_block = "\n".join(f"{i+1}. {t}" for i, t in enumerate(data.get("titles", [])))
+    titles_block = "\n".join(f"{i + 1}. {t}" for i, t in enumerate(data.get("titles", [])))
     hashtags_block = " ".join(data.get("hashtags", []))
     niche_tags_block = ", ".join(data.get("niche_tags", []))
     broad_tags_block = ", ".join(data.get("broad_tags", []))
@@ -115,9 +115,7 @@ def generate_seo_metadata(
     )
     meta_txt = out_dir / "metadata.txt"
     meta_txt.write_text(txt_content, encoding="utf-8")
-    (out_dir / "metadata.json").write_text(
-        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    (out_dir / "metadata.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     return meta_txt, data
 
 
@@ -131,7 +129,14 @@ def _enhance_frame_with_gemini(
     to remove any stray text/subtitles and upscale/enhance it into crisp, vivid 4K artwork.
     Falls back gracefully to local enhancement if Gemini image API is unavailable.
     """
-    api_key = (llm_cfg.api_key if llm_cfg else None) or os.getenv("GEMINI_API_KEY")
+    if (
+        not llm_cfg
+        or llm_cfg.provider != "gemini"
+        or not llm_cfg.enable_vision
+        or os.getenv("REVIEW_AI_THUMBNAIL") != "1"
+    ):
+        return base_img
+    api_key = llm_cfg.api_key or os.getenv("GEMINI_API_KEY")
     if not api_key:
         return base_img
 
@@ -139,7 +144,7 @@ def _enhance_frame_with_gemini(
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=api_key)
+        client = genai.Client(api_key=api_key, http_options={"timeout": 30000})
         prompt = (
             f"Enhance this video frame for '{movie_title}' into an ultra-sharp, vibrant 4K cinematic YouTube thumbnail artwork. "
             "Completely remove any remaining subtitles, captions, channel logos, or overlaid text from the image. "
@@ -245,7 +250,11 @@ def generate_thumbnail(
     """
     out_jpg.parent.mkdir(parents=True, exist_ok=True)
     best_clip = max(clips, key=lambda c: c.score) if clips else None
-    ts = float(timestamp_sec) if (timestamp_sec is not None and timestamp_sec >= 0) else ((best_clip.start + best_clip.duration * 0.5) if best_clip else 10.0)
+    ts = (
+        float(timestamp_sec)
+        if (timestamp_sec is not None and timestamp_sec >= 0)
+        else ((best_clip.start + best_clip.duration * 0.5) if best_clip else 10.0)
+    )
 
     # 4K 16:9 canvas (3840x2160)
     tw, th = 3840, 2160
@@ -325,10 +334,10 @@ def generate_thumbnail(
     kicker = (top_line or "ALL IN ONE").strip().upper()
     kicker_words = kicker.split()
     kicker_colors = [
-        (250, 204, 21),   # Bright Yellow
-        (74, 222, 128),   # Neon Green
-        (248, 60, 60),    # Vivid Red
-        (56, 189, 248),   # Electric Cyan
+        (250, 204, 21),  # Bright Yellow
+        (74, 222, 128),  # Neon Green
+        (248, 60, 60),  # Vivid Red
+        (56, 189, 248),  # Electric Cyan
     ]
     kicker_font = _load_clean_font(162)
     kx = 120
@@ -376,11 +385,21 @@ def generate_thumbnail(
         if t_txt:
             bf_top = _fit_font_to_width(d, t_txt, start_size=108, max_width=tw - 220, min_size=56)
             tb = d.textbbox((0, 0), t_txt, font=bf_top)
-            d.text(((tw - (tb[2] - tb[0])) // 2, (bar_h - (tb[3] - tb[1])) // 2 - 8), t_txt, font=bf_top, fill=(250, 204, 21))
+            d.text(
+                ((tw - (tb[2] - tb[0])) // 2, (bar_h - (tb[3] - tb[1])) // 2 - 8),
+                t_txt,
+                font=bf_top,
+                fill=(250, 204, 21),
+            )
         if b_txt:
             bf_bot = _fit_font_to_width(d, b_txt, start_size=96, max_width=tw - 220, min_size=52)
             bb2 = d.textbbox((0, 0), b_txt, font=bf_bot)
-            d.text(((tw - (bb2[2] - bb2[0])) // 2, th - bar_h + (bar_h - (bb2[3] - bb2[1])) // 2 - 8), b_txt, font=bf_bot, fill=(255, 255, 255))
+            d.text(
+                ((tw - (bb2[2] - bb2[0])) // 2, th - bar_h + (bar_h - (bb2[3] - bb2[1])) // 2 - 8),
+                b_txt,
+                font=bf_bot,
+                fill=(255, 255, 255),
+            )
 
     # Save crisp 4K JPEG while keeping file size <= 1.95 MB (YouTube thumbnail limit is 2MB)
     for q in (94, 90, 86, 82, 76):
