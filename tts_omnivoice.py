@@ -932,7 +932,7 @@ def synthesize_script_audio(
         return raw, duration, cues
 
     results = []
-    worker_count = {"edge_tts": 3, "openai_tts": 2, "elevenlabs_tts": 2, "gemini_tts": 2, "azure_tts": 2}.get(
+    worker_count = {"edge_tts": 6, "openai_tts": 3, "elevenlabs_tts": 3, "gemini_tts": 2, "azure_tts": 3}.get(
         cfg.mode, 1
     )
     if worker_count > 1 and len(script.segments) > 1:

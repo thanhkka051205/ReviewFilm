@@ -125,5 +125,35 @@ class ApiModelsTests(unittest.TestCase):
             {1: "Direct dict"},
         )
 
+    def test_gemini_generate_falls_back_to_lighter_model_on_503(self):
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            RuntimeError("503 UNAVAILABLE"),
+            SimpleNamespace(text='{"studio": 482}'),
+        ]
+        with patch("config.time.sleep"):
+            resp = config.gemini_generate_with_fallback(
+                client, "gemini-3.1-pro-preview", "hi", None, allow_model_fallback=True
+            )
+        self.assertEqual(resp.text, '{"studio": 482}')
+        self.assertEqual(client.models.generate_content.call_args_list[-1].kwargs["model"], "gemini-3.5-flash-lite")
+
+    def test_split_api_keys_and_multi_key_rotation(self):
+        self.assertEqual(config.split_api_keys("key1, key2\nkey3"), ["key1", "key2", "key3"])
+        c1 = Mock()
+        c1.models.generate_content.side_effect = RuntimeError("429 RESOURCE_EXHAUSTED")
+        c2 = Mock()
+        c2.models.generate_content.return_value = SimpleNamespace(text='{"studio": 482}')
+        with patch.dict(sys.modules, {"google": SimpleNamespace(genai=SimpleNamespace(Client=lambda **kw: c2))}):
+            resp = config.gemini_generate_with_fallback(
+                c1, "gemini-3.6-flash", "hi", None, api_keys=["key1", "key2"]
+            )
+        self.assertEqual(resp.text, '{"studio": 482}')
+        self.assertEqual(c1.models.generate_content.call_count, 1)
+        self.assertEqual(c2.models.generate_content.call_count, 1)
+
 if __name__ == "__main__":
     unittest.main()

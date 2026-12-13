@@ -413,7 +413,7 @@ function writerChanged() {
         ? "Đặt LLM_BASE_URL trong tệp .env trên PC. Nhập local nếu máy chủ nội bộ không yêu cầu khóa."
         : w.configured
           ? "Đã có khóa cấu hình trên PC."
-          : "Dùng khóa API của " + w.name + ".",
+          : "Dùng khóa API của " + w.name + " (có thể nhập nhiều khóa cách nhau dấu phẩy , để tự đổi khi 429).",
   );
   setmode(false);
 }

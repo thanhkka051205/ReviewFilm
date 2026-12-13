@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import base64
 import json
 import subprocess
@@ -21,6 +23,7 @@ from config import (
     extract_json_object,
     gemini_generate_with_fallback,
     run_cancellable_subprocess,
+    split_api_keys,
 )
 from scene_extractor import HighlightClip
 
@@ -54,7 +57,7 @@ def extract_clip_keyframes(
             "-frames:v",
             "1",
             "-vf",
-            "scale=768:-1",
+            "scale=512:-1",
             "-q:v",
             "4",
             str(out_jpg),
@@ -117,7 +120,8 @@ def _describe_batch_openai(
 ) -> Dict[int, str]:
     from openai import OpenAI
 
-    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=120, max_retries=3)
+    keys = split_api_keys(llm_cfg.api_key)
+    client = OpenAI(api_key=keys[0], base_url=llm_cfg.base_url, timeout=120, max_retries=3)
     model_name = llm_cfg.vision_model or llm_cfg.model
     model_base = model_name.rsplit("/", 1)[-1]
     sampling = {} if model_base.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")) else {"temperature": 0.3}
@@ -177,7 +181,8 @@ def _describe_batch_gemini(
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 120000})
+    keys = split_api_keys(llm_cfg.api_key)
+    client = genai.Client(api_key=keys[0], http_options={"timeout": 120000})
     model_name = llm_cfg.vision_model or llm_cfg.model
 
     parts: list = [_vision_prompt(language)]
@@ -195,6 +200,9 @@ def _describe_batch_gemini(
             temperature=0.3,
             response_mime_type="application/json",
         ),
+        allow_model_fallback=True,
+        api_keys=keys,
+        timeout_ms=120000,
     )
     data = extract_json_object(resp.text or "{}")
     return _extract_descriptions(data, batch)
@@ -206,7 +214,7 @@ def analyze_clips_with_vision(
     llm_cfg: LLMConfig,
     frames_dir: Path,
     language: str = "vi",
-    batch_size: int = 12,
+    batch_size: int = 16,
     cancel_event: Optional[threading.Event] = None,
 ) -> Dict[int, str]:
     """Extract keyframes for each clip and annotate visual content via Vision LLM."""
@@ -214,7 +222,7 @@ def analyze_clips_with_vision(
         return {}
 
     clip_frames: List[tuple[int, List[Path]]] = []
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=min(6, os.cpu_count() or 4)) as pool:
         for c, imgs in zip(
             clips, pool.map(lambda c: extract_clip_keyframes(video_path, c, frames_dir, cancel_event), clips)
         ):
@@ -235,5 +243,6 @@ def analyze_clips_with_vision(
             # Fail gracefully so pipeline still succeeds on dialogue context
             continue
         if i + batch_size < len(clip_frames):
-            time.sleep(0.3)
+            n_keys = len(split_api_keys(llm_cfg.api_key))
+            time.sleep(0.25 if n_keys > 1 else (2.5 if llm_cfg.provider == "gemini" else 0.3))
     return descriptions

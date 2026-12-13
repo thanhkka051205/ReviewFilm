@@ -64,46 +64,100 @@ def _is_permanent_quota_error(msg: str) -> bool:
     )
 
 
+def split_api_keys(raw_key: Optional[str]) -> List[str]:
+    """Allow comma/newline-separated API keys for automatic rotation on 429."""
+    if not raw_key:
+        return []
+    import re
+
+    return [k.strip() for k in re.split(r"[,\n;]+", str(raw_key)) if k.strip()]
+
+
 def _retry_delay_seconds(msg: str, attempt: int) -> float:
     import re
 
     m = re.search(r"retry(?:\s+in|Delay['\":\s]+)\s*([0-9]+(?:\.[0-9]+)?)s?", msg, re.I)
     if m:
-        return min(max(float(m.group(1)), 1.0), 12.0)
-    return min(2.0 * (2**attempt), 10.0)
+        return min(max(float(m.group(1)) + 0.5, 1.0), 65.0)
+    return min(4.0 * (2**attempt), 32.0)
 
 
-def gemini_generate_with_fallback(client, primary_model: str, contents, gen_config):
-    """Retry transient rate limits (429) and outages (5xx), preserving the chosen model."""
-    model_name = (primary_model or "gemini-3.8-flash").strip()
-    for attempt in range(4):
-        try:
-            return client.models.generate_content(
-                model=model_name, contents=contents, config=gen_config
-            )
-        except Exception as exc:
-            msg = str(exc)
-            if _is_permanent_quota_error(msg):
-                raise
-            transient = any(
-                word in msg.upper()
-                for word in (
-                    "429",
-                    "RESOURCE_EXHAUSTED",
-                    "TOO_MANY_REQUESTS",
-                    "RATE_LIMIT",
-                    "500",
-                    "502",
-                    "503",
-                    "504",
-                    "UNAVAILABLE",
-                    "DEADLINE_EXCEEDED",
-                    "TIMEOUT",
-                )
-            )
-            if attempt >= 3 or not transient:
-                raise
-            time.sleep(_retry_delay_seconds(msg, attempt))
+def gemini_generate_with_fallback(
+    client,
+    primary_model: str,
+    contents,
+    gen_config,
+    allow_model_fallback: bool = False,
+    api_keys: Optional[List[str]] = None,
+    timeout_ms: int = 180000,
+):
+    """Retry transient rate limits (429) and outages (5xx), optionally rotating keys and falling back to other Gemini models."""
+    chosen = (primary_model or "gemini-3.8-flash").strip()
+    candidates = [chosen]
+    if allow_model_fallback:
+        for fb in ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"):
+            if fb not in candidates:
+                candidates.append(fb)
+
+    clients = [client]
+    if api_keys and len(api_keys) > 1:
+        from google import genai
+
+        clients = [client] + [
+            genai.Client(api_key=k, http_options={"timeout": timeout_ms}) for k in api_keys[1:]
+        ]
+
+    last_exc: Optional[Exception] = None
+    for idx, model_name in enumerate(candidates):
+        max_attempts = 4 if idx == 0 else 2
+        for active_client in clients:
+            for attempt in range(max_attempts):
+                try:
+                    return active_client.models.generate_content(
+                        model=model_name, contents=contents, config=gen_config
+                    )
+                except Exception as exc:
+                    last_exc = exc
+                    msg = str(exc)
+                    upper = (msg + " " + type(exc).__name__).upper()
+                    if any(
+                        k in upper
+                        for k in ("API_KEY_INVALID", "API KEY NOT VALID", "UNAUTHENTICATED", "PERMISSION_DENIED")
+                    ):
+                        if len(clients) == 1:
+                            raise
+                        break
+                    if _is_permanent_quota_error(msg):
+                        break
+                    transient = any(
+                        word in upper
+                        for word in (
+                            "429",
+                            "RESOURCE_EXHAUSTED",
+                            "TOO_MANY_REQUESTS",
+                            "RATE_LIMIT",
+                            "500",
+                            "502",
+                            "503",
+                            "504",
+                            "UNAVAILABLE",
+                            "DEADLINE_EXCEEDED",
+                            "TIMEOUT",
+                            "CONNECTION",
+                        )
+                    )
+                    if not transient:
+                        raise
+                    is_429 = any(w in upper for w in ("429", "RESOURCE_EXHAUSTED", "TOO_MANY_REQUESTS", "RATE_LIMIT"))
+                    # If we have backup keys and hit 429, rotate to the next key immediately after 1 quick retry
+                    if is_429 and len(clients) > 1 and attempt >= 0:
+                        break
+                    if attempt + 1 < max_attempts:
+                        time.sleep(_retry_delay_seconds(msg, attempt))
+        if not allow_model_fallback:
+            break
+    assert last_exc is not None
+    raise last_exc
 
 
 class RenderCancelledError(Exception):

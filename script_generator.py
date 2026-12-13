@@ -17,6 +17,7 @@ from config import (
     extract_json_object,
     gemini_generate_with_fallback,
     review_body_duration,
+    split_api_keys,
 )
 from scene_extractor import HighlightClip, get_video_duration, parse_exclude_ranges
 
@@ -370,6 +371,8 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
                     tools=[types.Tool(google_search=types.GoogleSearch())],
                     temperature=0.2,
                 ),
+                allow_model_fallback=True,
+                api_keys=keys,
             )
             txt = (resp.text or "").strip()
             if txt:
@@ -397,7 +400,7 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
     return ""
 
 
-def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> dict:
+def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str, allow_model_fallback: bool = True) -> dict:
     if not llm_cfg.api_key:
         raise RuntimeError("Thiếu API key cho dịch vụ viết kịch bản. Nhập khóa trong Cài đặt hoặc tệp .env.")
 
@@ -405,7 +408,8 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 180000})
+        keys = split_api_keys(llm_cfg.api_key)
+        client = genai.Client(api_key=keys[0], http_options={"timeout": 180000})
         resp = gemini_generate_with_fallback(
             client,
             llm_cfg.model,
@@ -414,13 +418,16 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
                 response_mime_type="application/json",
                 temperature=llm_cfg.temperature,
             ),
+            allow_model_fallback=allow_model_fallback,
+            api_keys=keys,
         )
         return extract_json_object(resp.text or "")
 
     import time
     from openai import OpenAI
 
-    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=180, max_retries=3)
+    keys = split_api_keys(llm_cfg.api_key)
+    client = OpenAI(api_key=keys[0], base_url=llm_cfg.base_url, timeout=180, max_retries=3)
     model_base = llm_cfg.model.rsplit("/", 1)[-1]
     sampling = (
         {}
@@ -464,7 +471,7 @@ def _summarize_long_transcript(
     """Preserve chronological dialogue evidence across the entire source."""
     if len(transcript) <= 250:
         return "\n".join(f"[{c['start']:.1f}s] {c['text']}" for c in transcript)
-    chunk_size = 240
+    chunk_size = 400
     summaries: List[str] = []
     for i in range(0, len(transcript), chunk_size):
         check_cancelled(cancel_event)

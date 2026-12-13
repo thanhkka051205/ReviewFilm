@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import os
+
 import json
 import math
 import shutil
 import subprocess
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -336,9 +339,9 @@ def _render_card_clip(
             "-c:v",
             "libx264",
             "-preset",
-            "veryfast",
+            "ultrafast",
             "-threads",
-            "3",
+            "2",
             "-crf",
             "18",
             "-c:a",
@@ -702,7 +705,9 @@ def _concat_with_xfade(
             "-c:v",
             "libx264",
             "-preset",
-            "veryfast",
+            "ultrafast",
+            "-threads",
+            "0",
             "-crf",
             "20",
             "-c:a",
@@ -807,9 +812,8 @@ def assemble_final_video(
             else 0.0
             for idx, (_, dur) in enumerate(slices)
         ]
-        part_paths: List[Path] = []
-        part_durations: List[float] = []
-        for idx, ((clip, duration), overlap) in enumerate(zip(slices, fades)):
+        def _cut_one(item):
+            idx, ((clip, duration), overlap) = item
             check_cancelled(cancel_event)
             speed = cfg.video.speed_factor
             if cfg.elastic_av_sync and clip.duration < duration * speed:
@@ -825,13 +829,21 @@ def assemble_final_video(
                 cancel_event=cancel_event,
                 has_source_audio=has_audio,
             )
-            part_paths.append(part)
-            part_durations.append(duration + overlap)
+            return part, duration + overlap
+
+        cut_items = list(enumerate(zip(slices, fades)))
+        max_cut_workers = max(1, min(4, os.cpu_count() or 2, len(cut_items)))
+        if max_cut_workers > 1:
+            with ThreadPoolExecutor(max_workers=max_cut_workers) as pool:
+                cut_results = list(pool.map(_cut_one, cut_items))
+        else:
+            cut_results = [_cut_one(it) for it in cut_items]
+        part_paths = [p for p, _ in cut_results]
+        part_durations = [d for _, d in cut_results]
 
         body_video = work_dir / "body_video.mp4"
         if any(fades):
-            groups, group_durations = [], []
-            for start in range(0, len(slices), group_size):
+            def _xfade_one(start: int):
                 end = min(start + group_size, len(slices))
                 group = clips_dir / f"group_{start:04d}.mp4"
                 _concat_with_xfade(
@@ -842,8 +854,16 @@ def assemble_final_video(
                     fps,
                     cancel_event,
                 )
-                groups.append(group)
-                group_durations.append(sum(duration for _, duration in slices[start:end]))
+                return group, sum(duration for _, duration in slices[start:end])
+
+            starts = list(range(0, len(slices), group_size))
+            if len(starts) > 1:
+                with ThreadPoolExecutor(max_workers=min(3, len(starts))) as pool:
+                    g_res = list(pool.map(_xfade_one, starts))
+            else:
+                g_res = [_xfade_one(s) for s in starts]
+            groups = [g for g, _ in g_res]
+            group_durations = [d for _, d in g_res]
             _concat_parts(groups, group_durations, body_video, cancel_event)
         else:
             _concat_parts(part_paths, part_durations, body_video, cancel_event)
@@ -924,7 +944,7 @@ def assemble_final_video(
             "[orig_raw][v_key1]sidechaincompress=threshold=0.02:ratio=8:attack=180:release=450[orig_duck]",
             "[bgm_raw][v_key2]sidechaincompress=threshold=0.02:ratio=9:attack=200:release=500[bgm_duck]",
             "[voice_a][orig_duck][bgm_duck]amix=inputs=3:duration=first:dropout_transition=2:normalize=0,"
-            "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aout]",
+            "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[aout]",
         ]
     else:
         fc_parts = [
@@ -932,7 +952,7 @@ def assemble_final_video(
             f"{voice_prefix}asplit=2[voice_a][v_key1]",
             "[orig_raw][v_key1]sidechaincompress=threshold=0.02:ratio=8:attack=180:release=450[orig_duck]",
             "[voice_a][orig_duck]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
-            "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000[aout]",
+            "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[aout]",
         ]
 
     total_duration = intro_offset + actual_body + outro_duration
@@ -953,7 +973,7 @@ def assemble_final_video(
     cmd.extend(
         ["-c:v", "copy"]
         if copy_picture
-        else ["-c:v", "libx264", "-threads", "4", "-preset", "veryfast", "-b:v", cfg.video.video_bitrate]
+        else ["-c:v", "libx264", "-threads", "0", "-preset", "superfast", "-b:v", cfg.video.video_bitrate]
     )
     cmd.extend(["-c:a", "aac", "-b:a", cfg.video.audio_bitrate])
 

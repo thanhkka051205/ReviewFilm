@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, os, re, threading, time
 from tempfile import TemporaryDirectory
 import requests
-from config import LLMConfig, OmniVoiceConfig
+from config import LLMConfig, OmniVoiceConfig, split_api_keys
 from script_generator import _call_llm_json
 from vision_analyzer import _describe_batch_openai, _describe_batch_gemini
 from tts_omnivoice import OmniVoiceSynthesizer, _MODEL_LOCK, voice_report
@@ -274,9 +274,33 @@ def check_writer(s):
     if not cfg.api_key:
         raise ValueError("Chọn dịch vụ AI và nhập khóa tương ứng.")
     t = time.monotonic()
-    result = _call_llm_json(
-        cfg, "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.", '{"studio": 482}'
-    )
+    try:
+        result = _call_llm_json(
+            cfg,
+            "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.",
+            '{"studio": 482}',
+            allow_model_fallback=False,
+        )
+    except Exception as exc:
+        if cfg.provider == "gemini" and cfg.model != "gemini-3.5-flash-lite" and any(
+            k in safe_error(exc) for k in ("HTTP 503", "HTTP 429")
+        ):
+            try:
+                fb_cfg = cfg.model_copy(update={"model": "gemini-3.5-flash-lite"})
+                fb_res = _call_llm_json(
+                    fb_cfg,
+                    "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.",
+                    '{"studio": 482}',
+                    allow_model_fallback=False,
+                )
+                if str(fb_res.get("studio")) == "482":
+                    return {
+                        "message": f"{cfg.model} đang tạm quá tải ({safe_error(exc)}). Khóa API hoạt động bình thường với gemini-3.5-flash-lite và sẽ tự chuyển dự phòng khi chạy.",
+                        "partial": True,
+                    }
+            except Exception:
+                pass
+        raise
     if str(result.get("studio")) != "482":
         raise ValueError("Đã kết nối nhưng phản hồi kiểm tra không đúng JSON mong đợi.")
     msg = f"{cfg.model} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
@@ -389,9 +413,10 @@ def discover(s, which):
         if not cfg.api_key and s["writer"] != "openrouter":
             raise ValueError("Hãy nhập khóa trước khi nạp model.")
         google = cfg.provider == "gemini"
+        first_key = (split_api_keys(cfg.api_key) or [""])[0]
         headers = (
-            ({"x-goog-api-key": cfg.api_key} if google else {"Authorization": "Bearer " + cfg.api_key})
-            if cfg.api_key
+            ({"x-goog-api-key": first_key} if google else {"Authorization": "Bearer " + first_key})
+            if first_key
             else {}
         )
         req_kwargs = {"headers": headers, "timeout": (12, 25)}
