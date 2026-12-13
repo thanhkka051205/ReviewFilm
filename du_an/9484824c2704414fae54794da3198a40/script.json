@@ -1,0 +1,165 @@
+{
+ "movie_title": "Tiên Nghịch tập 170",
+ "language": "vi",
+ "target_duration_sec": 130,
+ "content_type": "movie_review",
+ "segments": [
+  {
+   "segment_id": 1,
+   "clip_indices": [
+    1,
+    2
+   ],
+   "narration_text": "Ngay khi đối phương bất ngờ xuất hiện, nghi vấn về thân phận và mối liên hệ thực sự giữa các bên lập tức bùng lên. Sự xuất hiện bất ngờ này khiến cục diện trở nên vô cùng căng thẳng, kéo theo hàng loạt nghi ngại về mưu đồ thực sự đang che giấu phía sau.",
+   "estimated_duration_sec": 15.079,
+   "actual_audio_sec": null,
+   "audio_path": null,
+   "emotion_tag": "dramatic",
+   "voice_id": "default",
+   "pause_ms": 200,
+   "sub_timings": [],
+   "editorial": {
+    "visible": "",
+    "sound": "tiếng gió",
+    "people": "",
+    "consequence": "Sự xuất hiện tạo ra tranh cãi và nghi ngờ.",
+    "original": "Ngay khi đối phương bất ngờ xuất hiện, nghi vấn về thân phận và mối liên hệ thực sự giữa các bên lập tức bùng lên. Sự xuất hiện bất ngờ này khiến cục diện trở nên vô cùng căng thẳng, kéo theo hàng loạt nghi ngại về mưu đồ thực sự đang che giấu phía sau.",
+    "genre": "kiếm hiệp"
+   }
+  },
+  {
+   "segment_id": 2,
+   "clip_indices": [
+    4,
+    5
+   ],
+   "narration_text": "Sự thật về thân phận sư đệ bất ngờ được hé lộ, giội một gáo nước lạnh vào ý đồ tấn công. Danh tính đặc biệt này buộc mọi người phải kiêng dè, không ai dại gì mạo hiểm gây tổn thương đến người của sư tôn.",
+   "estimated_duration_sec": 12.434,
+   "actual_audio_sec": null,
+   "audio_path": null,
+   "emotion_tag": "neutral",
+   "voice_id": "default",
+   "pause_ms": 150,
+   "sub_timings": [],
+   "editorial": {
+    "visible": "",
+    "sound": "",
+    "people": "",
+    "consequence": "Không ai dám làm tổn thương đối phương dù chỉ một chút.",
+    "original": "Sự thật về thân phận sư đệ bất ngờ được hé lộ, giội một gáo nước lạnh vào ý đồ tấn công. Danh tính đặc biệt này buộc mọi người phải kiêng dè, không ai dại gì mạo hiểm gây tổn thương đến người của sư tôn.",
+    "genre": "kiếm hiệp"
+   }
+  },
+  {
+   "segment_id": 3,
+   "clip_indices": [
+    10,
+    11
+   ],
+   "narration_text": "Việc mang theo hơi ấm để bù đắp tiêu hao lớn chính là chìa khóa của khoán bộ chi thuật, một cảm giác quen thuộc đã bao năm chưa tìm lại. Những ân tình cùng sự trợ giúp trong quá khứ chính là điểm tựa tinh thần không thể phai mờ trên con đường tu luyện dằng dặc.",
+   "estimated_duration_sec": 15.344,
+   "actual_audio_sec": null,
+   "audio_path": null,
+   "emotion_tag": "neutral",
+   "voice_id": "default",
+   "pause_ms": 200,
+   "sub_timings": [],
+   "editorial": {
+    "visible": "",
+    "sound": "",
+    "people": "",
+    "consequence": "Cảm giác quen thuộc quay trở lại sau nhiều năm.",
+    "original": "Việc mang theo hơi ấm để bù đắp tiêu hao lớn chính là chìa khóa của khoán bộ chi thuật, một cảm giác quen thuộc đã bao năm chưa tìm lại. Những ân tình cùng sự trợ giúp trong quá khứ chính là điểm tựa tinh thần không thể phai mờ trên con đường tu luyện dằng dặc.",
+    "genre": "kiếm hiệp"
+   }
+  },
+  {
+   "segment_id": 4,
+   "clip_indices": [
+    12,
+    13,
+    14
+   ],
+   "narration_text": "Mọi quyết định và hành động đường đột hóa ra đều xuất phát từ tham vọng sở hữu một bí thuật bí truyền. Khi đại cục sư môn không còn nằm trong tầm tay, việc bất chấp nguy hiểm để đánh đổi lấy thần thông đã trở thành lựa chọn duy nhất nhằm mở ra con đường sinh cơ giữa muôn vàn biến cố.",
+   "estimated_duration_sec": 16.931,
+   "actual_audio_sec": null,
+   "audio_path": null,
+   "emotion_tag": "dramatic",
+   "voice_id": "default",
+   "pause_ms": 300,
+   "sub_timings": [],
+   "editorial": {
+    "visible": "",
+    "sound": "",
+    "people": "",
+    "consequence": "Sự thật về tinh thuật dần được hé lộ.",
+    "original": "Mọi quyết định và hành động đường đột hóa ra đều xuất phát từ tham vọng sở hữu một bí thuật bí truyền. Khi đại cục sư môn không còn nằm trong tầm tay, việc bất chấp nguy hiểm để đánh đổi lấy thần thông đã trở thành lựa chọn duy nhất nhằm mở ra con đường sinh cơ giữa muôn vàn biến cố.",
+    "genre": "kiếm hiệp"
+   }
+  },
+  {
+   "segment_id": 5,
+   "clip_indices": [
+    15
+   ],
+   "narration_text": "Nhưng thực tế lại chẳng hề đơn giản. Nếu thiếu đi sự tinh túy cùng ranh giới nguy hiểm thực sự, chiêu thức ấy vẫn khó lòng có thể xem là một tinh thuật hoàn chỉnh.",
+   "estimated_duration_sec": 9.524,
+   "actual_audio_sec": null,
+   "audio_path": null,
+   "emotion_tag": "dramatic",
+   "voice_id": "default",
+   "pause_ms": 200,
+   "sub_timings": [],
+   "editorial": {
+    "visible": "",
+    "sound": "Tiếng gió và âm thanh phép thuật",
+    "people": "",
+    "consequence": "Sự thật về tinh thuật dần được hé lộ nhưng vẫn còn nhiều điểm khó lường.",
+    "original": "Nhưng thực tế lại chẳng hề đơn giản. Nếu thiếu đi sự tinh túy cùng ranh giới nguy hiểm thực sự, chiêu thức ấy vẫn khó lòng có thể xem là một tinh thuật hoàn chỉnh.",
+    "genre": "tiên hiệp"
+   }
+  }
+ ],
+ "notes": {
+  "version": "studio-3-87ecf88f0453f747",
+  "genres": [
+   "kiếm hiệp",
+   "tiên hiệp"
+  ],
+  "checks": [
+   "Thiếu hình ảnh chi tiết, chỉ có dữ liệu lời thoại từ nguồn.",
+   "Thiếu hình ảnh trực quan trong phân đoạn cuối, chỉ dựa vào lời thoại.",
+   "Thiếu cả hình mẫu và thoại ở các cảnh 6, 7, 8, 9. Xem lại phim gốc trước khi duyệt.",
+   "Đoạn 3: Manh mối 'khoán bộ chi thuật' chưa khớp hoàn toàn với hồ sơ 'thân thủy' hay câu hỏi về 'tinh thuật'.",
+   "Đoạn 4: Nguyên nhân 'tham vọng sở hữu bí thuật bí truyền' cần đối chiếu lại với câu hỏi mở đầu về tinh thuật.",
+   "Đoạn 5: Mốc tiết lộ về 'tinh thuật hoàn chỉnh' cần kiểm tra khớp với hồ sơ câu hỏi."
+  ],
+  "blocks": [
+   {
+    "first_clip": 1,
+    "last_clip": 14,
+    "genre": "kiếm hiệp"
+   },
+   {
+    "first_clip": 15,
+    "last_clip": 15,
+    "genre": "tiên hiệp"
+   }
+  ],
+  "source": "Film_Tiên Nghịch tập 170.mp4",
+  "episode": null,
+  "series_length": null,
+  "open_threads": [
+   "Sư môn đối mặt với nguy cơ nào?"
+  ],
+  "question": "Hành động của thân thủy che giấu tinh thuật gì?",
+  "last_clip": 15,
+  "previous_episode": null,
+  "cast": [],
+  "roster": [],
+  "visual_count": 0,
+  "scene_count": 15,
+  "dialogue_count": 11,
+  "continuity_checked": true
+ }
+}

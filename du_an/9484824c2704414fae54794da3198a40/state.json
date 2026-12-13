@@ -6,10 +6,25 @@
  "target": 130,
  "source": "/media/9484824c2704414fae54794da3198a40/Film_Tiên Nghịch tập 170.mp4",
  "size": "1024 × 576",
- "updated": 1797169412.5322647,
+ "updated": 1797177070.4947336,
  "files": [],
- "stage": "Đã nhập",
+ "stage": "Có kịch bản",
  "subs": "",
- "draft": [],
- "settings": {}
+ "draft": [
+  {
+   "name": "Loi_doc_du_kien.txt",
+   "url": "/media/9484824c2704414fae54794da3198a40/Loi_doc_du_kien.txt"
+  },
+  {
+   "name": "Loi_doc_du_kien_B_Bang_dung.csv",
+   "url": "/media/9484824c2704414fae54794da3198a40/Loi_doc_du_kien_B_Bang_dung.csv"
+  },
+  {
+   "name": "Loi_doc_du_kien_C_Kiem_tra.txt",
+   "url": "/media/9484824c2704414fae54794da3198a40/Loi_doc_du_kien_C_Kiem_tra.txt"
+  }
+ ],
+ "settings": {},
+ "spans": [],
+ "combined": []
 }

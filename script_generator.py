@@ -307,7 +307,7 @@ def transcribe_video_whisper(
 
         check_cancelled(cancel_event)
         model = WhisperModel(model_size, device="auto", compute_type="int8")
-        segments, _ = model.transcribe(audio_np, vad_filter=True)
+        segments, _ = model.transcribe(audio_np, vad_filter=True, beam_size=1)
         out: List[dict] = []
         last_norm = ""
         for s in segments:

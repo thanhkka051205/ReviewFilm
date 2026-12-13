@@ -1,0 +1,42 @@
+{
+  "version": "studio-3-87ecf88f0453f747",
+  "genres": [
+    "kiếm hiệp",
+    "tiên hiệp"
+  ],
+  "checks": [
+    "Thiếu hình ảnh chi tiết, chỉ có dữ liệu lời thoại từ nguồn.",
+    "Thiếu hình ảnh trực quan trong phân đoạn cuối, chỉ dựa vào lời thoại.",
+    "Thiếu cả hình mẫu và thoại ở các cảnh 6, 7, 8, 9. Xem lại phim gốc trước khi duyệt.",
+    "Đoạn 3: Manh mối 'khoán bộ chi thuật' chưa khớp hoàn toàn với hồ sơ 'thân thủy' hay câu hỏi về 'tinh thuật'.",
+    "Đoạn 4: Nguyên nhân 'tham vọng sở hữu bí thuật bí truyền' cần đối chiếu lại với câu hỏi mở đầu về tinh thuật.",
+    "Đoạn 5: Mốc tiết lộ về 'tinh thuật hoàn chỉnh' cần kiểm tra khớp với hồ sơ câu hỏi."
+  ],
+  "blocks": [
+    {
+      "first_clip": 1,
+      "last_clip": 14,
+      "genre": "kiếm hiệp"
+    },
+    {
+      "first_clip": 15,
+      "last_clip": 15,
+      "genre": "tiên hiệp"
+    }
+  ],
+  "source": "Film_Tiên Nghịch tập 170.mp4",
+  "episode": null,
+  "series_length": null,
+  "open_threads": [
+    "Sư môn đối mặt với nguy cơ nào?"
+  ],
+  "question": "Hành động của thân thủy che giấu tinh thuật gì?",
+  "last_clip": 15,
+  "previous_episode": null,
+  "cast": [],
+  "roster": [],
+  "visual_count": 0,
+  "scene_count": 15,
+  "dialogue_count": 11,
+  "continuity_checked": true
+}

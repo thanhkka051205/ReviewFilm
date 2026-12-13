@@ -78,8 +78,8 @@ def _retry_delay_seconds(msg: str, attempt: int) -> float:
 
     m = re.search(r"retry(?:\s+in|Delay['\":\s]+)\s*([0-9]+(?:\.[0-9]+)?)s?", msg, re.I)
     if m:
-        return min(max(float(m.group(1)) + 0.5, 1.0), 65.0)
-    return min(4.0 * (2**attempt), 32.0)
+        return min(max(float(m.group(1)) + 0.5, 1.0), 20.0)
+    return min(2.0 * (2**attempt), 16.0)
 
 
 def gemini_generate_with_fallback(
@@ -109,7 +109,7 @@ def gemini_generate_with_fallback(
 
     last_exc: Optional[Exception] = None
     for idx, model_name in enumerate(candidates):
-        max_attempts = 4 if idx == 0 else 2
+        max_attempts = 2 if idx == 0 else 1
         for active_client in clients:
             for attempt in range(max_attempts):
                 try:
@@ -343,7 +343,7 @@ class OmniVoiceConfig(BaseModel):
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
-    num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
+    num_step: int = Field(default=20, ge=8, le=64)  # Balanced diffusion steps for fast clone synthesis
     speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
     preprocess_ref_audio: bool = True  # Normalize a clean reference without cutting its transcript

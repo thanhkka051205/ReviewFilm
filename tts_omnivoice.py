@@ -744,7 +744,7 @@ class OmniVoiceSynthesizer:
             raise RuntimeError("Thiếu OmniVoice hoặc PyTorch. Chạy setup_clone.bat trước khi clone.") from exc
         assert self._model is not None
 
-        eff_steps = self.cfg.num_step
+        eff_steps = min(self.cfg.num_step, 16) if self._resolved_device() == "cpu" else self.cfg.num_step
         gen_kwargs = {
             "text": text,
             "num_step": eff_steps,
