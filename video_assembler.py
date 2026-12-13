@@ -369,9 +369,13 @@ def plan_segment_clip_slices(
         try:
             indices = sorted({by_id[cid] for cid in seg.clip_indices})
         except KeyError as exc:
-            raise ValueError(f"Đoạn {seg.segment_id} tham chiếu clip không có trong dự án ({exc.args[0]}).") from exc
+            raise ValueError(
+                f"Đoạn {seg.segment_id} tham chiếu clip không có trong dự án ({exc.args[0]})."
+            ) from exc
         if not indices or indices[0] <= last:
-            raise ValueError(f"Đoạn {seg.segment_id} gán clip trùng hoặc đi ngược thứ tự phim. Hãy tạo lại kịch bản.")
+            raise ValueError(
+                f"Đoạn {seg.segment_id} gán clip trùng hoặc đi ngược thứ tự phim. Hãy tạo lại kịch bản."
+            )
         last = indices[-1]
         assignments.append(indices)
 
@@ -396,7 +400,9 @@ def plan_segment_clip_slices(
         natural_duration = sum(ordered[idx].duration / speed_factor for idx in indices)
         next_start = assignments[position + 1][0] if position + 1 < len(assignments) else len(ordered)
         adjacent = [
-            idx for idx in range(last_used + 1, next_start) if idx not in indices and ordered[idx].duration >= 1 / fps
+            idx
+            for idx in range(last_used + 1, next_start)
+            if idx not in indices and ordered[idx].duration >= 1 / fps
         ]
         adjacent.sort(key=lambda idx: min(abs(idx - assigned) for assigned in indices))
         for idx in adjacent:
@@ -420,7 +426,9 @@ def plan_segment_clip_slices(
         proportion = 0.0
         for idx, clip in enumerate(selected):
             proportion += clip.duration / source_total
-            end_frame = min(frames - (len(selected) - idx - 1), max(assigned_frames + 1, round(frames * proportion)))
+            end_frame = min(
+                frames - (len(selected) - idx - 1), max(assigned_frames + 1, round(frames * proportion))
+            )
             planned.append((clip, (end_frame - assigned_frames) / fps))
             assigned_frames = end_frame
         last_used = indices[-1]
@@ -827,7 +835,12 @@ def assemble_final_video(
                 end = min(start + group_size, len(slices))
                 group = clips_dir / f"group_{start:04d}.mp4"
                 _concat_with_xfade(
-                    part_paths[start:end], part_durations[start:end], fades[start : end - 1], group, fps, cancel_event
+                    part_paths[start:end],
+                    part_durations[start:end],
+                    fades[start : end - 1],
+                    group,
+                    fps,
+                    cancel_event,
                 )
                 groups.append(group)
                 group_durations.append(sum(duration for _, duration in slices[start:end]))

@@ -1,0 +1,1012 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  all = (q) => Array.from(document.querySelectorAll(q)),
+  vis = (id, show) => ($(id).hidden = !show),
+  val = (id) => $(id).value,
+  put = (id, t) => ($(id).textContent = t || ""),
+  esc = (s) =>
+    String(s ?? "").replace(
+      /[&<>"']/g,
+      (k) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[k],
+    );
+const paths = {
+  film: "M3 4h18v16H3z M3 9h18M8 4l2 5m4-5 2 5M10 12l4 2.5-4 2.5Z",
+  wave: "M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4",
+  folder: "M3 6q0-2 2-2h5l2 3h8q2 0 2 2v9q0 2-2 2H5q-2 0-2-2zM3 10h19",
+  spark: "M11 3q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9zM19 2v5m-2.5-2.5h5",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17h.01",
+  plus: "M12 4v16M4 12h16",
+  play: "M6 4l14 8-14 8z",
+  upload: "M12 15V3M7 8l5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4",
+  download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+  media: "M3 5h18v14H3zM8 5v14m8-14v14M3 10h5m8 0h5M3 14h5m8 0h5",
+  pen: "M15 5l4 4M4 20l5-1L21 7q2-2-2-5-1-1-3 1L5 15z",
+  time: "M2 6h9v4H2zM13 6h9v4h-9zM2 14h5v4H2zm7 0h13v4H9z",
+  sliders:
+    "M3 6h5m4 0h9M3 12h12m4 0h2M3 18h2m4 0h12M8 4h4v4H8zm7 6h4v4h-4zM5 16h4v4H5z",
+  mic: "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 1 0 14 0M12 18v4M8 22h8",
+  right: "M9 5l7 7-7 7",
+  headphones: "M3 13a9 9 0 0 1 18 0v6h-5v-7h5M3 12h5v7H3z",
+  plug: "M8 7V2m8 5V2M5 7h14v4a7 7 0 0 1-14 0ZM12 18v4",
+  shield: "M12 2L4 5v6q0 7 8 11 8-4 8-11V5ZM9 11l2 2 5-5",
+  subs: "M3 5h18v14H3zM6 12h3m3 0h6M6 15h8m3 0h1",
+};
+function icon(n) {
+  return `<svg viewBox="0 0 24 24" fill="${n == "play" ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`;
+}
+all("i[data-i]").forEach((el) => (el.innerHTML = icon(el.dataset.i)));
+let data,
+  queue = [],
+  cur = null,
+  idx = 0,
+  manual = false,
+  ratio = "16:9",
+  dirty = false,
+  inFlight = "",
+  uploading = false,
+  timer,
+  ref = "",
+  music = "",
+  recording,
+  keys = {},
+  lastWriter,
+  lastVoice;
+const toast = (t) => {
+  clearTimeout(timer);
+  put("toast", t);
+  vis("toast", 1);
+  timer = setTimeout(() => vis("toast", 0), 4600);
+};
+function fail(e) {
+  put("error", (e.message || e) + "  ×");
+  vis("error", true);
+  $("error").scrollIntoView({ block: "nearest" });
+}
+$("error").onclick = () => vis("error", false);
+function attempt(fn) {
+  return async (...a) => {
+    vis("error", false);
+    try {
+      await fn(...a);
+    } catch (e) {
+      fail(e);
+    }
+  };
+}
+function click(id, fn) {
+  $(id).onclick = attempt(fn);
+}
+function opts(id, items, v) {
+  let select = $(id);
+  select.replaceChildren(
+    ...items.map((x) =>
+      Array.isArray(x) ? new Option(x[1], x[0]) : new Option(x, x),
+    ),
+  );
+  if (v !== undefined && items.some((k) => (Array.isArray(k) ? k[0] : k) == v))
+    select.value = v;
+}
+async function request(url, body) {
+  let form = body instanceof FormData,
+    r = await fetch(
+      url,
+      body === undefined
+        ? {}
+        : {
+            method: "POST",
+            headers: {
+              "X-Studio": "4",
+              ...(form ? {} : { "Content-Type": "application/json" }),
+            },
+            body: form ? body : JSON.stringify(body),
+          },
+    );
+  let d = await r.json().catch(() => ({ detail: `HTTP ${r.status}` }));
+  if (!r.ok)
+    throw Error(
+      typeof d.detail === "string"
+        ? d.detail
+        : "Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.",
+    );
+  return d;
+}
+function upload(url, file) {
+  let f = new FormData();
+  f.set("file", file);
+  return request(url, f);
+}
+function route() {
+  const page = ["ai", "projects", "voice"].includes(location.hash.slice(1))
+    ? location.hash.slice(1)
+    : "studio";
+  all("section").forEach((s) => (s.hidden = s.id != page));
+  all("nav a").forEach((a) =>
+    a.classList.toggle("on", a.dataset.page === page),
+  );
+  if (page == "projects") attempt(refresh)();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+const stamp = (n) =>
+  `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
+function box(msg, cls = "") {
+  return `<div class="${cls}">${esc(msg)}</div>`;
+}
+function fileLinks(list) {
+  return (list || [])
+    .map(
+      (f) =>
+        `<a class="${f.name.endsWith(".zip") ? "zip" : ""}" download href="${esc(f.url)}?download=1"><i data-i="download">${icon("download")}</i>${esc(f.name)}</a>`,
+    )
+    .join("");
+}
+function showProjectList() {
+  let visible = data.projects.filter((p) =>
+    p.name.toLowerCase().includes(val("search").toLowerCase()),
+  );
+  put("count", String(data.projects.length));
+  $("library").innerHTML =
+    visible
+      .map(
+        (p) =>
+          `<article class="card"><div class="between"><h3>${esc(p.name)}</h3><span class="tag">${esc(p.stage)}</span></div><p>${stamp(p.seconds)} · ${esc(p.size)} · ${new Date(p.updated * 1000).toLocaleString("vi-VN")}</p><div class="row"><button data-open="${p.id}" class="soft">Mở dự án</button><button data-select="${p.id}">Thêm vào lượt dựng</button></div><div class="links">${fileLinks(p.files.length ? p.files : p.draft)}</div>${p.combined?.length ? '<h3>Trọn bộ</h3><div class="links">' + fileLinks(p.combined) + "</div>" : ""}</article>`,
+      )
+      .join("") || "<p>Chưa có dự án phù hợp.</p>";
+  all("[data-open]").forEach(
+    (el) =>
+      (el.onclick = attempt(async () => {
+        if (!leave()) return;
+        let p = data.projects.find((p) => p.id === el.dataset.open);
+        queue = [p];
+        await openProject(p.id, true);
+        location.hash = "studio";
+      })),
+  );
+  all("[data-select]").forEach(
+    (el) =>
+      (el.onclick = attempt(async () => {
+        let p = data.projects.find((p) => p.id === el.dataset.select);
+        if (queue.length >= 20) throw Error("Tối đa 20 phim.");
+        if (!queue.some((q) => q.id === p.id)) queue.push(p);
+        if (!cur) await openProject(p.id, true);
+        renderQueue();
+        toast(`Đã chọn ${queue.length} phim.`);
+      })),
+  );
+}
+async function refresh() {
+  data = await request("/api/init");
+  showProjectList();
+}
+function leave() {
+  if (inFlight || uploading) {
+    toast("Hãy đợi tác vụ đang chạy hoàn tất.");
+    return false;
+  }
+  return !dirty || confirm("Lời vừa sửa chưa lưu. Tiếp tục và bỏ thay đổi?");
+}
+function renderQueue() {
+  put("amount", `${queue.length} / 20 video`);
+  vis("addmore", queue.length);
+  vis("batch", queue.length > 1);
+  vis("drop", !cur);
+  vis("player", !!cur);
+  $("queue").innerHTML = queue
+    .map(
+      (p, i) =>
+        `<div class="${p.id === cur?.id ? "active" : ""}"><button class="open" data-q="${i}"><span>${i + 1}. ${esc(p.name)}<small>${stamp(p.seconds)} · ${esc(p.stage)} · ${esc(p.subs || "Không có SRT rời")}</small></span></button><button class="small" title="Bỏ khỏi lượt dựng, vẫn giữ dự án" data-rm="${i}">×</button></div>`,
+    )
+    .join("");
+  all("[data-q]").forEach(
+    (el) =>
+      (el.onclick = attempt(async () => {
+        if (leave()) await openProject(queue[+el.dataset.q].id, true);
+      })),
+  );
+  all("[data-rm]").forEach(
+    (el) =>
+      (el.onclick = attempt(async () => {
+        if (!leave()) return;
+        let [p] = queue.splice(+el.dataset.rm, 1);
+        if (p.id === cur?.id) await openProject(queue[0]?.id, true);
+        renderQueue();
+      })),
+  );
+  estimate();
+}
+function estimate() {
+  let msg = "Thời lượng được chốt sau khi đo giọng đọc.";
+  if (val("durMode") !== "auto")
+    msg = "Thời lượng do bạn đặt. Khi chênh lệch quá lớn, hãy sửa độ dài lời.";
+  else if (cur)
+    msg = cur.cuts?.length
+      ? `Đã đo ${stamp(cur.cuts.at(-1).end)} tới cuối phần lời.`
+      : `Dự trù khoảng ${stamp(cur.target)}. Chốt sau khi đo giọng đọc.`;
+  put("estimate", msg);
+}
+function movie(url, title) {
+  $("screen").onerror = () =>
+    put(
+      "caption",
+      title + " · Trình duyệt không phát được MP4 này. Hãy tải tệp để xem.",
+    );
+  $("screen").src = encodeURI(url);
+  put("caption", title);
+}
+function source() {
+  if (cur) {
+    movie(cur.source, cur.size + " · " + stamp(cur.seconds));
+    $("screen").onerror = () =>
+      put(
+        "caption",
+        "Trình duyệt không phát được định dạng gốc. Bấm Xem thử bố cục để tạo đoạn MP4.",
+      );
+  }
+}
+async function openProject(id, restore = false) {
+  const prev = cur?.id;
+  cur = id ? await request("/api/project/" + id) : null;
+  if (cur) queue = queue.map((p) => (p.id === id ? cur : p));
+  if (restore && cur?.settings?.writer) loadSettings(cur.settings);
+  if (prev !== id) {
+    idx = 0;
+    $("title").value = cur?.settings?.title || "";
+    $("manual").value =
+      cur?.settings?.writer == "manual" ? cur.review || "" : "";
+    put("auditText", "");
+    vis("cutVideo", false);
+  }
+  if (cur && prev !== id) source();
+  if (!cur) {
+    $("screen").onerror = null;
+    $("screen").removeAttribute("src");
+    $("screen").load();
+  }
+  $("title").placeholder = cur?.name || "Tự lấy tên theo phim";
+  renderQueue();
+  vis("written", cur?.lines?.length > 0);
+  vis("timeline", cur?.cuts?.length > 0);
+  vis("outputs", cur?.files?.length > 0 || cur?.combined?.length > 0);
+  $("linesBox").innerHTML = (cur?.lines || [])
+    .map(
+      (x, i) =>
+        `<textarea aria-label="Đoạn ${i + 1}" rows="2">${esc(x)}</textarea>`,
+    )
+    .join("");
+  dirty = false;
+  put("lineCount", `${cur?.lines?.length || 0} đoạn lời`);
+  put("report", cur?.report);
+  $("docs").innerHTML = fileLinks(cur?.draft);
+  $("downloads").innerHTML =
+    fileLinks(cur?.files) +
+    (cur?.combined?.length ? "<h3>Trọn bộ</h3>" + fileLinks(cur.combined) : "");
+  if (cur?.cuts?.length) renderCuts(Math.min(idx, cur.cuts.length - 1));
+}
+let stillTimer;
+function showStills() {
+  clearTimeout(stillTimer);
+  if (!cur?.cuts?.length) return;
+  stillTimer = setTimeout(() => {
+    if (!cur?.cuts?.length) return;
+    const at = (id, time) => {
+      $(id).src =
+        "/api/still/" + cur.id + "?ms=" + Math.max(0, Math.round(1000 * time));
+    };
+    at("stillIn", +val("cin"));
+    at("stillOut", +val("cout") - 0.043);
+  }, 230);
+}
+function renderCuts(i) {
+  idx = i;
+  let lines = cur.cuts,
+    c = lines[i];
+  put(
+    "summary",
+    `${lines.length} đoạn · ${lines.filter((x) => !x.approved && !x.match.startsWith("AI")).length} cần duyệt`,
+  );
+  for (const [id, html] of [
+    [
+      "strip",
+      lines.map(
+        (x, i) =>
+          `<button data-c="${i}" style="width:${Math.min(220, (x.end - x.start) * 20)}px">${esc(x.code)}</button>`,
+      ),
+    ],
+    [
+      "cutlist",
+      lines.map(
+        (x, i) =>
+          `<button data-c="${i}"><span class="cuttime">${stamp(x.start)} ${x.approved ? "✓" : x.match.startsWith("AI") ? "AI" : "•"}</span><span>${esc(x.text)}</span></button>`,
+      ),
+    ],
+  ]) {
+    let el = $(id);
+    el.innerHTML = html.join("");
+    Array.from(el.children).forEach((b, n) => {
+      b.classList.toggle("on", n === i);
+      b.onclick = () => renderCuts(n);
+    });
+    let b = el.children[i];
+    if (id == "strip")
+      el.scrollLeft = b.offsetLeft - el.offsetLeft - el.clientWidth / 2;
+    else el.scrollTop = b.offsetTop - el.offsetTop - 80;
+  }
+  $("segmentAudio").src = c.audio;
+  $("line").value = c.text;
+  $("cin").value = c.source_in;
+  $("cout").value = c.source_out;
+  put("cutName", `Đoạn ${i + 1} · ${(c.end - c.start).toFixed(2)} giây`);
+  put("match", c.match);
+  opts(
+    "candidate",
+    [
+      ["", "Chỉnh mốc trực tiếp"],
+      ...cur.candidates.map((v) => [
+        v.index,
+        `Cảnh ${v.index} · ${v.start.toFixed(2)} – ${v.end.toFixed(2)} giây`,
+      ]),
+    ],
+    c.clip_id ?? "",
+  );
+  vis("cutVideo", false);
+  $("cutVideo").pause();
+  showStills();
+}
+function setmode(v) {
+  manual = v;
+  vis("autoText", !v);
+  vis("manualBox", v);
+  all("#writingMode button").forEach((b) =>
+    b.classList.toggle("on", b.dataset.mode == (v ? "manual" : "ai")),
+  );
+  $("script").innerHTML =
+    `<i data-i="pen">${icon(v ? "pen" : "spark")}</i>${v ? "Dùng lời đã nhập" : "Viết kịch bản"}`;
+  put(
+    "writerBadge",
+    manual ? "Tự nhập lời" : data.writers[val("writer")]?.name,
+  );
+}
+function setRatio(r) {
+  ratio = r;
+  all("#ratio button").forEach((b) =>
+    b.classList.toggle("on", b.dataset.value === r),
+  );
+}
+function modelMenu(ids) {
+  opts("modelList", ids);
+  $("modelChips").innerHTML = ids
+    .slice(0, 4)
+    .map((v) => `<button class="chip small">${esc(v)}</button>`)
+    .join("");
+  all(".chip").forEach(
+    (b) =>
+      (b.onclick = () => {
+        $("model").value = b.textContent;
+        put("testResult", "");
+      }),
+  );
+}
+function writerChanged() {
+  if (lastWriter) keys["w" + lastWriter] = val("writer_key");
+  lastWriter = val("writer");
+  $("writer_key").value = keys["w" + lastWriter] || "";
+  let w = data.writers[lastWriter];
+  $("model").value = w.models[0];
+  $("vision_model").value = "";
+  $("vision").checked = !["groq", "ollama", "custom"].includes(lastWriter);
+  vis("visionBox", $("vision").checked);
+  vis("keyBox", lastWriter != "ollama");
+  modelMenu(w.models);
+  put("testResult", "");
+  put(
+    "aiHint",
+    lastWriter === "ollama"
+      ? "Dùng máy chủ Ollama đang mở trên PC. Hãy nạp danh sách model đã cài."
+      : lastWriter === "custom"
+        ? "Đặt LLM_BASE_URL trong tệp .env trên PC. Nhập local nếu máy chủ nội bộ không yêu cầu khóa."
+        : w.configured
+          ? "Đã có khóa cấu hình trên PC."
+          : "Dùng khóa API của " + w.name + ".",
+  );
+  setmode(false);
+}
+function voiceInfo() {
+  let mode = val("voice_provider"),
+    label = data.voices[mode].name;
+  let who =
+    val("voice_id") && ["api", "elevenlabs_tts"].includes(mode)
+      ? val("voice_id")
+      : val("speaker");
+  if (mode === "edge_tts" && who === "vi-VN-NamMinhNeural") who = "Nam Minh";
+  if (mode === "piper_tts") who = "VAIS";
+  if (
+    mode === "elevenlabs_tts" &&
+    $("speaker").selectedOptions[0]?.value === who
+  )
+    who = $("speaker").selectedOptions[0]?.textContent;
+  put("voiceName", who || label);
+  put("voiceService", label + " · " + val("voice_model"));
+  put("quickResult", "");
+}
+function chooseVoiceModel(v) {
+  let kind = val("voice_provider"),
+    m = data.voices[kind].models[val("voice_model")] || [];
+  const vietnameseNames = {
+    "vi-VN-NamMinhNeural": "Nam Minh · Việt Nam",
+    "vi_VN-vais1000-medium": "VAIS · Tiếng Việt",
+    "en-US-GuyNeural": "Guy · Mỹ",
+    "en-US-JennyNeural": "Jenny · Mỹ",
+    "ja-JP-KeitaNeural": "Keita · Nhật",
+    "ko-KR-InJoonNeural": "InJoon · Hàn",
+    "zh-CN-YunxiNeural": "Yunxi · Trung",
+  };
+  opts(
+    "speaker",
+    m.map((id) => [id, vietnameseNames[id] || id]),
+    v,
+  );
+  vis("voiceBox", m.length);
+  vis("idBox", ["elevenlabs_tts", "api"].includes(kind));
+  $("voice_id").value = v || "";
+  if (kind === "elevenlabs_tts" && v && m.length === 0) $("voice_id").value = v;
+  voiceInfo();
+}
+function voiceChanged(restoreModel, speaker) {
+  if (lastVoice) keys["v" + lastVoice] = val("voice_key");
+  lastVoice = val("voice_provider");
+  $("voice_key").value = keys["v" + lastVoice] || "";
+  let k = lastVoice,
+    d = data.voices[k];
+  opts("voice_model", Object.keys(d.models), restoreModel);
+  vis("refBox", k == "local");
+  vis("piperBox", k == "piper_tts");
+  vis("regionBox", k == "azure_tts");
+  vis("voiceKeyBox", d.key);
+  vis("fetchVoices", ["elevenlabs_tts", "azure_tts"].includes(k));
+  vis("directionBox", ["openai_tts", "gemini_tts"].includes(k));
+  put(
+    "voiceHint",
+    d.configured
+      ? "Đã có khóa cấu hình trên PC."
+      : k === "api"
+        ? "Dùng OMNIVOICE_API_URL trong .env. Khóa tùy theo máy chủ."
+        : ["openai_tts", "gemini_tts"].includes(k)
+          ? "Có thể bỏ trống khi dùng chung khóa với model viết cùng hãng."
+          : "Cần khóa dịch vụ cho giọng này.",
+  );
+  put(
+    "piperState",
+    data.piper
+      ? "Đã có dữ liệu VAIS trên PC."
+      : "Cài một lần để đọc ngoại tuyến.",
+  );
+  vis("piper", !data.piper);
+  chooseVoiceModel(speaker);
+}
+function ranges() {
+  all("output").forEach((o) => {
+    let k = o.getAttribute("for");
+    o.textContent =
+      val(k) +
+      (["speed", "tempo"].includes(k) ? "×" : k === "sharp" ? "" : "%");
+  });
+}
+function optionsChanged() {
+  vis("duration", val("durMode") === "manual");
+  vis("cropBox", val("crop") === "manual");
+  vis("rangeBox", val("skip") === "manual");
+  vis("visionBox", $("vision").checked);
+  $("worker_count").disabled = !!val("series");
+  estimate();
+  ranges();
+}
+const ids =
+    "title genre style characters skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause volume music_volume audio whisper model vision_model worker_count".split(
+      " ",
+    ),
+  flags = "strict intro outro zoom metadata vision".split(" ");
+function settings() {
+  let k = val("voice_provider"),
+    v = ["api", "elevenlabs_tts"].includes(k)
+      ? val("voice_id").trim()
+      : val("speaker");
+  let s = {
+    ratio,
+    writer: manual ? "manual" : val("writer"),
+    voice_provider: k,
+    voice_model: val("voice_model"),
+    voice: v,
+    series: !!val("series"),
+    duration: val("durMode") === "auto" ? 0 : +val("duration"),
+    export_srt: val("extra") ? [val("extra")] : [],
+    music,
+    ref,
+  };
+  for (let id of ids) s[id] = val(id);
+  for (let id of flags) s[id] = $(id).checked;
+  return s;
+}
+function loadSettings(s) {
+  music = s.music || "";
+  put("musicState", music ? "Dùng tệp nhạc của dự án." : "");
+  $("music").value = "";
+  if (s.writer && s.writer != "manual" && s.writer !== val("writer")) {
+    $("writer").value = s.writer;
+    writerChanged();
+  }
+  if (s.voice_provider) {
+    $("voice_provider").value = s.voice_provider;
+    voiceChanged(s.voice_model, s.voice);
+  }
+  for (let id of ids) if (s[id] !== undefined) $(id).value = s[id];
+  for (let id of flags) if (s[id] !== undefined) $(id).checked = s[id];
+  $("tempo").value = val("speed");
+  $("extra").value = s.export_srt?.[0] || "";
+  $("durMode").value = s.duration ? "manual" : "auto";
+  $("duration").value = s.duration || 6;
+  setRatio(s.ratio || "16:9");
+  setmode(s.writer === "manual");
+  optionsChanged();
+}
+function payload() {
+  let o = settings();
+  return {
+    ...o,
+    voice_key:
+      val("voice_key") ||
+      (o.voice_provider === val("writer") + "_tts" &&
+      ["openai", "gemini"].includes(val("writer"))
+        ? val("writer_key")
+        : ""),
+    writer_key: val("writer_key"),
+    reference_text: val("reference_text"),
+    consent: $("consent").checked,
+  };
+}
+
+async function ingest(files) {
+  if (!files.length || !leave()) return;
+  let vids = files.filter((f) => !f.name.toLowerCase().endsWith(".srt")),
+    subs = files.filter((f) => f.name.toLowerCase().endsWith(".srt"));
+  if (vids.length + queue.length > 20) throw Error("Một lượt tối đa 20 phim.");
+  uploading = true;
+  vis("working", true);
+  vis("cancel", false);
+  put("progress", "");
+  try {
+    let last;
+    for (let [n, f] of vids.entries()) {
+      put("workTitle", `Đang nhập ${n + 1}/${vids.length} · ${f.name}`);
+      last = await upload("/api/video", f);
+      queue.push(last);
+      renderQueue();
+    }
+    const stem = (name) => name.replace(/\.[^.]+$/, "").toLowerCase();
+    for (let f of subs) {
+      let match = queue.filter((p) => p.name.toLowerCase() == stem(f.name));
+      let p =
+        match.length === 1
+          ? match[0]
+          : !vids.length && subs.length === 1
+            ? cur
+            : vids.length == 1 && subs.length == 1
+              ? last
+              : null;
+      if (!p)
+        throw Error(
+          "Không xác định được tập cho " +
+            f.name +
+            ". Chọn tập rồi thêm lại SRT.",
+        );
+      const d = await upload("/api/srt/" + p.id, f);
+      Object.assign(p, d);
+    }
+  } finally {
+    uploading = false;
+    vis("working", false);
+    vis("cancel", true);
+    if (queue.length) await openProject(cur?.id || queue[0].id);
+    await refresh();
+  }
+}
+function setBusy(id) {
+  inFlight = id;
+  vis("working", !!id);
+  all(".run").forEach((b) => (b.disabled = !!id));
+  $("cancel").disabled = false;
+}
+async function watch(id) {
+  setBusy(id);
+  vis("cancel", true);
+  put("workTitle", "Đang chuẩn bị");
+  put("progress", "");
+  $("working").scrollIntoView({ block: "nearest" });
+  try {
+    let j;
+    do {
+      j = await request("/api/job/" + id);
+      put(
+        "workTitle",
+        j.message ||
+          `${j.rows.filter((r) => r.ok).length}/${j.rows.length} phim · Đang xử lý`,
+      );
+      $("progress").innerHTML = j.rows
+        .map(
+          (r) =>
+            `<div class="jobTitle ${r.ok === false ? "bad" : ""}"><strong>${esc(r.name)}</strong><span>${esc(r.message)} · ${r.percent}%</span></div><progress max="100" value="${r.percent}"></progress>`,
+        )
+        .join("");
+      if (!j.done) await new Promise((r) => setTimeout(r, 650));
+    } while (!j.done);
+    let row = j.rows[0],
+      d = row.data || {};
+    if (!["frame", "preview", "audit"].includes(j.action)) {
+      await refresh();
+      queue = queue.map((p) => data.projects.find((q) => q.id === p.id) || p);
+      await openProject(j.ids[0]);
+    }
+    if (j.error) throw Error(j.error);
+    if (j.rows.some((r) => !r.ok))
+      throw Error(
+        j.rows
+          .filter((r) => !r.ok)
+          .map((r) => r.name + " · " + r.message)
+          .join(" / "),
+      );
+    if (d.preview) {
+      if (j.action === "frame") {
+        movie(d.preview + "?v=" + Date.now(), d.hint);
+        $("player").scrollIntoView({ block: "nearest" });
+        $("screen")
+          .play()
+          .catch(() => {});
+      } else {
+        vis("cutVideo", true);
+        $("cutVideo").src = d.preview;
+        $("cutVideo")
+          .play()
+          .catch(() => {});
+        $("cutVideo").scrollIntoView({ block: "nearest" });
+      }
+    }
+    if (d.audit)
+      put(
+        "auditText",
+        d.audit.length
+          ? d.audit.map((x) => x.join(" · ")).join("\n")
+          : "Whisper chưa phát hiện khác biệt.",
+      );
+    toast(j.message || row.message);
+    if (j.action == "voice" || j.action == "revoice")
+      $("timeline").scrollIntoView({ block: "start" });
+    if (j.action == "script") $("written").scrollIntoView({ block: "nearest" });
+    if (d.film) {
+      movie(cur.files.find((x) => x.name === d.film).url, d.hint);
+      $("outputs").scrollIntoView({ block: "nearest" });
+    }
+  } finally {
+    setBusy("");
+  }
+}
+async function run(action) {
+  if (!cur) throw Error("Chọn video nguồn trước.");
+  if (inFlight || uploading) throw Error("Đang xử lý dự án.");
+  if (dirty && action != "lines")
+    throw Error("Bấm Lưu lời đã sửa trước khi chạy tiếp.");
+  let s = payload();
+  if (
+    action == "auto" &&
+    queue.some((x) => x.draft?.length) &&
+    !confirm(
+      "Chạy tự động sẽ viết lại kịch bản. Dùng Xuất MP4 nếu muốn giữ lời đang có. Viết lại?",
+    )
+  )
+    return;
+  if (action == "auto" || action == "script") {
+    if (!manual && !s.writer_key && !data.writers[s.writer].configured) {
+      location.hash = "ai";
+      throw Error(
+        "Nhập khóa của dịch vụ viết hoặc chọn Tự nhập lời trong mục Dựng phim.",
+      );
+    }
+    if (manual) s.manual = val("manual");
+  }
+  if (["lines"].includes(action))
+    s.lines = all("#linesBox textarea").map((t) => t.value);
+  if (["cut", "preview", "revoice"].includes(action)) {
+    s.sid = cur.cuts[idx].sentence_id;
+    s.line = val("line");
+    s.cin = val("cin");
+    s.cout = val("cout");
+  }
+  if (action == "frame")
+    s.at =
+      $("screen").getAttribute("src") === encodeURI(cur.source)
+        ? $("screen").currentTime || 0
+        : 0;
+  s.ids = action == "auto" ? queue.map((p) => p.id) : [cur.id];
+  let response = await request("/api/run/" + action, s);
+  await watch(response.id);
+}
+async function test(btn, kind, task) {
+  let el = $(btn),
+    old = el.innerHTML;
+  el.textContent = "Đang kiểm tra…";
+  el.disabled = true;
+  try {
+    let info = payload();
+    if (kind == "models" || kind == "writer") info.writer = val("writer");
+    if (kind == "sample") {
+      info.sample = val("sample");
+      info.writer = val("writer");
+    }
+    let response = await request("/api/check/" + kind, info);
+    task(response);
+  } catch (e) {
+    if (["writer", "models"].includes(kind))
+      $("testResult").innerHTML = box(e.message, "bad");
+    else if (kind == "sample")
+      $(btn == "quickSample" ? "quickResult" : "samples").innerHTML =
+        box(e.message, "bad") +
+        $(btn == "quickSample" ? "quickResult" : "samples").innerHTML;
+    else throw e;
+  } finally {
+    el.innerHTML = old;
+    el.disabled = false;
+  }
+}
+async function sound(btn) {
+  let name = $("voiceName").textContent + " · " + val("speed") + "×",
+    slot = btn === "quickSample" ? "quickResult" : "samples";
+  await test(btn, "sample", (r) => {
+    const link = "/audio/" + r.file;
+    let html = `<div><strong>${esc(name)}</strong><p>${esc(r.message)}</p><audio controls src="${link}"></audio><a href="${link}?download=1" download>Tải WAV</a></div>`;
+    if (slot === "quickResult") $("quickResult").innerHTML = html;
+    $("samples").insertAdjacentHTML("afterbegin", html);
+    $(slot)
+      .querySelector("audio")
+      .play()
+      .catch(() => {});
+  });
+}
+async function setAudio(file, k) {
+  if (k == "ref") ref = "";
+  else music = "";
+  put(k + "State", file ? "Đang nạp…" : "");
+  if (!file) return;
+  let r = await upload("/api/audio?kind=" + k, file);
+  if (k == "ref") ref = r.file;
+  else music = r.file;
+  put(k + "State", r.message);
+}
+function bind() {
+  click("help", () => $("guide").showModal());
+  click("close", () => $("guide").close());
+  click("add", () => $("file").click());
+  click("addsub", () => $("srt").click());
+  click("source", source);
+  click("drop", () => $("file").click());
+  $("drop").onkeydown = (e) => {
+    if (e.target === $("drop") && [" ", "Enter"].includes(e.key)) {
+      e.preventDefault();
+      $("file").click();
+    }
+  };
+  $("drop").ondragover = (e) => {
+    e.preventDefault();
+    $("drop").classList.add("hover");
+  };
+  $("drop").ondragleave = () => $("drop").classList.remove("hover");
+  $("drop").ondrop = attempt(async (e) => {
+    e.preventDefault();
+    $("drop").classList.remove("hover");
+    await ingest([...e.dataTransfer.files]);
+  });
+  for (let k of ["file", "srt"])
+    $(k).onchange = attempt(async (e) => {
+      let fs = [...e.target.files];
+      e.target.value = "";
+      await ingest(fs);
+    });
+  for (let k of ["music", "ref"])
+    $(k).onchange = attempt((e) => setAudio(e.target.files[0], k));
+  click("new", async () => {
+    if (!leave()) return;
+    music = "";
+    $("music").value = "";
+    put("musicState", "");
+    queue = [];
+    await openProject(null);
+    $("characters").value = "";
+    $("manual").value = "";
+    $("title").value = "";
+    $("ranges").value = "";
+    toast("Đã mở dự án mới. Dự án cũ vẫn được giữ.");
+  });
+  click("refresh", refresh);
+  $("search").oninput = showProjectList;
+  all("#ratio button").forEach(
+    (b) => (b.onclick = () => setRatio(b.dataset.value)),
+  );
+  all("#writingMode button").forEach(
+    (b) => (b.onclick = () => setmode(b.dataset.mode === "manual")),
+  );
+  $("writer").onchange = writerChanged;
+  $("voice_provider").onchange = () => {
+    voiceChanged();
+    if (["piper_tts", "edge_tts", "azure_tts"].includes(val("voice_provider")))
+      $("language").value = "vi";
+  };
+  $("language").onchange = () => {
+    if (val("voice_provider") === "edge_tts") {
+      const match = [...$("speaker").options].find((x) =>
+        x.value.startsWith(val("language") + "-"),
+      );
+      if (match) {
+        $("speaker").value = match.value;
+        voiceInfo();
+      }
+    }
+  };
+  $("voice_model").onchange = () => chooseVoiceModel();
+  $("speaker").onchange = () => {
+    if (val("voice_provider") === "edge_tts")
+      $("language").value = val("speaker").slice(0, 2);
+    if (val("voice_provider") === "elevenlabs_tts")
+      $("voice_id").value = val("speaker");
+    voiceInfo();
+  };
+  $("voice_id").oninput = voiceInfo;
+  all("[data-demo]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        $("voice_provider").value = b.dataset.demo;
+        voiceChanged();
+        toast("Đã chọn " + $("voiceName").textContent);
+      }),
+  );
+  for (let k of ["durMode", "skip", "crop", "vision", "series"])
+    $(k).onchange = optionsChanged;
+  all("input[type=range]").forEach(
+    (el) =>
+      (el.oninput = () => {
+        if (el.id === "tempo") $("speed").value = el.value;
+        if (el.id === "speed") $("tempo").value = el.value;
+        ranges();
+      }),
+  );
+  for (let id of ["model", "writer_key", "vision_model", "vision"])
+    $(id).oninput = () => put("testResult", "");
+  click("fetchModels", () =>
+    test("fetchModels", "models", (r) => {
+      modelMenu(r.items.map((x) => x[0]));
+      $("testResult").innerHTML = box(r.message);
+      $("model").value = "";
+      $("model").focus();
+    }),
+  );
+  click("fetchVoices", () =>
+    test("fetchVoices", "voices", (r) => {
+      opts("speaker", r.items);
+      vis("voiceBox", true);
+      $("speaker").onchange();
+      toast(r.message);
+    }),
+  );
+  click("connect", () =>
+    test(
+      "connect",
+      "writer",
+      (r) =>
+        ($("testResult").innerHTML = box(r.message, r.partial ? "warn" : "")),
+    ),
+  );
+  click("piper", () =>
+    test("piper", "piper", (r) => {
+      data.piper = true;
+      vis("piper", false);
+      put("piperState", r.message);
+    }),
+  );
+  for (let id of ["sampleBtn", "quickSample"]) click(id, () => sound(id));
+  click("record", async () => {
+    if (recording?.state == "recording") {
+      recording.stop();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+      throw Error("Trình duyệt chưa cho phép mic. Hãy tải bản ghi âm có sẵn.");
+    let stream = await navigator.mediaDevices.getUserMedia({ audio: true }),
+      chunks = [];
+    const recorder = (recording = new MediaRecorder(stream));
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    recorder.onstop = attempt(async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      put("record", "Thu âm");
+      await setAudio(
+        new File(chunks, "mau.webm", { type: recorder.mimeType }),
+        "ref",
+      );
+    });
+    recorder.start();
+    put("record", "Dừng thu");
+    setTimeout(() => {
+      if (recorder.state == "recording") recorder.stop();
+    }, 29000);
+  });
+  click("prev", () => renderCuts(Math.max(0, idx - 1)));
+  click("next", () => renderCuts(Math.min(cur.cuts.length - 1, idx + 1)));
+  $("candidate").onchange = () => {
+    const a = cur.candidates.find((c) => String(c.index) == val("candidate")),
+      c = cur.cuts[idx];
+    if (a) {
+      $("cin").value = a.start;
+      $("cout").value = Math.min(a.end, a.start + c.end - c.start).toFixed(3);
+      showStills();
+    }
+  };
+  $("cin").oninput = $("cout").oninput = showStills;
+  const pane = document.querySelector("#studio aside");
+  new ResizeObserver(() => {
+    pane.style.setProperty("--height", pane.offsetHeight + "px");
+  }).observe(pane);
+  $("linesBox").oninput = () => {
+    dirty = true;
+  };
+  all(".run").forEach((el) =>
+    click(el.id, () => run(el.id === "voiceRun" ? "voice" : el.id)),
+  );
+  click("cancel", async () => {
+    if (inFlight) {
+      let t = await request("/api/cancel/" + inFlight, {});
+      toast(t.message);
+      $("cancel").disabled = true;
+    }
+  });
+  document.addEventListener(
+    "play",
+    (e) =>
+      all("audio,video").forEach((a) => {
+        if (a !== e.target) a.pause();
+      }),
+    true,
+  );
+}
+async function start() {
+  await refresh();
+  opts(
+    "writer",
+    Object.entries(data.writers).map(([k, v]) => [k, v.name]),
+  );
+  opts(
+    "voice_provider",
+    Object.entries(data.voices).map(([k, v]) => [k, v.name]),
+  );
+  opts(
+    "genre",
+    Object.entries(data.genres).map(([k, v]) => [k, v]),
+    "movie_review",
+  );
+  $("region").value = data.region;
+  writerChanged();
+  voiceChanged();
+  bind();
+  optionsChanged();
+  route();
+  if (!data.tools.ffmpeg || !data.tools.ffprobe)
+    fail("Thiếu FFmpeg hoặc ffprobe trên PC.");
+  if (data.running.length) {
+    const job = data.running[0];
+    queue = job.ids.map((id) => data.projects.find((p) => p.id === id));
+    await openProject(job.ids[0], true);
+    await watch(job.id);
+  }
+}
+attempt(start)();

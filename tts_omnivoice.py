@@ -258,6 +258,7 @@ def _synth_gemini_tts_wav(
     out_wav: Path,
     cancel_event: Optional[threading.Event] = None,
     language: str = "vi",
+    direction: str = "",
 ) -> Tuple[np.ndarray, float]:
     check_cancelled(cancel_event)
     if not api_key:
@@ -269,6 +270,8 @@ def _synth_gemini_tts_wav(
         if language == "vi"
         else f"natural narrator in {language}"
     )
+    if direction:
+        style += ". " + direction
     if emotion_tag != "neutral":
         style = f"{style}, {emotion_tag}"
 
@@ -358,8 +361,37 @@ def _cloud_voice(
         if language == "vi"
         else f"Read the text verbatim in {language}. Natural narrative delivery, {emotion}."
     )
+    if cfg.voice_direction:
+        style += " " + cfg.voice_direction
     raw = wav.with_suffix(".speech")
     check_cancelled(cancel_event)
+    if cfg.mode == "azure_tts":
+        from xml.sax.saxutils import escape
+
+        if not cfg.api_key or not re.fullmatch(r"[a-z0-9]{3,36}", cfg.azure_region):
+            raise ValueError("Azure Speech cần khóa và mã vùng hợp lệ, ví dụ southeastasia.")
+        if not re.fullmatch(r"[a-zA-Z0-9:._-]{3,96}", cfg.azure_voice):
+            raise ValueError("Chọn tên giọng Azure hợp lệ.")
+        locale = cfg.azure_voice[:5] if re.match(r"[a-z]{2}-[A-Z]{2}-", cfg.azure_voice) else "vi-VN"
+        ssml = f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{locale}"><voice name="{cfg.azure_voice}">{escape(text)}</voice></speak>'
+        response = _post_audio(
+            f"https://{cfg.azure_region}.tts.speech.microsoft.com/cognitiveservices/v1",
+            cancel_event,
+            headers={
+                "Ocp-Apim-Subscription-Key": cfg.api_key,
+                "Content-Type": "application/ssml+xml",
+                "X-Microsoft-OutputFormat": "riff-24khz-16bit-mono-pcm",
+                "User-Agent": "ReviewStudio4",
+            },
+            data=ssml.encode("utf-8"),
+            timeout=(8, 45),
+        )
+        if not response.ok:
+            raise RuntimeError(
+                f"Azure Speech HTTP {response.status_code}. Kiểm tra khóa, vùng, tên giọng và hạn mức."
+            )
+        raw.write_bytes(response.content)
+        return _read_audio(raw, wav, cancel_event, tempo=speed)
     if cfg.mode == "elevenlabs_tts":
         if not cfg.elevenlabs_api_key or not cfg.elevenlabs_voice_id:
             raise ValueError("ElevenLabs cần API key và Voice ID.")
@@ -397,7 +429,9 @@ def _cloud_voice(
             timeout=(8, 45),
         )
         if not response.ok:
-            raise RuntimeError(f"OpenAI Speech trả về HTTP {response.status_code}. Kiểm tra model, giọng và hạn mức.")
+            raise RuntimeError(
+                f"OpenAI Speech trả về HTTP {response.status_code}. Kiểm tra model, giọng và hạn mức."
+            )
         raw.write_bytes(response.content)
         return _read_audio(raw, wav, cancel_event)
 
@@ -507,7 +541,10 @@ def _synth_piper_tts_wav(
 
 @lru_cache(maxsize=1)
 def _piper_instance(path, stamp):
-    from piper_tts import PiperVoice
+    try:
+        from piper_tts import PiperVoice
+    except ImportError:
+        from piper import PiperVoice
 
     return PiperVoice.load(path)
 
@@ -643,14 +680,18 @@ class OmniVoiceSynthesizer:
                 out_wav,
                 cancel_event,
                 language,
+                self.cfg.voice_direction,
             )
-        if self.cfg.mode in ("openai_tts", "elevenlabs_tts"):
+        if self.cfg.mode in ("openai_tts", "elevenlabs_tts", "azure_tts"):
             return _cloud_voice(self.cfg, text, eff_speed, emotion_tag, language, out_wav, cancel_event)
         if self.cfg.mode == "piper_tts":
             try:
                 from piper_tts import SynthesisConfig
             except ImportError:
-                return _synth_piper_tts_wav(text, self.cfg.piper_model, eff_speed, out_wav, cancel_event)
+                try:
+                    from piper import SynthesisConfig
+                except ImportError:
+                    return _synth_piper_tts_wav(text, self.cfg.piper_model, eff_speed, out_wav, cancel_event)
             if self._piper_voice is None:
                 path = _require_piper_model(self.cfg.piper_model)
                 self._piper_voice = _piper_instance(
@@ -743,6 +784,7 @@ class OmniVoiceSynthesizer:
             "local": 500,
             "openai_tts": 650,
             "elevenlabs_tts": 950,
+            "azure_tts": 750,
         }[self.cfg.mode]
         groups: List[List[str]] = [[]]
         group_length = 0
@@ -882,7 +924,9 @@ def synthesize_script_audio(
         return raw, duration, cues
 
     results = []
-    worker_count = {"edge_tts": 3, "openai_tts": 2, "elevenlabs_tts": 2, "gemini_tts": 2}.get(cfg.mode, 1)
+    worker_count = {"edge_tts": 3, "openai_tts": 2, "elevenlabs_tts": 2, "gemini_tts": 2, "azure_tts": 2}.get(
+        cfg.mode, 1
+    )
     if worker_count > 1 and len(script.segments) > 1:
         with ThreadPoolExecutor(max_workers=worker_count) as pool:
             # Probe the selected provider on the first segment before queueing the rest.

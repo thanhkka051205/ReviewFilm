@@ -407,7 +407,11 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
     from openai import OpenAI
 
     client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=75, max_retries=1)
-    sampling = {} if llm_cfg.model.startswith(("gpt-5", "o1", "o3", "o4")) else {"temperature": llm_cfg.temperature}
+    sampling = (
+        {}
+        if llm_cfg.model.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+        else {"temperature": llm_cfg.temperature}
+    )
     resp = client.chat.completions.create(
         model=llm_cfg.model,
         **sampling,
@@ -761,7 +765,9 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             name = str(person.get("name") or "").strip() if isinstance(person, dict) else ""
             if (
                 name
-                and (name.casefold() in proof.casefold() or any(name == p.get("name") for p in cfg.character_roster))
+                and (
+                    name.casefold() in proof.casefold() or any(name == p.get("name") for p in cfg.character_roster)
+                )
                 and person.get("evidence")
                 and str(person["evidence"]) in proof
             ):
@@ -791,7 +797,9 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
     notes.update(context)
     notes["cast"] = cast
     notes["roster"] = cfg.character_roster
-    clip_ids = [c["clip_index"] for c in all_clips if not (c.get("visual_description") or c.get("dialogue_context"))]
+    clip_ids = [
+        c["clip_index"] for c in all_clips if not (c.get("visual_description") or c.get("dialogue_context"))
+    ]
     if clip_ids:
         notes["checks"].append(
             "Thiếu cả hình mẫu và thoại ở các cảnh "
@@ -831,7 +839,11 @@ def editorial_details(raw, text, indices, language):
         return result
     safe = []
     for part in parts:
-        if not isinstance(part, dict) or type(part.get("clip_index")) is not int or part["clip_index"] not in indices:
+        if (
+            not isinstance(part, dict)
+            or type(part.get("clip_index")) is not int
+            or part["clip_index"] not in indices
+        ):
             return result
         try:
             words = _sanitize_for_tts_and_platform(str(part.get("text") or ""), language)
@@ -894,7 +906,9 @@ def generate_review_script(
         if cfg.source_srt and cfg.source_srt.exists():
             transcript = parse_srt_file(cfg.source_srt)
             if not transcript:
-                raise ValueError("Tệp SRT không đọc được hoặc không có câu nào. Kiểm tra mã UTF-8 và mốc thời gian.")
+                raise ValueError(
+                    "Tệp SRT không đọc được hoặc không có câu nào. Kiểm tra mã UTF-8 và mốc thời gian."
+                )
         else:
             transcript = embedded_subtitles(cfg.input_video, cfg.output_dir, cancel_event)
         if not transcript:

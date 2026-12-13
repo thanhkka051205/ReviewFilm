@@ -387,7 +387,12 @@ def prepare_timeline(
                         continue
                     label = "AI · " + reason if ai and at - 0.05 <= prefer <= at + size + 0.05 else "Cần duyệt cảnh"
                     cut = TimelineCut(
-                        sentence.segment_id, parent.segment_id, option.index, round(at, 3), round(at + size, 3), label
+                        sentence.segment_id,
+                        parent.segment_id,
+                        option.index,
+                        round(at, 3),
+                        round(at + size, 3),
+                        label,
                     )
                     break
                 if cut is None:
@@ -694,7 +699,9 @@ def export_timeline(
 ) -> tuple[Path, dict[str, Path]]:
     check_cancelled(cancel_event)
     resolve_auto_crop(cfg, cancel_event)
-    pending = [str(cut.sentence_id) for cut in timeline.cuts if not cut.approved and not cut.match.startswith("AI ·")]
+    pending = [
+        str(cut.sentence_id) for cut in timeline.cuts if not cut.approved and not cut.match.startswith("AI ·")
+    ]
     for previous, current in zip(timeline.cuts, timeline.cuts[1:]):
         if current.source_in < previous.source_out - 0.001:
             raise ValueError(

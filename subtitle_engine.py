@@ -153,7 +153,9 @@ def _clamp_cue_end(start: float, proposed_end: float, window_end: float) -> floa
     """Enforce OpenMontage 0.5s min / 5.0s max cue duration within the available window."""
     dur = proposed_end - start
     clamped_dur = max(MIN_CUE_DURATION_SEC, min(MAX_CUE_DURATION_SEC, dur))
-    return min(window_end, max(start + min(MIN_CUE_DURATION_SEC, max(0.25, window_end - start)), start + clamped_dur))
+    return min(
+        window_end, max(start + min(MIN_CUE_DURATION_SEC, max(0.25, window_end - start)), start + clamped_dur)
+    )
 
 
 def build_cues_for_segments(

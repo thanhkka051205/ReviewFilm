@@ -12,6 +12,19 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 load_dotenv()
 
 
+def private_media_path():
+    """Prefer an isolated Windows FFmpeg installation when setup had to add one."""
+    if os.name == "nt":
+        import sys
+
+        directory = Path(sys.prefix) / "Lib" / "site-packages" / "ffmpeg" / "binaries" / "bin"
+        if all((directory / n).is_file() for n in ("ffmpeg.exe", "ffprobe.exe")):
+            os.environ["PATH"] = str(directory) + os.pathsep + os.environ.get("PATH", "")
+
+
+private_media_path()
+
+
 def gemini_generate_with_fallback(client, primary_model: str, contents, gen_config):
     """Retry a single transient outage, preserving the chosen model."""
     for attempt in range(2):
@@ -186,7 +199,9 @@ class VoiceProfile(BaseModel):
 
 
 class OmniVoiceConfig(BaseModel):
-    mode: Literal["local", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts"] = Field(
+    mode: Literal[
+        "local", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts", "azure_tts"
+    ] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
     edge_voice: str = Field(default=os.getenv("EDGE_TTS_VOICE", "vi-VN-NamMinhNeural"))
@@ -199,6 +214,9 @@ class OmniVoiceConfig(BaseModel):
     elevenlabs_api_key: Optional[str] = Field(default_factory=lambda: os.getenv("ELEVENLABS_API_KEY") or None)
     elevenlabs_model: str = Field(default_factory=lambda: os.getenv("ELEVENLABS_MODEL", "eleven_flash_v2_5"))
     elevenlabs_voice_id: str = Field(default_factory=lambda: os.getenv("ELEVENLABS_VOICE_ID", ""))
+    azure_region: str = "southeastasia"
+    azure_voice: str = "vi-VN-NamMinhNeural"
+    voice_direction: str = ""
     piper_model: str = Field(default=os.getenv("PIPER_MODEL", "vi_VN-vais1000-medium"))
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))

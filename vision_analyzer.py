@@ -104,7 +104,7 @@ def _describe_batch_openai(
 
     resp = client.chat.completions.create(
         model=model_name,
-        **({} if model_name.startswith(("gpt-5", "o1", "o3", "o4")) else {"temperature": 0.3}),
+        **({} if model_name.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")) else {"temperature": 0.3}),
         response_format={"type": "json_object"},
         messages=[{"role": "user", "content": content}],  # type: ignore[arg-type]
     )

@@ -164,7 +164,9 @@ def deliver_documents(base, script, evidence, *, source="", timeline=None, spans
     def row(words, ids, info, pause, cut=None, span=None):
         code = info.get("sentence_code", str(cut.sentence_id) if cut else "—")
         cams = [evidence.get(str(n), {}) for n in ids]
-        visuals = " / ".join(clean(item.get("visual_description")) for item in cams if item.get("visual_description"))
+        visuals = " / ".join(
+            clean(item.get("visual_description")) for item in cams if item.get("visual_description")
+        )
         verified = cut and (cut.approved or (cut.match.startswith("AI ·") and visuals))
         origin = "chưa xác minh"
         end = origin

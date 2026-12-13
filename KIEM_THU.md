@@ -1,31 +1,38 @@
-# Kiểm thử Auto Review Studio 3
+# Kiểm thử Review Studio 4 · 13/12/2026
 
-Bộ kiểm thử gồm 34 bài trên Python 3.12, Linux, FFmpeg và ffprobe 7.1.6. Chạy lại bằng `test_studio.bat` sau khi cài xong, hoặc dùng `python -m unittest discover -s tests -v` tại thư mục ứng dụng.
+## Đã chạy trực tiếp
 
-Tám bài dành cho bản 3 nằm trong `tests/test_prompt_v3.py`. Các bài kiểm tra hướng dẫn gửi tới bước viết và ghép hình của bốn thể loại cùng chế độ tự nhận diện, cách tách các truyện mẫu, hồ sơ nhân vật, dữ kiện chuyển tập, loại bỏ đoạn nối bị lặp, đọc JSON cũ, xuất tài liệu ở giao diện, đánh dấu thiếu hình và xử lý một câu đi qua hai góc. Bài dựng dùng FFmpeg với video và sóng âm tổng hợp, kiểm tra thời điểm đổi hình, chữ trong SRT, chỉnh lại một cụm và cộng dồn mốc khi ghép hai tập.
-
-Các phản hồi AI và giọng dịch vụ được mô phỏng. Kết quả xác nhận cơ chế xử lý dữ liệu. Chưa đánh giá chất lượng lời dẫn, độ chính xác nhận diện cảnh, nhân vật hay phát âm của nhà cung cấp trên phim thật. Bản 3 chưa được chạy trên máy Windows và Android vật lý.
-
-## Kết quả lưu từ bản Full v2
-
-Các phép thử bổ sung bên dưới thuộc phiên bản trước.
-
-
-Đã chạy 26 bài kiểm thử tự động trên Linux với Python 3.12 và FFmpeg. Bộ kiểm thử nằm trong thư mục tests.
-
-| Thử nghiệm bổ sung | Kết quả |
+| Kiểm tra | Kết quả quan sát |
 | --- | --- |
-| Giao diện Chromium rộng 1.380 và 390 pixel | Mở được Hàng đợi và Timeline, không tràn ngang trang |
-| Tải 20 video ngắn qua trình duyệt | Hiển thị đủ tên 20 tệp |
-| 20 video thử, 3 tác vụ đồng thời | 20 MP4, 20 SRT, 20 TXT. Độ lệch lớn nhất giữa độ dài hình và tiếng khoảng 16,3 ms |
-| Ghép hai tập với giọng Piper tiếng Việt | Một MP4 cùng SRT liên tục 4 câu, giữ thứ tự và chuyển thông tin nhân vật |
-| Dựng dọc 720 × 1.280, lưu lại tên mới | MP4 chỉ có H.264 và AAC, SRT riêng theo tên người dùng chọn |
-| Mẫu chữ ở đáy khung hình | Phát hiện 16% dưới và 0% trên |
-| Nguồn tổng hợp 25 phút, 50 đoạn | Hình, tiếng và mốc SRT cuối 494,25 giây |
-| Nguồn tổng hợp 60 phút, 102 đoạn | Hình 1.097,00 giây. Tiếng và mốc SRT cuối 1.097,01 giây |
-| Giọng thật | Đã tạo WAV bằng Edge Nam Minh và Piper tiếng Việt |
-| Whisper base | Đã thử nghe lại WAV. Có nhầm tên và một số âm, nên dùng kết quả để rà soát |
+| Khởi động trên Linux, Python 3.12 và FFmpeg 7.1.6 | Máy chủ web hoạt động, không cần kết nối tài khoản để mở |
+| Giao diện Chromium | Kiểm tra bốn trang ở chiều rộng 320, 390, 768, 900 và 1280 px. Không phát hiện tràn ngang. Kiểm tra thêm màn dựng ở 1400 px |
+| Thao tác qua trình duyệt | Nhập video 54 giây, thử bố cục, nhập lời, tạo giọng, xem khung đầu và cuối, xem đoạn, lưu điểm cắt, sửa lời, đọc lại, xuất, tải ZIP và mở lại dự án. Không có lỗi JavaScript chưa xử lý |
+| Tải thành phẩm | Kiểm tra CRC và 5 tệp trong ZIP gồm hình tiếng MP4, SRT, lời, bảng dựng và phiếu kiểm tra |
+| Máy chủ tương thích OpenAI | Đã gọi Qwen2.5 0.5B Instruct cục bộ qua API Chat Completions. Trả đúng JSON kiểm tra. Ở phép thử tách tên model viết “Minh” thành “minh”. Đây chỉ là phép thử giao thức. Máy chủ này và trọng số Qwen không nằm trong ZIP |
+| Danh mục OpenRouter | Nạp được 462 lựa chọn đã lọc từ danh mục công khai tại thời điểm thử. Chưa kiểm tra quyền gọi từng model |
+| Edge Nam Minh | Tổng hợp được WAV mono 24 kHz từ văn bản tiếng Việt, câu mẫu dài 4,656 giây, kiểm tra thêm qua API của ứng dụng |
+| Piper tiếng Việt | Đã tải và đối chiếu SHA-256 của VAIS medium. Tạo được WAV 24 kHz, câu mẫu trong lần đầu dài 3,831 giây. Đã tạo thêm giọng từ trình duyệt. Hai bộ thử VIVOS x_low và 25hours_single low báo thiếu âm vị nên đã loại khỏi danh sách chính |
+| Chạy 20 tập ngắn | 20 video tổng hợp, mỗi tập 16 giây, có SRT đầu vào, mỗi tập một câu thuyết minh thử. Dịch vụ viết được mô phỏng. Đã dùng Piper và FFmpeg thật, ghép đủ 20 tập theo số, xuất 20 câu SRT liên tục, không chồng mốc |
+| Windows | Đã xem nội dung gói phụ thuộc FFmpeg dự phòng cho Win64 và xác nhận có ffmpeg.exe, ffprobe.exe. Chưa chạy trên Windows thật |
+| Bộ kiểm thử tự động | 34 bài trước đây và 7 bài bổ sung trong tests/test_studio4.py. Chạy bằng test_studio.bat hoặc python -m unittest discover -s tests -v |
 
-Hai bài thử dài dùng hình và tiếng tổng hợp có độ dài do bài thử đặt. Kết quả đo đồng bộ kỹ thuật, không dự báo độ dài hoặc chất lượng lời kể của từng phim. Lô 20 video dùng kịch bản mô phỏng cùng FFmpeg và Piper thật. Chưa thử 20 phim dài song song.
+Hai bản MP3 nghe sẵn được chuyển từ chính WAV thử giọng tiếng Việt. Tốc độ và độ dài có thể thay đổi giữa các lần tổng hợp.
 
-Đã kiểm tra xử lý âm thanh với phản hồi mô phỏng cho Gemini, OpenAI, ElevenLabs và máy chủ TTS. Chưa chạy bằng khóa trả phí, chưa đo độ giống giọng người dùng và chưa thử trên Android hay Windows vật lý. Đã mở sáu liên kết TikTok để đối chiếu hình và bố cục, chưa có toàn bộ bản chép lời để so sánh giọng kể. Ứng dụng dựa trên khung hình lấy mẫu và phụ đề. Cần kiểm tra lại danh tính, mốc hé lộ và cảnh được gắn cờ trước khi phát hành.
+## Chưa thể xác nhận
+
+Chưa có khóa trả phí. Khi gọi không kèm khóa, danh mục OpenAI, ElevenLabs, Mistral, Groq và giọng Azure trả HTTP 401. Gemini trả HTTP 403. Chỉ xác nhận đã nhận phản hồi HTTP, chưa xác nhận tài khoản có quyền dùng hoặc còn hạn mức. Các bài tổng hợp trả phí dùng dữ liệu mô phỏng. Chưa kiểm tra Astra, Gemini, ElevenLabs, Azure hoặc OpenAI Realtime bằng tài khoản thật. Chưa kết nối máy chủ Ollama hoặc OmniVoice riêng của người dùng.
+
+Chưa có bản thu để so sánh nhân bản giọng. Chưa đánh giá khả năng viết kịch bản trên một bộ phim dài thực tế hay độ khớp nghĩa của mọi khung hình. Chưa chạy đồng thời 20 phim dài và chưa thử thiết bị Android vật lý.
+
+Mở Kết nối AI, chọn model và bấm Kiểm tra kết nối. Mở Giọng đọc, chọn dịch vụ, nhập thông tin rồi bấm Tạo mẫu mới. Hai kiểm tra tách biệt để nhận ra trường hợp model viết hoạt động nhưng model hình ảnh hoặc giọng đọc chưa dùng được.
+
+## Tài liệu đối chiếu
+
+- [OpenAI models](https://developers.openai.com/api/docs/models)
+- [OpenAI Realtime](https://developers.openai.com/api/docs/guides/realtime-conversations)
+- [OpenAI speech](https://developers.openai.com/api/docs/guides/text-to-speech)
+- [Google Gemini speech](https://ai.google.dev/gemini-api/docs/speech-generation)
+- [ElevenLabs models](https://elevenlabs.io/docs/overview/models)
+- [Azure Speech](https://learn.microsoft.com/azure/ai-services/speech-service/rest-text-to-speech)
+- [Piper VAIS](https://huggingface.co/rhasspy/piper-voices/tree/main/vi/vi_VN/vais1000/medium)
+

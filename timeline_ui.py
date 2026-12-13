@@ -2,16 +2,12 @@ from __future__ import annotations
 
 from dataclasses import asdict
 import json
-import re
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from review_prompt import PROMPT_VERSION
-from story_outputs import existing_documents, series_documents, deliver_documents
+from story_outputs import existing_documents, deliver_documents
 from review_timeline import _fingerprint
 from scene_extractor import get_video_duration
-from script_generator import parse_srt_file
-from subtitle_engine import write_srt, SubtitleCue
-from video_assembler import _concat_parts, _probe_streams
 
 from pathlib import Path
 
@@ -373,7 +369,9 @@ class TimelinePanel:
                 [self.rows, self.summary, self.status, self.video],
                 concurrency_id="review-jobs",
             )
-        self.export.click(export, [stage, editor] + common, [self.outputs, self.status], concurrency_id="review-jobs")
+        self.export.click(
+            export, [stage, editor] + common, [self.outputs, self.status], concurrency_id="review-jobs"
+        )
 
         def run_batch(uploads, paths, root, auto, mode, workers, srts, allow, *args):
             yield from _batch_jobs(uploads, paths, root, auto, args, build_cfg, mode, int(workers), srts, allow)
@@ -423,65 +421,7 @@ class TimelinePanel:
         )
 
 
-def _episode_key(p):
-    return [int(x) if x.isdigit() else x.casefold() for x in re.split(r"(\d+)", p.stem)]
-
-
-def join_series(episodes, root, lang="vi", draft=False):
-    """Build one sidecar and one film. Use measured video times for all episode offsets."""
-    durations, cues, paths, lines = [], [], [], []
-    cursor = 0.0
-    profile = None
-    for movie, srt in episodes:
-        info = {row["codec_type"]: row for row in _probe_streams(movie, None)}
-        video, audio = info["video"], info["audio"]
-        identity = tuple(video.get(k) for k in ("codec_name", "width", "height", "pix_fmt", "r_frame_rate"))
-        if profile and profile != identity:
-            raise ValueError("Các tập phải có cùng kích thước hình và tốc độ khung hình.")
-        profile = identity
-        duration = float(video["duration"])
-        if abs(float(audio["duration"]) - duration) > 0.11:
-            raise ValueError(f"Hình và tiếng lệch ở {movie.name}.")
-        paths.append(movie)
-        durations.append(duration)
-        entries = parse_srt_file(srt)
-        if not entries or entries[-1]["end"] > duration + 0.12:
-            raise ValueError(f"Cần kiểm tra SRT của {movie.name}.")
-        clean_path = movie.with_suffix(".txt")
-        words = " ".join(t["text"] for t in entries)
-        if clean_path.is_file():
-            actual = clean_path.read_text(encoding="utf-8")
-            if actual.split() != words.split():
-                raise ValueError(f"Lời đọc và SRT của {movie.name} khác nhau.")
-            words = actual
-        lines.append(words)
-        for entry in entries:
-            begin = round(cursor + entry["start"], 3)
-            end = round(cursor + min(entry["end"], duration), 3)
-            if end <= begin or (cues and begin < cues[-1].end):
-                raise ValueError(f"Mốc SRT bị chồng ở {movie.name}.")
-            cues.append(SubtitleCue(len(cues) + 1, begin, end, entry["text"]))
-        cursor += duration
-    stem = "Tron_bo_nhap" if draft else "Tron_bo"
-    root.mkdir(parents=True, exist_ok=True)
-    partial = root / (stem + ".pending.mp4")
-    output = root / (stem + ".mp4")
-    try:
-        _concat_parts(paths, durations, partial, None)
-        tracks = {
-            r["codec_type"]: float(r["duration"])
-            for r in _probe_streams(partial, None)
-            if r["codec_type"] in ("video", "audio")
-        }
-        if any(abs(tracks.get(t, 0) - cursor) > 0.12 for t in ("video", "audio")):
-            raise ValueError("Thời lượng ghép lệch. Đã giữ lại các tập riêng để kiểm tra.")
-        partial.replace(output)
-    finally:
-        partial.unlink(missing_ok=True)
-    sidecar = write_srt(cues, output.with_suffix(".srt"))
-    script = output.with_suffix(".txt")
-    script.write_text("\n\n".join(lines), encoding="utf-8")
-    return [str(output), str(sidecar), str(script), *series_documents(output, episodes, durations)]
+from series_export import _episode_key, join_series
 
 
 def _batch_jobs(
@@ -658,7 +598,9 @@ def _batch_jobs(
             yield report(count)
     if series and auto_export:
         if len(completed) != len(files) or not all(r["episode"] for r in completed.values()):
-            yield report(count, "Chưa ghép trọn bộ vì còn tập thiếu. Sửa các tập được báo và chạy lại cùng thư mục.")
+            yield report(
+                count, "Chưa ghép trọn bộ vì còn tập thiếu. Sửa các tập được báo và chạy lại cùng thư mục."
+            )
         else:
             try:
                 merged = join_series(

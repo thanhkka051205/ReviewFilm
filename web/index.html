@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f7f7fb" />
+    <title>Review Studio 4</title>
+    <link rel="stylesheet" href="/web/studio.css" />
+    <link rel="icon" href="/web/mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#studio"
+          ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
+          Studio <b>4</b></a
+        >
+        <nav>
+          <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
+          ><a href="#voice" data-page="voice"><i data-i="wave"></i>Giọng đọc</a
+          ><a href="#ai" data-page="ai"><i data-i="spark"></i>Kết nối AI</a
+          ><a href="#projects" data-page="projects"
+            ><i data-i="folder"></i>Dự án <span id="count">0</span></a
+          >
+        </nav>
+        <button class="flat" id="help">
+          <i data-i="help"></i><span class="large">Hướng dẫn</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="error" role="alert" hidden></div>
+      <div id="working" hidden class="card" aria-live="polite">
+        <div class="between">
+          <strong id="workTitle"></strong
+          ><button class="small" id="cancel">Dừng</button>
+        </div>
+        <div id="progress"></div>
+      </div>
+      <section id="studio">
+        <div class="between title">
+          <div>
+            <h1>Dựng video review</h1>
+            <p id="subtitle">Từ phim gốc đến lời kể, hình ảnh và phụ đề.</p>
+          </div>
+          <div class="row">
+            <button id="new"><i data-i="plus"></i>Dự án mới</button
+            ><button class="primary run" id="auto">
+              <i data-i="play"></i>Chạy tự động
+            </button>
+          </div>
+        </div>
+        <div class="layout">
+          <div class="stack">
+            <article class="card import">
+              <div class="between cardtop">
+                <h2><i data-i="media"></i>Phim nguồn</h2>
+                <span id="amount" class="tag">0 / 20 video</span>
+              </div>
+              <input
+                type="file"
+                id="file"
+                hidden
+                multiple
+                accept="video/*,.mkv,.m4v,.srt"
+              /><input type="file" id="srt" hidden accept=".srt" multiple />
+              <div
+                id="drop"
+                tabindex="0"
+                role="button"
+                aria-label="Chọn phim nguồn"
+              >
+                <div>
+                  <h2>Thả phim vào đây</h2>
+                  <p>Chọn một phim hoặc cả bộ lên đến 20 tập.</p>
+                  <button id="pick"><i data-i="upload"></i>Chọn video</button
+                  ><small>MP4, MOV, MKV, AVI, WebM · Kèm SRT nếu có</small>
+                </div>
+              </div>
+              <div hidden id="player">
+                <video
+                  id="screen"
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <div class="between">
+                  <span id="caption"></span
+                  ><button id="source" class="small">Xem phim gốc</button>
+                </div>
+              </div>
+              <div id="queue"></div>
+              <div id="addmore" class="row" hidden>
+                <button id="add" class="small">
+                  <i data-i="plus"></i>Thêm phim</button
+                ><button id="addsub" class="small">
+                  <i data-i="subs"></i>Thêm SRT</button
+                ><button class="small run" id="frame">Xem thử bố cục</button>
+              </div>
+              <div hidden id="batch" class="pair separated">
+                <label
+                  >Cách xử lý<select id="series">
+                    <option value="">Từng phim riêng</option>
+                    <option value="1">Ghép bộ theo tên tập</option>
+                  </select></label
+                ><label
+                  >Phim chạy đồng thời<input
+                    id="worker_count"
+                    type="number"
+                    value="2"
+                    min="1"
+                    max="20"
+                /></label>
+              </div>
+            </article>
+            <article class="card">
+              <div class="between">
+                <h2><i data-i="pen"></i>Kịch bản</h2>
+                <a href="#ai" class="inline" id="writerBadge">Chọn AI</a>
+              </div>
+              <div class="pair">
+                <label>Thể loại<select id="genre"></select></label
+                ><label
+                  >Giọng kể<select id="style">
+                    <option value="storyteller">Kể chuyện</option>
+                    <option value="concise">Súc tích</option>
+                    <option value="witty">Hài hước</option>
+                    <option value="deep_analysis">Chuyên sâu</option>
+                  </select></label
+                >
+              </div>
+              <div class="switcher" id="writingMode">
+                <button class="on" data-mode="ai">Viết bằng AI</button
+                ><button data-mode="manual">Tự nhập lời</button>
+              </div>
+              <div id="autoText">
+                <label
+                  >Nhân vật đã xác nhận <small>· Tùy chọn</small
+                  ><textarea
+                    id="characters"
+                    rows="2"
+                    placeholder="Mỗi dòng một người, ví dụ Minh: anh trai của Lan"
+                  ></textarea>
+                </label>
+                <details>
+                  <summary>Nhận dạng lời thoại và bỏ đoạn thừa</summary>
+                  <div class="pair">
+                    <label
+                      >Nếu thiếu phụ đề<select id="whisper">
+                        <option value="base">Whisper Base</option>
+                        <option value="tiny">Tiny · nhanh</option>
+                        <option value="small">Small</option>
+                        <option value="medium">Medium</option>
+                        <option value="large-v3-turbo">Large v3 Turbo</option>
+                      </select></label
+                    ><label
+                      >Trailer và phần giới thiệu<select id="skip">
+                        <option value="auto">Tự dò đầu và cuối phim</option>
+                        <option value="off">Giữ nguyên</option>
+                        <option value="manual">Bỏ theo mốc giây</option>
+                      </select></label
+                    >
+                  </div>
+                  <label hidden id="rangeBox"
+                    >Khoảng bỏ qua<input
+                      id="ranges"
+                      placeholder="0-35, 1260-1290"
+                  /></label>
+                  <p class="hint">
+                    Dùng SRT cùng tên để giảm thời gian nghe thoại. Whisper cần
+                    tải model ở lần chạy đầu.
+                  </p>
+                </details>
+              </div>
+              <div id="manualBox" hidden>
+                <label
+                  >Lời thuyết minh<textarea
+                    id="manual"
+                    rows="6"
+                    placeholder="Dán kịch bản vào đây. Mỗi câu có thể nằm trên một dòng."
+                  ></textarea>
+                </label>
+                <p class="hint">
+                  Không cần khóa viết bài. Cảnh ban đầu chia theo thứ tự câu.
+                  Duyệt lại từng cảnh trên timeline. Dùng cho một phim mỗi lần.
+                </p>
+              </div>
+              <div class="row actions">
+                <button id="script" class="run">
+                  <i data-i="spark"></i>Viết kịch bản</button
+                ><button id="voiceRun" class="run soft">
+                  <i data-i="wave"></i>Tạo giọng và timeline
+                </button>
+              </div>
+              <div id="written" hidden>
+                <div class="between separated">
+                  <h3 id="lineCount">Lời đọc sạch</h3>
+                  <button class="small run" id="lines">Lưu lời đã sửa</button>
+                </div>
+                <div id="linesBox"></div>
+                <details>
+                  <summary>Điểm cần kiểm tra</summary>
+                  <pre id="report"></pre>
+                </details>
+                <div id="docs" class="links"></div>
+              </div>
+            </article>
+            <article class="card" id="timeline" hidden>
+              <div class="between">
+                <h2><i data-i="time"></i>Timeline</h2>
+                <span id="summary" class="tag"></span>
+              </div>
+              <div id="strip"></div>
+              <div id="cutlist"></div>
+              <div id="editor">
+                <div class="between">
+                  <h3 id="cutName"></h3>
+                  <div class="row">
+                    <button class="small" id="prev" title="Trước">←</button
+                    ><button class="small" id="next" title="Tiếp">→</button>
+                  </div>
+                </div>
+                <textarea
+                  id="line"
+                  rows="2"
+                  aria-label="Lời câu đang chọn"
+                ></textarea>
+                <div class="row">
+                  <audio id="segmentAudio" controls></audio
+                  ><button id="revoice" class="small run">
+                    Đọc lại lời đã sửa
+                  </button>
+                </div>
+                <label>Đổi cảnh nguồn<select id="candidate"></select></label>
+                <div class="pair">
+                  <label
+                    >Điểm vào (giây)<input
+                      id="cin"
+                      type="number"
+                      min="0"
+                      step=".01" /></label
+                  ><label
+                    >Điểm ra (giây)<input
+                      id="cout"
+                      type="number"
+                      min="0"
+                      step=".01"
+                  /></label>
+                </div>
+                <div class="stills">
+                  <figure>
+                    <img id="stillIn" alt="Khung đầu đoạn" />
+                    <figcaption>Khung đầu</figcaption>
+                  </figure>
+                  <figure>
+                    <img id="stillOut" alt="Khung cuối đoạn" />
+                    <figcaption>Khung cuối</figcaption>
+                  </figure>
+                </div>
+                <p id="match" class="hint"></p>
+                <div class="row">
+                  <button class="run" id="preview">Xem thử đoạn</button
+                  ><button id="cut" class="primary run">
+                    Lưu và dựng riêng
+                  </button>
+                </div>
+                <video hidden controls playsinline id="cutVideo"></video>
+              </div>
+              <details>
+                <summary>Đối chiếu giọng với lời đã duyệt</summary>
+                <button id="audit" class="run">Nghe lại bằng Whisper</button>
+                <pre id="auditText"></pre>
+              </details>
+            </article>
+            <article class="card" id="outputs" hidden>
+              <h2><i data-i="download"></i>Tệp thành phẩm</h2>
+              <div id="downloads" class="links"></div>
+            </article>
+          </div>
+          <aside class="stack">
+            <article class="card">
+              <h2><i data-i="sliders"></i>Thiết lập video</h2>
+              <label
+                >Tên video<input
+                  id="title"
+                  placeholder="Tự lấy tên theo phim"
+                  maxlength="100"
+              /></label>
+              <label>Tỷ lệ khung hình</label>
+              <div class="formats" id="ratio">
+                <button class="on" data-value="16:9">
+                  <b></b>16:9<small>YouTube</small></button
+                ><button data-value="9:16">
+                  <b></b>9:16<small>TikTok</small></button
+                ><button data-value="1:1"><b></b>1:1<small>Vuông</small></button
+                ><button data-value="4:5">
+                  <b></b>4:5<small>Bảng tin</small>
+                </button>
+              </div>
+              <div class="pair">
+                <label
+                  >Độ phân giải<select id="resize">
+                    <option value="360">360p · bản thử</option>
+                    <option value="540">540p</option>
+                    <option value="720" selected>720p HD</option>
+                    <option value="1080">1080p Full HD</option>
+                    <option value="1440">1440p</option>
+                    <option value="2160">2160p</option>
+                  </select></label
+                ><label
+                  >Khung hình / giây<select id="fps">
+                    <option>24</option>
+                    <option>25</option>
+                    <option selected>30</option>
+                    <option>50</option>
+                    <option>60</option>
+                  </select></label
+                >
+              </div>
+              <label
+                >Thời lượng review<select id="durMode">
+                  <option value="auto">Tự căn theo mạch truyện và giọng</option>
+                  <option value="manual">Đặt số phút</option>
+                </select></label
+              ><input
+                id="duration"
+                type="number"
+                value="6"
+                min=".5"
+                max="180"
+                step=".5"
+                hidden
+                aria-label="Thời lượng phút"
+              />
+              <p class="hint" id="estimate">
+                Thời lượng được chốt sau khi đo giọng đọc.
+              </p>
+              <details>
+                <summary>Khung hình, màu và phụ đề gốc</summary>
+                <label
+                  >Chữ có sẵn trên hình<select id="crop">
+                    <option value="auto">Tự dò và cắt viền</option>
+                    <option value="off">Giữ nguyên hình</option>
+                    <option value="manual">Tự cắt theo phần trăm</option>
+                    <option value="blur">Làm mờ dải dưới</option>
+                  </select></label
+                >
+                <div class="pair" id="cropBox" hidden>
+                  <label
+                    >Trên (%)<input
+                      id="top"
+                      type="number"
+                      min="0"
+                      max="25"
+                      value="0" /></label
+                  ><label
+                    >Dưới (%)<input
+                      id="bottom"
+                      type="number"
+                      min="0"
+                      max="35"
+                      value="14"
+                  /></label>
+                </div>
+                <label
+                  >Khung dọc<select id="cropfit">
+                    <option value="fit">Giữ toàn cảnh, nền mờ</option>
+                    <option value="face">Cắt theo khuôn mặt</option>
+                  </select></label
+                >
+                <label
+                  >Màu sắc<select id="color">
+                    <option value="off">Nguyên bản</option>
+                    <option value="cinematic_warm">Điện ảnh ấm</option>
+                    <option value="cinematic_cool">Điện ảnh lạnh</option>
+                    <option value="moody_dark">Trầm tối</option>
+                    <option value="bright_clean">Trong sáng</option>
+                    <option value="vintage_film">Hoài cổ</option>
+                    <option value="high_contrast">Tương phản cao</option>
+                  </select></label
+                >
+                <label
+                  >Độ nét <output for="sharp"></output
+                  ><input
+                    id="sharp"
+                    type="range"
+                    min="0"
+                    max="1.5"
+                    step=".05"
+                    value=".3" /></label
+                ><label class="check"
+                  ><input type="checkbox" id="zoom" />Thu phóng nhẹ khi
+                  dựng</label
+                >
+              </details>
+              <details>
+                <summary>Tiêu đề và phụ đề xuất</summary>
+                <label class="check"
+                  ><input type="checkbox" id="intro" />Thẻ tiêu đề đầu
+                  phim</label
+                ><label class="check"
+                  ><input type="checkbox" id="outro" />Thẻ kết thúc</label
+                ><label class="check"
+                  ><input type="checkbox" id="burn" />Hiện lời đọc trên
+                  video</label
+                ><label class="check"
+                  ><input type="checkbox" id="metadata" />Tạo ảnh bìa và mô tả
+                  bằng AI</label
+                >
+                <label
+                  >Thêm bản dịch SRT<select id="extra">
+                    <option value="">Chỉ xuất SRT gốc</option>
+                    <option value="en">Tiếng Anh</option>
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="ja">Tiếng Nhật</option>
+                    <option value="ko">Tiếng Hàn</option>
+                    <option value="zh">Tiếng Trung</option>
+                  </select></label
+                >
+                <p class="hint">
+                  Bản dịch và mô tả cần dịch vụ AI. Thẻ đầu và cuối tắt khi ghép
+                  bộ.
+                </p>
+              </details>
+            </article>
+            <article class="card">
+              <div class="between">
+                <h2><i data-i="mic"></i>Thuyết minh</h2>
+                <a class="inline" href="#voice">Đổi giọng →</a>
+              </div>
+              <a class="current" href="#voice"
+                ><i data-i="wave"></i>
+                <div>
+                  <strong id="voiceName"></strong
+                  ><small id="voiceService"></small>
+                </div>
+                <i data-i="right"></i
+              ></a>
+              <label
+                >Tốc độ đọc <output for="speed"></output
+                ><input
+                  id="speed"
+                  type="range"
+                  min=".75"
+                  max="1.5"
+                  step=".01"
+                  value="1.08"
+              /></label>
+              <button class="wide" id="quickSample">
+                <i data-i="play"></i>Thử giọng này
+              </button>
+              <div id="quickResult" class="result"></div>
+              <details>
+                <summary>Âm thanh phim và nhạc nền</summary>
+                <label
+                  >Âm lượng phim <output for="volume"></output
+                  ><input
+                    id="volume"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="4" /></label
+                ><label
+                  >Nhạc nền<input type="file" accept="audio/*" id="music"
+                /></label>
+                <p class="hint" id="musicState"></p>
+                <label
+                  >Âm lượng nhạc <output for="music_volume"></output
+                  ><input
+                    type="range"
+                    id="music_volume"
+                    min="0"
+                    max="100"
+                    value="8" /></label
+                ><label
+                  >Chế độ âm thanh<select id="audio">
+                    <option value="clean_speech">Giọng rõ</option>
+                    <option value="voice_clarity">Tăng độ chi tiết</option>
+                    <option value="podcast">Podcast</option>
+                    <option value="noise_reduce">Giảm nhiễu</option>
+                    <option value="normalize_only">Cân bằng âm lượng</option>
+                  </select></label
+                >
+              </details>
+            </article>
+            <article class="card">
+              <h2><i data-i="download"></i>Xuất video</h2>
+              <label class="check"
+                ><input type="checkbox" id="strict" />Chặn xuất khi còn cảnh cần
+                duyệt</label
+              ><button class="primary wide run" id="export">
+                Xuất MP4 và SRT
+              </button>
+              <p class="hint">
+                Kèm lời đọc, bảng dựng và phiếu kiểm tra. Cảnh chưa duyệt sẽ
+                được đánh dấu ở bản nháp.
+              </p>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <section id="voice" hidden>
+        <div class="title between">
+          <div>
+            <h1>Phòng giọng đọc</h1>
+            <p>Thử cùng một câu, so sánh kết quả rồi chọn giọng cho phim.</p>
+          </div>
+          <a href="#studio" class="btn primary">Dùng giọng đã chọn</a>
+        </div>
+        <div class="layout">
+          <div class="stack">
+            <article class="card">
+              <h2><i data-i="wave"></i>Chọn giọng</h2>
+              <div class="pair">
+                <label>Dịch vụ<select id="voice_provider"></select></label
+                ><label>Model<select id="voice_model"></select></label>
+              </div>
+              <label id="voiceBox"
+                >Giọng đọc<select id="speaker"></select
+              ></label>
+              <label id="idBox" hidden
+                >Tên giọng hoặc Voice ID<input id="voice_id" autocomplete="off"
+              /></label>
+              <label id="regionBox" hidden
+                >Vùng Azure<input id="region" value="southeastasia"
+              /></label>
+              <div id="voiceKeyBox" hidden>
+                <label
+                  >Khóa API giọng đọc<input
+                    type="password"
+                    autocomplete="off"
+                    id="voice_key"
+                    placeholder="Nhập khóa dịch vụ"
+                /></label>
+                <p class="hint" id="voiceHint"></p>
+              </div>
+              <button id="fetchVoices" class="small" hidden>
+                Lấy giọng từ tài khoản
+              </button>
+              <div id="piperBox" hidden>
+                <p id="piperState"></p>
+                <button id="piper">Tải giọng VAIS · 63 MB</button>
+              </div>
+              <div id="refBox" hidden>
+                <label
+                  >Bản thu 2,5–30 giây<input
+                    type="file"
+                    accept="audio/*"
+                    id="ref"
+                /></label>
+                <div class="row">
+                  <button id="record">Thu âm</button
+                  ><small>Mic cần localhost hoặc HTTPS.</small>
+                </div>
+                <p id="refState" class="hint"></p>
+                <label
+                  >Nguyên văn lời trong bản thu<textarea
+                    rows="2"
+                    id="reference_text"
+                  ></textarea></label
+                ><label class="check"
+                  ><input type="checkbox" id="consent" />Tôi có quyền dùng giọng
+                  này.</label
+                >
+                <p class="hint">
+                  Chạy setup_clone.bat trước lần nhân bản đầu tiên. Bản ghi xử
+                  lý trên PC.
+                </p>
+              </div>
+              <div class="pair">
+                <label
+                  >Ngôn ngữ lời dẫn<select id="language">
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">Tiếng Anh</option>
+                    <option value="ja">Tiếng Nhật</option>
+                    <option value="ko">Tiếng Hàn</option>
+                    <option value="zh">Tiếng Trung</option>
+                  </select></label
+                ><label
+                  >Nhịp nghỉ mặc định (ms)<input
+                    type="number"
+                    min="0"
+                    max="450"
+                    step="10"
+                    id="pause"
+                    value="80"
+                /></label>
+              </div>
+              <label
+                >Tốc độ đọc <output for="tempo"></output
+                ><input
+                  id="tempo"
+                  type="range"
+                  min=".75"
+                  max="1.5"
+                  step=".01"
+                  value="1.08"
+              /></label>
+              <label id="directionBox" hidden
+                >Phong cách đọc<select id="direction">
+                  <option value="">Tự nhiên theo từng câu</option>
+                  <option>
+                    Ấm, nhẹ, dành khoảng lặng cho chi tiết tình cảm.
+                  </option>
+                  <option>
+                    Nhịp nhanh, rõ từng tên riêng, dứt khoát ở cao trào.
+                  </option>
+                  <option>Trầm và chậm dần ở chi tiết bí ẩn.</option>
+                  <option>Hóm hỉnh, tiết chế, ngắt ngắn trước câu chốt.</option>
+                </select></label
+              >
+            </article>
+            <article class="card">
+              <h2><i data-i="mic"></i>Nghe thử trực tiếp</h2>
+              <label
+                >Câu kiểm tra<textarea id="sample" rows="3" maxlength="1000">
+Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang lên từ căn phòng phía sau.</textarea>
+              </label>
+              <button id="sampleBtn" class="primary">
+                <i data-i="play"></i>Tạo mẫu mới
+              </button>
+              <p class="hint">
+                Gửi câu thử tới dịch vụ đang chọn. Dịch vụ trả phí có thể trừ
+                hạn mức.
+              </p>
+              <div id="samples" class="result"></div>
+            </article>
+          </div>
+          <aside class="stack">
+            <article class="card">
+              <h2><i data-i="headphones"></i>Bản nghe có sẵn</h2>
+              <p class="hint">
+                Hai mẫu tiếng Việt đi kèm ứng dụng. Dùng “Tạo mẫu mới” để kiểm
+                tra kết nối trên máy này.
+              </p>
+              <div class="sample">
+                <strong>Nam Minh</strong><small>Microsoft Edge · Có mạng</small
+                ><audio controls preload="none" src="/web/edge_vn.mp3"></audio
+                ><button data-demo="edge_tts" class="small">
+                  Chọn Nam Minh
+                </button>
+              </div>
+              <div class="sample">
+                <strong>VAIS</strong><small>Piper · Chạy trên CPU</small
+                ><audio
+                  controls
+                  preload="none"
+                  src="/web/vi_VN-vais1000-medium.mp3"
+                ></audio
+                ><button data-demo="piper_tts" class="small">Chọn VAIS</button>
+              </div>
+            </article>
+            <article class="card">
+              <h2>Trước khi xuất</h2>
+              <p>
+                Nghe lại tên riêng, âm cuối và khoảng ngắt. Nếu dùng giọng tổng
+                hợp, hãy thông báo cho người xem. Mẫu trong lịch sử do AI tạo.
+              </p>
+            </article>
+          </aside>
+        </div>
+      </section>
+      <section id="ai" hidden>
+        <div class="title between">
+          <div>
+            <h1>Kết nối AI</h1>
+            <p>Chọn dịch vụ viết kịch bản và phân tích hình ảnh.</p>
+          </div>
+          <a href="#studio" class="btn primary">Trở về dựng phim</a>
+        </div>
+        <div class="layout">
+          <article class="card">
+            <h2><i data-i="spark"></i>Model viết và đọc hình</h2>
+            <label>Dịch vụ<select id="writer"></select></label>
+            <label id="keyBox"
+              >Khóa API<input
+                id="writer_key"
+                autocomplete="off"
+                type="password"
+            /></label>
+            <p class="hint" id="aiHint"></p>
+            <div class="between">
+              <label for="model">Mã model viết</label
+              ><button id="fetchModels" class="small">Nạp danh sách</button>
+            </div>
+            <input id="model" list="modelList" autocomplete="off" /><datalist
+              id="modelList"
+            ></datalist>
+            <div id="modelChips" class="row"></div>
+            <label class="check"
+              ><input type="checkbox" id="vision" checked />Đọc khung hình cùng
+              lời thoại</label
+            ><label id="visionBox"
+              >Model đọc hình<input
+                id="vision_model"
+                list="modelList"
+                placeholder="Để trống để dùng model viết"
+            /></label>
+            <p class="hint">
+              Chọn model hỗ trợ ảnh và JSON. Nếu chỉ dùng phụ đề, tắt đọc hình
+              và duyệt lại các mốc đề xuất.
+            </p>
+            <button id="connect" class="primary">
+              <i data-i="plug"></i>Kiểm tra kết nối
+            </button>
+            <div class="result" id="testResult"></div>
+          </article>
+          <aside class="stack">
+            <article class="card">
+              <h2><i data-i="shield"></i>Phạm vi kiểm tra</h2>
+              <p>
+                Ứng dụng gửi một câu thử JSON, kèm một lần thử nhận diện màu khi
+                bật đọc hình. Có thể phát sinh phí. Danh sách model hiển thị
+                chưa xác nhận quyền truy cập.
+              </p>
+              <p>
+                Khóa nhập tại đây chỉ giữ trong phiên của trang. Để dùng lâu
+                dài, đặt trong .env trên PC. Khi chọn AI đám mây, dữ liệu lời và
+                ảnh mẫu được gửi tới dịch vụ bạn chọn.
+              </p>
+            </article>
+            <article class="card">
+              <h2>Kiểm tra giọng</h2>
+              <p>
+                Giọng đọc dùng kết nối riêng. Gemini và OpenAI có thể dùng chung
+                khóa nếu chọn cùng nhà cung cấp.
+              </p>
+              <a href="#voice" class="btn">Mở phòng giọng đọc</a>
+            </article>
+          </aside>
+        </div>
+      </section>
+      <section id="projects" hidden>
+        <div class="title between">
+          <div>
+            <h1>Dự án</h1>
+            <p>
+              Các phim đã nhập trên PC. Mở lại để chỉnh lời hoặc tải thành phẩm.
+            </p>
+          </div>
+          <button id="refresh">Làm mới</button>
+        </div>
+        <input
+          type="search"
+          id="search"
+          placeholder="Tìm theo tên phim"
+          aria-label="Tìm theo tên phim"
+        />
+        <div id="library"></div>
+      </section>
+    </main>
+    <dialog id="guide">
+      <div class="between">
+        <h2>Bắt đầu nhanh</h2>
+        <button id="close">Đóng</button>
+      </div>
+      <ol>
+        <li>Chọn video và SRT. Khi chạy theo bộ, đặt tên tệp theo số tập.</li>
+        <li>
+          Kiểm tra Kết nối AI rồi thử giọng. Bạn cũng có thể nhập sẵn lời và
+          dùng giọng Edge hoặc Piper.
+        </li>
+        <li>
+          Chọn Chạy tự động, hoặc lần lượt viết lời, tạo giọng và chỉnh
+          timeline. Với câu cần sửa, chọn cảnh, nghe lại và lưu điểm cắt.
+        </li>
+        <li>
+          Xuất MP4, SRT và tài liệu. Tệp nằm trong thư mục du_an trên PC. Dùng
+          mục Dự án để tải lại.
+        </li>
+      </ol>
+      <p>Chỉ sử dụng nội dung và giọng bạn có quyền khai thác.</p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="/web/studio.js"></script>
+  </body>
+</html>

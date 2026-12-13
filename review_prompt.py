@@ -55,7 +55,9 @@ def genre_prompt(kind):
     if kind in GENRES:
         parts.append("Hướng chính đã chọn là " + GENRES[kind] + ". Điều chỉnh từng cảnh theo xung đột thực tế.")
     elif kind in OTHER:
-        parts.append("Giữ hướng chính " + LABELS[kind] + ". " + OTHER[kind] + " Chỉ mượn hướng bên dưới khi phù hợp.")
+        parts.append(
+            "Giữ hướng chính " + LABELS[kind] + ". " + OTHER[kind] + " Chỉ mượn hướng bên dưới khi phù hợp."
+        )
     else:
         parts.append("Tự xác định thể loại từ bằng chứng và điều chỉnh theo từng đoạn phim lai.")
     return "\n".join(parts + [PROFILES[k] + "\n" + STYLE[k] for k in keys])
