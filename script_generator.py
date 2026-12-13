@@ -8,7 +8,16 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from config import LLMConfig, ReviewConfig, check_cancelled, gemini_generate_with_fallback, review_body_duration
+from config import (
+    LLMConfig,
+    ReviewConfig,
+    _is_permanent_quota_error,
+    _retry_delay_seconds,
+    check_cancelled,
+    extract_json_object,
+    gemini_generate_with_fallback,
+    review_body_duration,
+)
 from scene_extractor import HighlightClip, get_video_duration, parse_exclude_ranges
 
 _ASR_LOCK = threading.Semaphore(1)
@@ -343,17 +352,21 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
             from google import genai
             from google.genai import types
 
-            client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 90000})
-            resp = client.models.generate_content(
-                model="gemini-3.5-flash-lite"
+            client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 180000})
+            lookup_model = (
+                "gemini-3.5-flash-lite"
                 if (not llm_cfg.model or "gemini-2." in llm_cfg.model)
-                else llm_cfg.model,
-                contents=(
+                else llm_cfg.model
+            )
+            resp = gemini_generate_with_fallback(
+                client,
+                lookup_model,
+                (
                     f"Tra cứu nhanh thông tin phim/truyện '{title}': liệt kê chính xác tên các nhân vật chính và phụ, "
                     "mối quan hệ/xưng hô giữa các nhân vật, tên tông môn/chiêu thức/địa danh đặc trưng (viết chuẩn Hán-Việt nếu là phim Trung/tiên hiệp), "
                     "và tóm tắt ngắn bối cảnh cốt truyện."
                 ),
-                config=types.GenerateContentConfig(
+                types.GenerateContentConfig(
                     tools=[types.Tool(google_search=types.GoogleSearch())],
                     temperature=0.2,
                 ),
@@ -392,7 +405,7 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
         from google import genai
         from google.genai import types
 
-        client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 90000})
+        client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 180000})
         resp = gemini_generate_with_fallback(
             client,
             llm_cfg.model,
@@ -402,26 +415,44 @@ def _call_llm_json(llm_cfg: LLMConfig, system_prompt: str, user_prompt: str) -> 
                 temperature=llm_cfg.temperature,
             ),
         )
-        return json.loads(resp.text)
+        return extract_json_object(resp.text or "")
 
+    import time
     from openai import OpenAI
 
-    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=75, max_retries=1)
+    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=180, max_retries=3)
+    model_base = llm_cfg.model.rsplit("/", 1)[-1]
     sampling = (
         {}
-        if llm_cfg.model.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+        if model_base.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
         else {"temperature": llm_cfg.temperature}
     )
-    resp = client.chat.completions.create(
-        model=llm_cfg.model,
-        **sampling,
-        response_format={"type": "json_object"},
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
-        ],
-    )
-    return json.loads(resp.choices[0].message.content)
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    use_json_format = True
+    for attempt in range(3):
+        try:
+            kwargs = dict(model=llm_cfg.model, **sampling, messages=messages)
+            if use_json_format:
+                kwargs["response_format"] = {"type": "json_object"}
+            resp = client.chat.completions.create(**kwargs)
+            return extract_json_object(resp.choices[0].message.content or "")
+        except Exception as exc:
+            msg = str(exc)
+            status = getattr(exc, "status_code", None)
+            if use_json_format and status == 400 and ("response_format" in msg.lower() or "json_object" in msg.lower()):
+                use_json_format = False
+                continue
+            if _is_permanent_quota_error(msg):
+                raise
+            transient = status in (429, 500, 502, 503, 504) or any(
+                w in msg.upper() for w in ("429", "RATE_LIMIT", "TOO_MANY_REQUESTS", "502", "503", "504", "TIMEOUT")
+            )
+            if attempt >= 2 or not transient:
+                raise
+            time.sleep(_retry_delay_seconds(msg, attempt))
 
 
 def _summarize_long_transcript(

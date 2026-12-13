@@ -2422,7 +2422,7 @@ with gr.Blocks(title="Auto Review Studio 3") as demo:
                             label="AI Provider",
                         )
                         llm_model = gr.Dropdown(
-                            ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gpt-4.1-mini", "gpt-4.1", "gpt-5-mini"],
+                            ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gpt-4.1-mini", "gpt-4.1", "gpt-5.4-mini"],
                             value=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
                             allow_custom_value=True,
                             label="Model viết kịch bản",
@@ -2751,7 +2751,7 @@ with gr.Blocks(title="Auto Review Studio 3") as demo:
     def switch_writer(provider):
         choices = {
             "gemini": ["gemini-3.5-flash-lite", "gemini-3.8-flash"],
-            "openai": ["gpt-4.1-mini", "gpt-4.1", "gpt-5-mini"],
+            "openai": ["gpt-4.1-mini", "gpt-4.1", "gpt-5.4-mini"],
         }.get(provider, [])
         return gr.update(choices=choices, value=choices[0] if choices else None), gr.update(value="")
 

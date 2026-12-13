@@ -173,6 +173,9 @@ def writer(s):
     if kind not in WRITERS:
         raise ValueError("Chọn dịch vụ viết.")
     name, env, url, choices = WRITERS[kind]
+    url = url.strip()
+    if kind == "ollama" and url and not url.rstrip("/").endswith("/v1"):
+        url = url.rstrip("/") + "/v1"
     if not url:
         raise ValueError("Đặt LLM_BASE_URL trong .env trên máy chạy ứng dụng rồi mở lại.")
     key = str(s.get("writer_key", "")).strip() or os.getenv(env) or ("ollama" if kind == "ollama" else "")
@@ -278,6 +281,7 @@ def check_writer(s):
         raise ValueError("Đã kết nối nhưng phản hồi kiểm tra không đúng JSON mong đợi.")
     msg = f"{cfg.model} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
     if cfg.enable_vision:
+        time.sleep(0.5)
         try:
             with TemporaryDirectory() as d:
                 frame = Path(d) / "probe_0.0s.jpg"
@@ -308,10 +312,23 @@ def safe_error(e):
         or getattr(getattr(e, "response", None), "status_code", None)
         or getattr(e, "code", None)
     )
+    err_str = str(e)
     if not status:
-        m = re.search(r"\b(400|401|402|403|404|429|500|502|503|504)\b", str(e))
+        m = re.search(r"\b(400|401|402|403|404|429|500|502|503|504)\b", err_str)
         if m:
             status = m[1]
+        else:
+            upper = err_str.upper()
+            if "RESOURCE_EXHAUSTED" in upper or "TOO_MANY_REQUESTS" in upper or "RATE_LIMIT" in upper:
+                status = "429"
+            elif "UNAUTHENTICATED" in upper or "API_KEY_INVALID" in upper:
+                status = "401"
+            elif "PERMISSION_DENIED" in upper:
+                status = "403"
+            elif "NOT_FOUND" in upper:
+                status = "404"
+            elif "INVALID_ARGUMENT" in upper:
+                status = "400"
     hints = {
         "400": "Kiểm tra model và kiểu đầu vào.",
         "401": "Khóa không hợp lệ hoặc đã hết hạn.",
@@ -320,6 +337,10 @@ def safe_error(e):
         "404": "Kiểm tra địa chỉ và mã model.",
         "429": "Vượt hạn mức hoặc tần suất. Thử lại sau.",
     }
+    if str(status) == "429":
+        low = err_str.lower()
+        if any(k in low for k in ("limit: 0", "limit:0", "insufficient_quota", "billing", "exceeded your current quota")):
+            hints["429"] = "Hết hạn mức hoặc model không có quota miễn phí. Kiểm tra billing hoặc đổi model khác."
     if status and str(status).isdigit():
         return "HTTP " + str(status) + " · " + hints.get(str(status), "Dịch vụ tạm thời không đáp ứng.")
     if isinstance(e, (requests.Timeout, TimeoutError)) or "timeout" in type(e).__name__.lower():
@@ -373,21 +394,31 @@ def discover(s, which):
             if cfg.api_key
             else {}
         )
-        r = requests.get(cfg.base_url.rstrip("/") + "/models", headers=headers, timeout=(12, 25))
+        req_kwargs = {"headers": headers, "timeout": (12, 25)}
+        if google:
+            req_kwargs["params"] = {"pageSize": 1000}
+        r = requests.get(cfg.base_url.rstrip("/") + "/models", **req_kwargs)
         r.raise_for_status()
         data = r.json()
         if google:
             ids = [
                 it["name"].removeprefix("models/")
-                for it in data["models"]
+                for it in data.get("models", [])
                 if "generateContent" in it.get("supportedGenerationMethods", [])
             ]
         else:
-            ids = [it["id"] for it in data["data"]]
+            raw_list = data.get("data") if isinstance(data, dict) else data
+            if raw_list is None and isinstance(data, dict):
+                raw_list = data.get("models", [])
+            ids = [it.get("id") or it.get("name") for it in (raw_list or []) if it.get("id") or it.get("name")]
         items = [
             [x, x]
             for x in sorted(set(ids))
-            if not re.search(r"tts|embedd|realtime|whisper|moderation|image-|audio-|transcribe|dall-e", x)
+            if not re.search(
+                r"tts|embedd|realtime|whisper|moderation|image-|audio-|transcribe|dall-e|imagen|veo-|lyria|aqa|robotics|computer-use",
+                x,
+                re.I,
+            )
         ]
     if not items:
         raise ValueError("Không tìm thấy mục phù hợp trong tài khoản.")

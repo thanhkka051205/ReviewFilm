@@ -167,19 +167,26 @@ def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
 
 
 def _post_audio(url, cancel_event=None, **kwargs):
-    for attempt in range(2):
+    for attempt in range(4):
         check_cancelled(cancel_event)
+        delay = min(2.0 * (2**attempt), 10.0)
         try:
             response = requests.post(url, **kwargs)
-            if response.ok or response.status_code not in (429, 502, 503, 504) or attempt:
+            if response.ok or response.status_code not in (429, 500, 502, 503, 504) or attempt >= 3:
                 return response
-        except requests.ConnectTimeout:
-            if attempt:
+            retry_after = response.headers.get("Retry-After")
+            if retry_after:
+                try:
+                    delay = min(max(float(retry_after), 1.0), 10.0)
+                except ValueError:
+                    pass
+        except (requests.ConnectTimeout, requests.ConnectionError):
+            if attempt >= 3:
                 raise
         if cancel_event:
-            cancel_event.wait(1.25)
+            cancel_event.wait(delay)
         else:
-            time.sleep(1.25)
+            time.sleep(delay)
 
 
 def _read_audio(
@@ -215,12 +222,12 @@ def _synth_edge_tts_wav(
             text,
             voice,
             rate=rate,
-            connect_timeout=8,
-            receive_timeout=16,
+            connect_timeout=12,
+            receive_timeout=25,
         )
         task = asyncio.create_task(communicate.save(str(tmp_mp3)))
         try:
-            for _ in range(140):
+            for _ in range(180):
                 done, _ = await asyncio.wait({task}, timeout=0.25)
                 if done:
                     task.result()
@@ -228,23 +235,24 @@ def _synth_edge_tts_wav(
                         raise RuntimeError("Edge-TTS trả về tệp rỗng.")
                     return
                 check_cancelled(cancel_event)
-            raise TimeoutError("Edge-TTS quá thời gian chờ (35 giây).")
+            raise TimeoutError("Edge-TTS quá thời gian chờ (45 giây).")
         finally:
             if not task.done():
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
 
-    for attempt in range(2):
+    for attempt in range(3):
         check_cancelled(cancel_event)
         try:
             asyncio.run(request_audio())
             break
-        except (TimeoutError, ValueError, ImportError):
+        except (ValueError, ImportError):
             raise
         except Exception:
             check_cancelled(cancel_event)
-            if attempt == 1:
+            if attempt >= 2:
                 raise
+            time.sleep(1.5 * (attempt + 1))
     return _read_audio(tmp_mp3, out_wav, cancel_event)
 
 
@@ -308,7 +316,7 @@ def _synth_gemini_tts_wav(
             "generation_config": {"speech_config": [{"voice": voice}]},
         }
 
-    response = _post_audio(url, cancel_event, headers={"x-goog-api-key": api_key}, json=payload, timeout=(8, 50))
+    response = _post_audio(url, cancel_event, headers={"x-goog-api-key": api_key}, json=payload, timeout=(12, 75))
     check_cancelled(cancel_event)
     if not response.ok:
         hint = " Kiểm tra hạn mức API." if response.status_code == 429 else ""
@@ -384,7 +392,7 @@ def _cloud_voice(
                 "User-Agent": "ReviewStudio4",
             },
             data=ssml.encode("utf-8"),
-            timeout=(8, 45),
+            timeout=(12, 75),
         )
         if not response.ok:
             raise RuntimeError(
@@ -402,7 +410,7 @@ def _cloud_voice(
             params={"output_format": "mp3_44100_128"},
             headers={"xi-api-key": cfg.elevenlabs_api_key},
             json={"text": text, "model_id": cfg.elevenlabs_model, "language_code": language},
-            timeout=(8, 45),
+            timeout=(12, 75),
         )
         if not response.ok:
             raise RuntimeError(f"ElevenLabs TTS trả về HTTP {response.status_code}. Kiểm tra Voice ID và hạn mức.")
@@ -426,7 +434,7 @@ def _cloud_voice(
             cancel_event,
             headers={"Authorization": f"Bearer {cfg.openai_tts_key}"},
             json=payload,
-            timeout=(8, 45),
+            timeout=(12, 75),
         )
         if not response.ok:
             raise RuntimeError(

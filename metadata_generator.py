@@ -156,7 +156,7 @@ def _enhance_frame_with_gemini(
         base_img.convert("RGB").save(buf, format="JPEG", quality=92)
         img_bytes = buf.getvalue()
 
-        for model_name in ("gemini-3.5-flash-image", "gemini-3.8-flash-image", "imagen-3.0-generate-002"):
+        for model_name in ("gemini-3.5-flash-image", "gemini-3.8-flash-image"):
             try:
                 resp = client.models.generate_content(
                     model=model_name,

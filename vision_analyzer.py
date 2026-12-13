@@ -12,7 +12,16 @@ _DECODE = threading.BoundedSemaphore(4)
 from pathlib import Path
 from typing import Dict, List
 
-from config import LLMConfig, check_cancelled, gemini_generate_with_fallback, run_cancellable_subprocess
+import time
+from config import (
+    LLMConfig,
+    _is_permanent_quota_error,
+    _retry_delay_seconds,
+    check_cancelled,
+    extract_json_object,
+    gemini_generate_with_fallback,
+    run_cancellable_subprocess,
+)
 from scene_extractor import HighlightClip
 
 
@@ -70,8 +79,35 @@ def _vision_prompt(language: str) -> str:
         "actions, changes between images, and visible consequences. Transcribe any legible subtitle "
         "separately in the description and state if the speaker is unclear. Do not infer names, "
         "motives, actions between images, or chronology beyond what the images show. "
+        'Use the integer clip_index (e.g. "1") as each key in "descriptions", NOT the timestamp. '
         'Return JSON {"descriptions": {"<clip_index>": "..."}}.'
     )
+
+
+def _extract_descriptions(data: dict, batch: List[tuple[int, List[Path]]]) -> Dict[int, str]:
+    import re
+
+    raw_desc = data.get("descriptions") if isinstance(data.get("descriptions"), dict) else data
+    if not isinstance(raw_desc, dict):
+        return {}
+    out: Dict[int, str] = {}
+    unmatched: List[str] = []
+    for k, v in raw_desc.items():
+        val = str(v).strip()
+        if not val:
+            continue
+        ks = str(k).strip()
+        if re.fullmatch(r"\d+", ks):
+            out[int(ks)] = val
+            continue
+        m = re.fullmatch(r"(?:clip(?:_index)?[\s:_-]*)(\d+)", ks, re.I)
+        if m:
+            out[int(m.group(1))] = val
+        else:
+            unmatched.append(val)
+    if not out and len(batch) == 1 and len(unmatched) == 1:
+        out[batch[0][0]] = unmatched[0]
+    return out
 
 
 def _describe_batch_openai(
@@ -81,8 +117,10 @@ def _describe_batch_openai(
 ) -> Dict[int, str]:
     from openai import OpenAI
 
-    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=50, max_retries=1)
+    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=120, max_retries=3)
     model_name = llm_cfg.vision_model or llm_cfg.model
+    model_base = model_name.rsplit("/", 1)[-1]
+    sampling = {} if model_base.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")) else {"temperature": 0.3}
 
     content: list[dict] = [
         {
@@ -102,15 +140,33 @@ def _describe_batch_openai(
                 }
             )
 
-    resp = client.chat.completions.create(
-        model=model_name,
-        **({} if model_name.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")) else {"temperature": 0.3}),
-        response_format={"type": "json_object"},
-        messages=[{"role": "user", "content": content}],  # type: ignore[arg-type]
-    )
-    data = json.loads(resp.choices[0].message.content or "{}")
-    raw_desc = data.get("descriptions", {})
-    return {int(k): str(v) for k, v in raw_desc.items()}
+    use_json_format = True
+    for attempt in range(3):
+        try:
+            kwargs = dict(
+                model=model_name,
+                **sampling,
+                messages=[{"role": "user", "content": content}],  # type: ignore[arg-type]
+            )
+            if use_json_format:
+                kwargs["response_format"] = {"type": "json_object"}
+            resp = client.chat.completions.create(**kwargs)
+            data = extract_json_object(resp.choices[0].message.content or "{}")
+            return _extract_descriptions(data, batch)
+        except Exception as exc:
+            msg = str(exc)
+            status = getattr(exc, "status_code", None)
+            if use_json_format and status == 400 and ("response_format" in msg.lower() or "json_object" in msg.lower()):
+                use_json_format = False
+                continue
+            if _is_permanent_quota_error(msg):
+                raise
+            transient = status in (429, 500, 502, 503, 504) or any(
+                w in msg.upper() for w in ("429", "RATE_LIMIT", "TOO_MANY_REQUESTS", "502", "503", "504", "TIMEOUT")
+            )
+            if attempt >= 2 or not transient:
+                raise
+            time.sleep(_retry_delay_seconds(msg, attempt))
 
 
 def _describe_batch_gemini(
@@ -121,7 +177,7 @@ def _describe_batch_gemini(
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 85000})
+    client = genai.Client(api_key=llm_cfg.api_key, http_options={"timeout": 120000})
     model_name = llm_cfg.vision_model or llm_cfg.model
 
     parts: list = [_vision_prompt(language)]
@@ -140,9 +196,8 @@ def _describe_batch_gemini(
             response_mime_type="application/json",
         ),
     )
-    data = json.loads(resp.text or "{}")
-    raw_desc = data.get("descriptions", {})
-    return {int(k): str(v) for k, v in raw_desc.items()}
+    data = extract_json_object(resp.text or "{}")
+    return _extract_descriptions(data, batch)
 
 
 def analyze_clips_with_vision(
@@ -179,4 +234,6 @@ def analyze_clips_with_vision(
         except Exception:
             # Fail gracefully so pipeline still succeeds on dialogue context
             continue
+        if i + batch_size < len(clip_frames):
+            time.sleep(0.3)
     return descriptions

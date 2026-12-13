@@ -25,17 +25,85 @@ def private_media_path():
 private_media_path()
 
 
+def extract_json_object(raw_text: str) -> dict:
+    """Parse JSON from LLM output, stripping optional markdown code fences."""
+    import json
+    import re
+
+    txt = (raw_text or "").strip()
+    if not txt:
+        raise ValueError("Model trả về nội dung rỗng.")
+    if txt.startswith("```"):
+        txt = re.sub(r"^```(?:json)?\s*", "", txt, flags=re.I)
+        txt = re.sub(r"\s*```$", "", txt).strip()
+    try:
+        parsed = json.loads(txt)
+    except json.JSONDecodeError:
+        m = re.search(r"\{[\s\S]*\}", txt)
+        if not m:
+            raise
+        parsed = json.loads(m.group(0))
+    if not isinstance(parsed, dict):
+        raise ValueError("Phản hồi JSON không phải đối tượng hợp lệ.")
+    return parsed
+
+
+def _is_permanent_quota_error(msg: str) -> bool:
+    low = msg.lower()
+    return any(
+        k in low
+        for k in (
+            "limit: 0",
+            "limit:0",
+            'quota_limit_value: "0"',
+            "insufficient_quota",
+            "billing",
+            "api_key_invalid",
+            "api key not valid",
+        )
+    )
+
+
+def _retry_delay_seconds(msg: str, attempt: int) -> float:
+    import re
+
+    m = re.search(r"retry(?:\s+in|Delay['\":\s]+)\s*([0-9]+(?:\.[0-9]+)?)s?", msg, re.I)
+    if m:
+        return min(max(float(m.group(1)), 1.0), 12.0)
+    return min(2.0 * (2**attempt), 10.0)
+
+
 def gemini_generate_with_fallback(client, primary_model: str, contents, gen_config):
-    """Retry a single transient outage, preserving the chosen model."""
-    for attempt in range(2):
+    """Retry transient rate limits (429) and outages (5xx), preserving the chosen model."""
+    model_name = (primary_model or "gemini-3.8-flash").strip()
+    for attempt in range(4):
         try:
             return client.models.generate_content(
-                model=primary_model or "gemini-3.8-flash", contents=contents, config=gen_config
+                model=model_name, contents=contents, config=gen_config
             )
         except Exception as exc:
-            if attempt or not any(word in str(exc) for word in ("503", "UNAVAILABLE")):
+            msg = str(exc)
+            if _is_permanent_quota_error(msg):
                 raise
-            time.sleep(1.5)
+            transient = any(
+                word in msg.upper()
+                for word in (
+                    "429",
+                    "RESOURCE_EXHAUSTED",
+                    "TOO_MANY_REQUESTS",
+                    "RATE_LIMIT",
+                    "500",
+                    "502",
+                    "503",
+                    "504",
+                    "UNAVAILABLE",
+                    "DEADLINE_EXCEEDED",
+                    "TIMEOUT",
+                )
+            )
+            if attempt >= 3 or not transient:
+                raise
+            time.sleep(_retry_delay_seconds(msg, attempt))
 
 
 class RenderCancelledError(Exception):
