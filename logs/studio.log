@@ -1266,181 +1266,477 @@ config.RenderCancelledError: Dừng
 [14:48:43] [INFO] [2607e71ed96b419eba1b268792fc47e7] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi-VN-NamMinhNeural.
 [14:48:43] [WARN] [Giọng đọc] edge_tts · Hết thời gian chờ. Kiểm tra mạng hoặc chọn model khác.
 [14:48:43] [INFO] [2607e71ed96b419eba1b268792fc47e7] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
-[21:59:55] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 38% · Đã đọc 7/132 câu
-[21:59:55] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 38% · Đã đọc 8/132 câu
-[22:02:10] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Chuẩn bị
-[22:02:10] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 3% · Đọc bài tham khảo
-[22:02:17] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 4% · Tìm cảnh và mốc chuyển
-[22:02:17] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
-[22:02:17] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 16% · SRT đính kèm · Đọc hình từ 93 cảnh
-[22:02:19] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 27% · Đối chiếu phụ đề và viết lời dẫn
-[22:02:19] [INFO] [Tiến trình] Lọc đầu và cuối phim · Google Gemini · gemini-3.8-flash · Lượt 1
-[22:02:23] [INFO] [Tiến trình] Lọc đầu và cuối phim · gemini-3.8-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
-[22:02:23] [INFO] [Tiến trình] Lọc đầu và cuối phim · Google Gemini · gemini-3.8-flash · Lượt 2
-[22:02:37] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 38% · Đã đọc 9/132 câu
-[22:02:37] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 38% · Đã đọc 10/132 câu
-[22:03:58] [INFO] [Lọc đầu và cuối phim] OK · gemini-3.8-flash (khóa 2) trong 95.15s
-[22:03:59] [INFO] [Tiến trình] Viết cảnh 10–16 · Đã ghép 0 câu
-[22:04:00] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
-[22:04:01] [INFO] [Tiến trình] Kịch bản · gemini-3.8-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
-[22:04:01] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
-[22:04:01] [INFO] [Tiến trình] Kịch bản · gemini-3.8-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
-[22:04:01] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 5
-[22:04:02] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
-[22:04:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 6
-[22:04:02] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
-[22:04:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 7
-[22:04:03] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
-[22:04:03] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 8
-[22:04:03] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
-[22:04:03] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 9
-[22:04:04] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
-[22:04:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 10
-[22:04:04] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
-[22:04:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 11
-[22:04:07] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
-[22:04:07] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 12
-[22:04:07] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
-[22:04:07] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 13
-[22:04:12] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
-[22:04:12] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 14
-[22:04:31] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:04:31] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 15
-[22:04:41] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 10.54s
-[22:04:41] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 16
-[22:04:50] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.82s
-[22:04:50] [INFO] [Tiến trình] Viết cảnh 17–23 · Đã ghép 7 câu
-[22:04:50] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 17
-[22:04:57] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 39% · Đã đọc 11/132 câu
-[22:04:57] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 39% · Đã đọc 12/132 câu
-[22:05:10] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 19.93s
-[22:05:10] [INFO] [Tiến trình] Viết cảnh 24–31 · Đã ghép 14 câu
-[22:05:10] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 18
-[22:05:17] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.56s
-[22:05:17] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 19
-[22:05:21] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:05:21] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 20
-[22:05:26] [INFO] [Tiến trình] Tách nhóm 24–31 để xử lý từng phần
-[22:05:26] [INFO] [Tiến trình] Viết cảnh 24–26 · Đã ghép 14 câu
-[22:05:26] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 21
-[22:05:29] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.73s
-[22:05:29] [INFO] [Tiến trình] Viết cảnh 28–31 · Đã ghép 17 câu
-[22:05:29] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
-[22:05:30] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 22
-[22:05:36] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:05:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 23
-[22:05:40] [INFO] [Tiến trình] Tách nhóm 28–31 để xử lý từng phần
-[22:05:40] [INFO] [Tiến trình] Viết cảnh 28–29 · Đã ghép 17 câu
-[22:05:40] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 24
-[22:05:45] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:05:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 25
-[22:05:49] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 3.83s
-[22:05:49] [INFO] [Tiến trình] Viết cảnh 30–31 · Đã ghép 19 câu
-[22:05:49] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 26
-[22:05:52] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.80s
-[22:05:52] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
-[22:05:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 27
-[22:05:56] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.23s
-[22:05:56] [INFO] [Tiến trình] Viết cảnh 32–38 · Đã ghép 21 câu
-[22:05:56] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
-[22:05:57] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 28
-[22:06:02] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 29
-[22:06:10] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 7.90s
-[22:06:10] [INFO] [Tiến trình] Viết cảnh 39–45 · Đã ghép 28 câu
-[22:06:10] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 30
-[22:06:15] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:15] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 31
-[22:06:20] [INFO] [Tiến trình] Tách nhóm 39–45 để xử lý từng phần
-[22:06:20] [INFO] [Tiến trình] Viết cảnh 39–41 · Đã ghép 28 câu
-[22:06:20] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 32
-[22:06:25] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:25] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 33
-[22:06:31] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 6.86s
-[22:06:31] [INFO] [Tiến trình] Viết cảnh 42–45 · Đã ghép 31 câu
-[22:06:31] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 34
-[22:06:42] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 35
-[22:06:45] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 3.88s
-[22:06:45] [INFO] [Tiến trình] Viết cảnh 46–52 · Đã ghép 35 câu
-[22:06:46] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 36
-[22:06:49] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:49] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 37
-[22:06:53] [INFO] [Tiến trình] Tách nhóm 46–52 để xử lý từng phần
-[22:06:53] [INFO] [Tiến trình] Viết cảnh 46–48 · Đã ghép 35 câu
-[22:06:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 38
-[22:06:58] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:06:58] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 39
-[22:07:02] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 4.00s
-[22:07:02] [INFO] [Tiến trình] Viết cảnh 49–52 · Đã ghép 38 câu
-[22:07:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 40
-[22:07:05] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.47s
-[22:07:05] [INFO] [Tiến trình] Viết cảnh 53–59 · Đã ghép 42 câu
-[22:07:06] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 41
-[22:07:10] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.06s
-[22:07:10] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 42
-[22:07:16] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:07:16] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 43
-[22:07:20] [INFO] [Tiến trình] Tách nhóm 53–59 để xử lý từng phần
-[22:07:20] [INFO] [Tiến trình] Viết cảnh 53–55 · Đã ghép 42 câu
-[22:07:20] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 44
-[22:07:23] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.76s
-[22:07:23] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
-[22:07:24] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 45
-[22:07:29] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.80s
-[22:07:29] [INFO] [Tiến trình] Viết cảnh 56–59 · Đã ghép 45 câu
-[22:07:29] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 46
-[22:07:33] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:07:33] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 47
-[22:07:37] [INFO] [Tiến trình] Tách nhóm 56–59 để xử lý từng phần
-[22:07:37] [INFO] [Tiến trình] Viết cảnh 56–57 · Đã ghép 45 câu
-[22:07:37] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 48
-[22:07:42] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:07:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 49
-[22:07:47] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 5.36s
-[22:07:47] [INFO] [Tiến trình] Viết cảnh 58–59 · Đã ghép 47 câu
-[22:07:47] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 50
-[22:07:53] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.02s
-[22:07:54] [INFO] [Tiến trình] Viết cảnh 60–66 · Đã ghép 49 câu
-[22:07:54] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 51
-[22:08:00] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.91s
-[22:08:00] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 52
-[22:08:09] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.22s
-[22:08:09] [INFO] [Tiến trình] Viết cảnh 67–73 · Đã ghép 56 câu
-[22:08:09] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 53
-[22:08:15] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:08:15] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 54
-[22:08:22] [INFO] [Tiến trình] Tách nhóm 67–73 để xử lý từng phần
-[22:08:22] [INFO] [Tiến trình] Viết cảnh 67–69 · Đã ghép 56 câu
-[22:08:22] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 55
-[22:08:27] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:08:27] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 56
-[22:08:34] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 6.46s
-[22:08:34] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 57
-[22:08:38] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:08:38] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 58
-[22:08:42] [INFO] [Tiến trình] Tách nhóm 67–69 để xử lý từng phần
-[22:08:42] [INFO] [Tiến trình] Viết cảnh 67–67 · Đã ghép 56 câu
-[22:08:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 59
-[22:08:48] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.14s
-[22:08:48] [INFO] [Tiến trình] Viết cảnh 68–69 · Đã ghép 57 câu
-[22:08:48] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 60
-[22:08:53] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:08:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 61
-[22:08:56] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 2) trong 2.96s
-[22:08:56] [INFO] [Tiến trình] Viết cảnh 70–73 · Đã ghép 59 câu
-[22:08:56] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
-[22:08:57] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 62
-[22:09:00] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.80s
-[22:09:00] [INFO] [Tiến trình] Viết cảnh 74–80 · Đã ghép 63 câu
-[22:09:01] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 63
-[22:09:11] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 10.54s
-[22:09:11] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 64
-[22:09:16] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:09:16] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 65
-[22:09:22] [INFO] [Tiến trình] Tách nhóm 74–80 để xử lý từng phần
-[22:09:22] [INFO] [Tiến trình] Viết cảnh 74–76 · Đã ghép 63 câu
-[22:09:22] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 66
-[22:09:26] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
-[22:09:26] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 67
-[22:09:31] [WARN] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] Viết lời · Mất kết nối, quá thời gian hoặc JSON bị ngắt ở cảnh 74–76. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:19:28] [INFO] [Tiến trình] Kịch bản · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:19:28] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:19:28] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:28] [INFO] [Tiến trình] Tạo nội dung · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:19:28] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-flash · Lượt 1
+[15:19:28] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-2.5-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:28] [INFO] [Tiến trình] Đọc hình 1-6 · Giãn nhịp 4 giây · Google Gemini · gemini-3.8-flash
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.8-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.5-flash-lite · Lượt 3
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.5-flash-lite (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.5-flash · Lượt 4
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.5-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3-flash-preview · Lượt 5
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3-flash-preview (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.1-pro-preview · Lượt 6
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.1-pro-preview (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-4-hydrogen · Lượt 7
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-4-hydrogen (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-flash-lite · Lượt 8
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-2.5-flash-lite lỗi (permanent: RuntimeError), chuyển model tiếp theo...
+[15:19:32] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-pro · Lượt 9
+[15:19:32] [INFO] [Đọc hình 1-6] OK · gemini-2.5-pro (khóa 1) trong 0.00s
+[15:19:32] [INFO] [Tiến trình] Đọc hình 7-12 · Giãn nhịp 4 giây · Google Gemini · gemini-2.5-pro
+[15:19:36] [INFO] [Tiến trình] Đọc hình 7-12 · Google Gemini · gemini-2.5-pro · Lượt 10
+[15:19:36] [INFO] [Đọc hình 7-12] OK · gemini-2.5-pro (khóa 1) trong 4.00s
+[15:19:36] [INFO] [Tiến trình] Giọng đọc · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:19:36] [INFO] [Tiến trình] Đọc hình 1 · gemini-3.8-flash lỗi (transient: ValueError), chuyển model tiếp theo...
+[15:19:36] [INFO] [Đọc hình 1] OK · gemini-3.5-flash-lite (khóa 1) trong 0.00s
+[15:19:36] [INFO] [Tiến trình] Đọc hình 2 · gemini-3.8-flash lỗi (transient: ValueError), chuyển model tiếp theo...
+[15:19:36] [INFO] [Đọc hình 2] OK · gemini-3.5-flash-lite (khóa 1) trong 0.00s
+[15:19:36] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:36] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:36] [INFO] [Lần đầu] 1% · Chuẩn bị
+[15:19:36] [INFO] [Tiến trình] Giọng đọc · Microsoft Edge · vi-VN-NamMinhNeural · Lượt 1
+[15:19:36] [INFO] [Lần đầu] 48% · Đã đọc 1/2 câu
+[15:19:36] [INFO] [Tiến trình] Giọng đọc · Microsoft Edge · vi-VN-NamMinhNeural · Lượt 2
+[15:19:36] [INFO] [Lần đầu] 58% · Đã đọc 2/2 câu
+[15:19:36] [INFO] [Lần đầu] 72% · Dựng hình, âm thanh và SRT
+[15:19:37] [INFO] [Dựng hình] Bộ mã hóa video: libx264 (CPU)
+[15:19:37] [INFO] [Lần đầu] 81% · Đang dựng đoạn 1/2
+[15:19:37] [INFO] [Lần đầu] 91% · Đang dựng đoạn 2/2
+[15:19:37] [INFO] [Lần đầu] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:19:38] [INFO] [Lần đầu] 1% · Chuẩn bị
+[15:19:38] [INFO] [Lần đầu] 72% · Dựng hình, âm thanh và SRT
+[15:19:38] [ERROR] [Lần đầu] LỖI (ValueError): Cần kiểm tra và lưu cảnh cho câu 1, 2.
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1065, in single
+    film, tracks = export_timeline(
+                   ^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/review_timeline.py", line 835, in export_timeline
+    raise ValueError(
+ValueError: Cần kiểm tra và lưu cảnh cho câu 1, 2.
+[15:19:41] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:19:41] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:19:41] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:19:41] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2, 3, 4 · TimeoutError
+[15:19:41] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · mock6 · Lượt 2
+[15:19:41] [INFO] [Đọc lại cảnh 1, 2] OK · mock6 (khóa 1) trong 0.00s
+[15:19:41] [INFO] [Tiến trình] Đọc lại cảnh 3, 4 · Google Gemini · mock6 · Lượt 3
+[15:19:41] [INFO] [Đọc lại cảnh 3, 4] OK · mock6 (khóa 1) trong 0.00s
+[15:19:41] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:19:41] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · mock6 · Lượt 4
+[15:19:41] [INFO] [Đọc hình 2] OK · mock6 (khóa 1) trong 0.00s
+[15:19:41] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:19:41] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 1
+[15:19:41] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:19:41] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 2
+[15:19:41] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:19:41] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 3
+[15:19:41] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:19:41] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:19:41] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:19:42] [INFO] [a4f0351904cf44f08e256eeebd1e4203] 1% · Chuẩn bị
+[15:19:42] [INFO] [a4f0351904cf44f08e256eeebd1e4203] 1% · Chuẩn bị
+[15:19:42] [INFO] [a4f0351904cf44f08e256eeebd1e4203] 4% · Tìm cảnh và mốc chuyển
+[15:19:42] [INFO] [a4f0351904cf44f08e256eeebd1e4203] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:19:42] [INFO] [a4f0351904cf44f08e256eeebd1e4203] 16% · Chỉ hình ảnh · nguồn đã lồng tiếng · Đọc hình từ 2 cảnh
+[15:19:42] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:19:42] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:19:42] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:19:42] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:19:42] [INFO] [Tiến trình] Đã lưu hình 0/2 cảnh
+[15:19:42] [WARN] [a4f0351904cf44f08e256eeebd1e4203] Đọc hình · Thiếu hình và thoại ở cảnh 1, 2. Kiểm tra model ảnh, FFmpeg hoặc thêm SRT khớp bản cắt. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:19:42] [INFO] [4f130b69ef7b48428cf612a2e024a986] 1% · Chuẩn bị
+[15:19:42] [ERROR] [4f130b69ef7b48428cf612a2e024a986] LỖI (RenderCancelledError): Dừng
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1023, in single
+    tl = layout(cfg, sc, cb, stop)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1118, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1122, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1177, in _execute_mock_call
+    raise effect
+config.RenderCancelledError: Dừng
+[15:19:43] [WARN] [Dựng hình] Bộ mã hóa GPU bị lỗi. Chuyển sang libx264 và thử lại đoạn này.
+[15:19:43] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 1% · Chuẩn bị
+[15:19:43] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 4% · Tìm cảnh và mốc chuyển
+[15:19:43] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:19:43] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:19:44] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:19:44] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:19:44] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:19:44] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:19:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:19:44] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:19:44] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:19:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:19:44] [WARN] [fcf2cb36b20c4f218de8ee4f4361bd79] Viết lời · Mất kết nối, quá thời gian hoặc JSON bị ngắt ở cảnh 1–1. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 1% · Chuẩn bị
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 4% · Tìm cảnh và mốc chuyển
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:19:44] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:19:44] [INFO] [Đọc hình 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:19:44] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:19:44] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:19:44] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:19:44] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:19:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:19:44] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] Viết cảnh 2–2 · Đã ghép 1 câu
+[15:19:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:19:44] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:19:44] [INFO] [Tiến trình] AI kiểm duyệt & viết lại 2 đoạn chưa đạt
+[15:19:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 5
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 48% · Đã đọc 1/2 câu
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 58% · Đã đọc 2/2 câu
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 60% · Đang đối chiếu từng câu với cảnh và phụ đề mẫu
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 72% · Dựng hình, âm thanh và SRT
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 81% · Đang dựng đoạn 1/2
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 91% · Đang dựng đoạn 2/2
+[15:19:44] [INFO] [fcf2cb36b20c4f218de8ee4f4361bd79] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:19:45] [INFO] [a30039fc1a4c469ab929c563fa22c98e] 1% · Chuẩn bị
+[15:19:46] [INFO] [a30039fc1a4c469ab929c563fa22c98e] 1% · Chuẩn bị
+[15:19:46] [WARN] [Giọng đọc] gemini_tts · HTTP 429 · Giọng đọc · Gemini · Đã chạm hạn mức ngày. Kiểm tra giờ đặt lại hạn mức.
+[15:19:46] [INFO] [a30039fc1a4c469ab929c563fa22c98e] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi-VN-NamMinhNeural.
+[15:19:46] [WARN] [Giọng đọc] edge_tts · Hết thời gian chờ. Kiểm tra mạng hoặc chọn model khác.
+[15:19:46] [INFO] [a30039fc1a4c469ab929c563fa22c98e] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
+[15:27:19] [INFO] [Tiến trình] Kịch bản · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:27:19] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:27:19] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:19] [INFO] [Tiến trình] Tạo nội dung · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:27:19] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-flash · Lượt 1
+[15:27:19] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-2.5-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:19] [INFO] [Tiến trình] Đọc hình 1-6 · Giãn nhịp 4 giây · Google Gemini · gemini-3.8-flash
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.8-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.5-flash-lite · Lượt 3
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.5-flash-lite (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.5-flash · Lượt 4
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.5-flash (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3-flash-preview · Lượt 5
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3-flash-preview (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-3.1-pro-preview · Lượt 6
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-3.1-pro-preview (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-4-hydrogen · Lượt 7
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-4-hydrogen (khóa 1) giới hạn (daily), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-flash-lite · Lượt 8
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · gemini-2.5-flash-lite lỗi (permanent: RuntimeError), chuyển model tiếp theo...
+[15:27:23] [INFO] [Tiến trình] Đọc hình 1-6 · Google Gemini · gemini-2.5-pro · Lượt 9
+[15:27:23] [INFO] [Đọc hình 1-6] OK · gemini-2.5-pro (khóa 1) trong 0.00s
+[15:27:23] [INFO] [Tiến trình] Đọc hình 7-12 · Giãn nhịp 4 giây · Google Gemini · gemini-2.5-pro
+[15:27:27] [INFO] [Tiến trình] Đọc hình 7-12 · Google Gemini · gemini-2.5-pro · Lượt 10
+[15:27:27] [INFO] [Đọc hình 7-12] OK · gemini-2.5-pro (khóa 1) trong 4.00s
+[15:27:27] [INFO] [Tiến trình] Giọng đọc · HTTP 429 · Chờ 5 giây · Thử lại 1/1
+[15:27:27] [INFO] [Tiến trình] Đọc hình 1 · gemini-3.8-flash lỗi (transient: ValueError), chuyển model tiếp theo...
+[15:27:27] [INFO] [Đọc hình 1] OK · gemini-3.5-flash-lite (khóa 1) trong 0.00s
+[15:27:27] [INFO] [Tiến trình] Đọc hình 2 · gemini-3.8-flash lỗi (transient: ValueError), chuyển model tiếp theo...
+[15:27:27] [INFO] [Đọc hình 2] OK · gemini-3.5-flash-lite (khóa 1) trong 0.00s
+[15:27:27] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:27] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:29] [INFO] [Dựng hình] Bộ mã hóa video: libx264 (CPU)
+[15:27:37] [INFO] [Lần đầu] 1% · Chuẩn bị
+[15:27:37] [INFO] [Tiến trình] Giọng đọc · Microsoft Edge · vi-VN-NamMinhNeural · Lượt 1
+[15:27:37] [INFO] [Lần đầu] 48% · Đã đọc 1/2 câu
+[15:27:37] [INFO] [Tiến trình] Giọng đọc · Microsoft Edge · vi-VN-NamMinhNeural · Lượt 2
+[15:27:37] [INFO] [Lần đầu] 58% · Đã đọc 2/2 câu
+[15:27:37] [INFO] [Lần đầu] 72% · Dựng hình, âm thanh và SRT
+[15:27:37] [INFO] [Lần đầu] 81% · Đang dựng đoạn 1/2
+[15:27:37] [INFO] [Lần đầu] 91% · Đang dựng đoạn 2/2
+[15:27:37] [INFO] [Lần đầu] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:27:38] [INFO] [Lần đầu] 1% · Chuẩn bị
+[15:27:38] [INFO] [Lần đầu] 72% · Dựng hình, âm thanh và SRT
+[15:27:38] [ERROR] [Lần đầu] LỖI (ValueError): Cần kiểm tra và lưu cảnh cho câu 1, 2.
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1065, in single
+    film, tracks = export_timeline(
+                   ^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/review_timeline.py", line 835, in export_timeline
+    raise ValueError(
+ValueError: Cần kiểm tra và lưu cảnh cho câu 1, 2.
+[15:27:38] [INFO] [Tiến trình] Giọng đọc · test · test · Lượt 1
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 1% · Chuẩn bị
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 1% · Chuẩn bị
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 44% · Đã đọc 1/3 câu
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 51% · Đã đọc 2/3 câu
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 58% · Đã đọc 3/3 câu
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 72% · Dựng hình, âm thanh và SRT
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 78% · Đang dựng đoạn 1/3
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 84% · Đang dựng đoạn 2/3
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 91% · Đang dựng đoạn 3/3
+[15:27:39] [INFO] [47abc5fef28a4390b0d4aae0c2f71c01] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:27:41] [INFO] [377e37cc165b44c7b30df3ca47123ff9] 1% · Chuẩn bị
+[15:27:41] [INFO] [377e37cc165b44c7b30df3ca47123ff9] 4% · Tìm cảnh và mốc chuyển
+[15:27:41] [INFO] [377e37cc165b44c7b30df3ca47123ff9] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:27:41] [ERROR] [377e37cc165b44c7b30df3ca47123ff9] LỖI (ValueError): Nguồn đã lồng tiếng và chưa có SRT. Bật đọc hình hoặc tải SRT khớp bản cắt này. Nếu là phim gốc, chọn Lời thoại gốc.
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 970, in single
+    sc = new_script(p, s, cfg, cb, stop, context)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 826, in new_script
+    raise ValueError(
+ValueError: Nguồn đã lồng tiếng và chưa có SRT. Bật đọc hình hoặc tải SRT khớp bản cắt này. Nếu là phim gốc, chọn Lời thoại gốc.
+[15:27:41] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 1% · Chuẩn bị
+[15:27:41] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 3% · Đọc bài tham khảo
+[15:27:41] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 4% · Tìm cảnh và mốc chuyển
+[15:27:41] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:27:41] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:27:42] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:27:42] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Đã lưu hình 2/2 cảnh
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:27:42] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:27:42] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] AI kiểm duyệt & viết lại 1 đoạn chưa đạt
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:27:42] [INFO] [Tiến trình] Giọng đọc · Microsoft Edge · vi-VN-NamMinhNeural · Lượt 5
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 58% · Đã đọc 1/1 câu
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 60% · Đang đối chiếu từng câu với cảnh và phụ đề mẫu
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 72% · Dựng hình, âm thanh và SRT
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 91% · Đang dựng đoạn 1/1
+[15:27:42] [INFO] [bf4e865f5a1e4688826b4d950c925baf] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:27:42] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:27:42] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:27:42] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:27:42] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2, 3, 4 · TimeoutError
+[15:27:42] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · mock6 · Lượt 2
+[15:27:42] [INFO] [Đọc lại cảnh 1, 2] OK · mock6 (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Đọc lại cảnh 3, 4 · Google Gemini · mock6 · Lượt 3
+[15:27:42] [INFO] [Đọc lại cảnh 3, 4] OK · mock6 (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:27:42] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · mock6 · Lượt 4
+[15:27:42] [INFO] [Đọc hình 2] OK · mock6 (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 1
+[15:27:42] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 2
+[15:27:42] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:27:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 3
+[15:27:42] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:27:42] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:27:42] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:27:43] [INFO] [f29b27fe57c54611b7d10938b1d4a26b] 1% · Chuẩn bị
+[15:27:43] [INFO] [f29b27fe57c54611b7d10938b1d4a26b] 1% · Chuẩn bị
+[15:27:43] [INFO] [f29b27fe57c54611b7d10938b1d4a26b] 4% · Tìm cảnh và mốc chuyển
+[15:27:43] [INFO] [f29b27fe57c54611b7d10938b1d4a26b] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:27:43] [INFO] [f29b27fe57c54611b7d10938b1d4a26b] 16% · Chỉ hình ảnh · nguồn đã lồng tiếng · Đọc hình từ 2 cảnh
+[15:27:43] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:27:43] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:27:43] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:27:43] [INFO] [Tiến trình] Đã lưu hình 0/2 cảnh
+[15:27:43] [WARN] [f29b27fe57c54611b7d10938b1d4a26b] Đọc hình · Thiếu hình và thoại ở cảnh 1, 2. Kiểm tra model ảnh, FFmpeg hoặc thêm SRT khớp bản cắt. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:27:43] [INFO] [6e24c234dba7444ea74f1dde6b1a77fd] 1% · Chuẩn bị
+[15:27:44] [ERROR] [6e24c234dba7444ea74f1dde6b1a77fd] LỖI (RenderCancelledError): Dừng
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1023, in single
+    tl = layout(cfg, sc, cb, stop)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1118, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1122, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1177, in _execute_mock_call
+    raise effect
+config.RenderCancelledError: Dừng
+[15:27:44] [WARN] [Dựng hình] Bộ mã hóa GPU bị lỗi. Chuyển sang libx264 và thử lại đoạn này.
+[15:27:44] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 1% · Chuẩn bị
+[15:27:44] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 4% · Tìm cảnh và mốc chuyển
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:27:45] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:27:45] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:27:45] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:27:45] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:27:45] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:27:45] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:27:45] [WARN] [df72cd6cb2744842b83a1d1dd486dec4] Viết lời · Mất kết nối, quá thời gian hoặc JSON bị ngắt ở cảnh 1–1. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 1% · Chuẩn bị
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 4% · Tìm cảnh và mốc chuyển
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:27:45] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:27:45] [INFO] [Đọc hình 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:27:45] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:27:45] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:27:45] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:27:45] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:27:45] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] Viết cảnh 2–2 · Đã ghép 1 câu
+[15:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:27:45] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:27:45] [INFO] [Tiến trình] AI kiểm duyệt & viết lại 2 đoạn chưa đạt
+[15:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 5
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 48% · Đã đọc 1/2 câu
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 58% · Đã đọc 2/2 câu
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 60% · Đang đối chiếu từng câu với cảnh và phụ đề mẫu
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 72% · Dựng hình, âm thanh và SRT
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 81% · Đang dựng đoạn 1/2
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 91% · Đang dựng đoạn 2/2
+[15:27:45] [INFO] [df72cd6cb2744842b83a1d1dd486dec4] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:27:46] [INFO] [aebe13c0cd5b4cb99ae24be7797c4d3c] 1% · Chuẩn bị
+[15:27:46] [INFO] [aebe13c0cd5b4cb99ae24be7797c4d3c] 1% · Chuẩn bị
+[15:27:46] [WARN] [Giọng đọc] gemini_tts · HTTP 429 · Giọng đọc · Gemini · Đã chạm hạn mức ngày. Kiểm tra giờ đặt lại hạn mức.
+[15:27:46] [INFO] [aebe13c0cd5b4cb99ae24be7797c4d3c] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi-VN-NamMinhNeural.
+[15:27:46] [WARN] [Giọng đọc] edge_tts · Hết thời gian chờ. Kiểm tra mạng hoặc chọn model khác.
+[15:27:46] [INFO] [aebe13c0cd5b4cb99ae24be7797c4d3c] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
+[15:28:02] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:28:02] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:28:02] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · mock6 · Lượt 1
+[15:28:02] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2, 3, 4 · TimeoutError
+[15:28:02] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · mock6 · Lượt 2
+[15:28:02] [INFO] [Đọc lại cảnh 1, 2] OK · mock6 (khóa 1) trong 0.00s
+[15:28:02] [INFO] [Tiến trình] Đọc lại cảnh 3, 4 · Google Gemini · mock6 · Lượt 3
+[15:28:02] [INFO] [Đọc lại cảnh 3, 4] OK · mock6 (khóa 1) trong 0.00s
+[15:28:02] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:28:02] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · mock6 · Lượt 4
+[15:28:02] [INFO] [Đọc hình 2] OK · mock6 (khóa 1) trong 0.00s
+[15:28:02] [INFO] [Tiến trình] Đã lưu hình 4/4 cảnh
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:28:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 1
+[15:28:02] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:28:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 2
+[15:28:02] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:28:02] [INFO] [Tiến trình] Kịch bản · Google Gemini · mock6 · Lượt 3
+[15:28:02] [INFO] [Kịch bản] OK · mock6 (khóa 1) trong 0.00s
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 1–4 · Đã ghép 0 câu
+[15:28:02] [INFO] [Tiến trình] Tách nhóm 1–4 để xử lý từng phần
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:28:02] [INFO] [Tiến trình] Viết cảnh 3–4 · Đã ghép 2 câu
+[15:28:02] [INFO] [883e0e1d36a8477f96fcd80bc8baf681] 1% · Chuẩn bị
+[15:28:02] [INFO] [883e0e1d36a8477f96fcd80bc8baf681] 1% · Chuẩn bị
+[15:28:02] [INFO] [883e0e1d36a8477f96fcd80bc8baf681] 4% · Tìm cảnh và mốc chuyển
+[15:28:02] [INFO] [883e0e1d36a8477f96fcd80bc8baf681] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:28:02] [INFO] [883e0e1d36a8477f96fcd80bc8baf681] 16% · Chỉ hình ảnh · nguồn đã lồng tiếng · Đọc hình từ 2 cảnh
+[15:28:02] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:28:02] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:28:02] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:28:02] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2 · TimeoutError
+[15:28:02] [INFO] [Tiến trình] Đã lưu hình 0/2 cảnh
+[15:28:02] [WARN] [883e0e1d36a8477f96fcd80bc8baf681] Đọc hình · Thiếu hình và thoại ở cảnh 1, 2. Kiểm tra model ảnh, FFmpeg hoặc thêm SRT khớp bản cắt. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:28:03] [INFO] [bf6e8a1a7a7b4934a739a2deb808dd07] 1% · Chuẩn bị
+[15:28:03] [ERROR] [bf6e8a1a7a7b4934a739a2deb808dd07] LỖI (RenderCancelledError): Dừng
+Traceback (most recent call last):
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1170, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/working_dir/c_cc81d6a0709902bb/work_extract/v6_check/Auto_Review_Studio/studio_server.py", line 1023, in single
+    tl = layout(cfg, sc, cb, stop)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1118, in __call__
+    return self._mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1122, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/mock.py", line 1177, in _execute_mock_call
+    raise effect
+config.RenderCancelledError: Dừng
+[15:28:03] [WARN] [Dựng hình] Bộ mã hóa GPU bị lỗi. Chuyển sang libx264 và thử lại đoạn này.
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 1% · Chuẩn bị
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 4% · Tìm cảnh và mốc chuyển
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:28:04] [INFO] [Tiến trình] Đọc hình 1, 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:28:04] [INFO] [Đọc hình 1, 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:28:04] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:28:04] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:28:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:28:04] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:28:04] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:28:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:28:04] [WARN] [09a45c574a83451a8d8621687502f5d1] Viết lời · Mất kết nối, quá thời gian hoặc JSON bị ngắt ở cảnh 1–1. Phần đã xử lý được giữ lại. Bấm Tiếp tục viết để thử lại.
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 1% · Chuẩn bị
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 4% · Tìm cảnh và mốc chuyển
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 9% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 16% · SRT đính kèm · Đọc hình từ 2 cảnh
+[15:28:04] [INFO] [Tiến trình] Đọc hình 2 · Google Gemini · gemini-3.8-flash · Lượt 1
+[15:28:04] [INFO] [Đọc hình 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] Đọc lại cảnh 2 · Google Gemini · gemini-3.8-flash · Lượt 2
+[15:28:04] [INFO] [Đọc lại cảnh 2] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] Đã lưu hình 1/2 cảnh
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 27% · Đối chiếu phụ đề và viết lời dẫn
+[15:28:04] [INFO] [Tiến trình] Viết cảnh 1–2 · Đã ghép 0 câu
+[15:28:04] [INFO] [Tiến trình] Tách nhóm 1–2 để xử lý từng phần
+[15:28:04] [INFO] [Tiến trình] Viết cảnh 1–1 · Đã ghép 0 câu
+[15:28:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 3
+[15:28:04] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] Viết cảnh 2–2 · Đã ghép 1 câu
+[15:28:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 4
+[15:28:04] [INFO] [Kịch bản] OK · gemini-3.8-flash (khóa 1) trong 0.00s
+[15:28:04] [INFO] [Tiến trình] AI kiểm duyệt & viết lại 2 đoạn chưa đạt
+[15:28:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 5
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 48% · Đã đọc 1/2 câu
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 58% · Đã đọc 2/2 câu
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 60% · Đang đối chiếu từng câu với cảnh và phụ đề mẫu
+[15:28:04] [INFO] [09a45c574a83451a8d8621687502f5d1] 72% · Dựng hình, âm thanh và SRT
+[15:28:05] [INFO] [Dựng hình] Bộ mã hóa video: libx264 (CPU)
+[15:28:05] [INFO] [09a45c574a83451a8d8621687502f5d1] 81% · Đang dựng đoạn 1/2
+[15:28:05] [INFO] [09a45c574a83451a8d8621687502f5d1] 91% · Đang dựng đoạn 2/2
+[15:28:05] [INFO] [09a45c574a83451a8d8621687502f5d1] 93% · Đang ghép timeline và kiểm tra thời lượng
+[15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 1% · Chuẩn bị
+[15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 1% · Chuẩn bị
+[15:28:06] [WARN] [Giọng đọc] gemini_tts · HTTP 429 · Giọng đọc · Gemini · Đã chạm hạn mức ngày. Kiểm tra giờ đặt lại hạn mức.
+[15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi-VN-NamMinhNeural.
+[15:28:06] [WARN] [Giọng đọc] edge_tts · Hết thời gian chờ. Kiểm tra mạng hoặc chọn model khác.
+[15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
+[22:29:25] [INFO] [Tiến trình] Giọng đọc · TTS · 127.0.0.1 · Lượt 1
+[22:29:27] [INFO] [Tiến trình] Giọng đọc · TTS · localhost · Lượt 2

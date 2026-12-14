@@ -895,7 +895,7 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
                 if quota.retryable(exc):
                     transport_failures += 1
                     reason = "Mất kết nối, quá thời gian hoặc JSON bị ngắt"
-                    if transport_failures >= 2:
+                    if transport_failures >= 2 and (len(group) <= 1 or depth >= 3):
                         raise quota.ScriptPause("Viết lời", f"{reason} ở cảnh {block}.") from exc
                     if len(group) == 1 and not attempt:
                         quota.progress(f"Thử lại cảnh {block} một lần")

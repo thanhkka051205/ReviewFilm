@@ -663,15 +663,23 @@ _VIENEU_LOCK = threading.Lock()
 _VIENEU_MODELS: Dict[str, object] = {}
 
 
+def _cit_proxies(url: str) -> Optional[dict]:
+    low = (url or "").lower()
+    if "127.0.0.1" in low or "localhost" in low or "[::1]" in low:
+        return {"http": None, "https": None}
+    return None
+
+
 def list_cit_voices(base_url: str = "http://127.0.0.1:8001", api_key: Optional[str] = None) -> dict:
     """Query a running CIT Voice Studio server for health and all built-in + cloned voices."""
     url = (base_url or "http://127.0.0.1:8001").rstrip("/")
     headers = {"X-API-Key": api_key} if api_key else {}
+    proxies = _cit_proxies(url)
     try:
-        h = requests.get(f"{url}/health", headers=headers, timeout=(2, 4))
+        h = requests.get(f"{url}/health", headers=headers, proxies=proxies, timeout=(2, 4))
         if not h.ok:
             return {"ok": False, "voices": [], "error": f"HTTP {h.status_code}"}
-        v = requests.get(f"{url}/voices", headers=headers, timeout=(2, 6))
+        v = requests.get(f"{url}/voices", headers=headers, proxies=proxies, timeout=(2, 6))
         v.raise_for_status()
         data = v.json()
         raw_list = data.get("voices", data) if isinstance(data, dict) else data
@@ -699,21 +707,50 @@ def _synth_cit_tts_wav(
     out_wav: Path,
     cancel_event: Optional[threading.Event] = None,
 ) -> Tuple[np.ndarray, float]:
-    url = f"{(base_url or 'http://127.0.0.1:8001').rstrip('/')}/api/tts/generate"
+    clean_base = (base_url or "http://127.0.0.1:8001").rstrip("/")
     headers = {"X-API-Key": api_key} if api_key else {}
     payload = {
         "text": text,
         "voice_id": voice_id or "Thiện Minh",
         "speed": round(max(0.75, min(1.50, float(speed))), 2),
+        "format": "wav",
     }
-    try:
-        resp = _post_audio(url, cancel_event, json=payload, headers=headers, timeout=(4, 90))
-        resp.raise_for_status()
-    except requests.exceptions.RequestException as exc:
-        status = f"HTTP {exc.response.status_code}" if exc.response is not None else type(exc).__name__
-        raise RuntimeError(
-            f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước."
-        ) from exc
+    candidates = [clean_base]
+    if "127.0.0.1" in clean_base:
+        candidates.append(clean_base.replace("127.0.0.1", "localhost"))
+    elif "localhost" in clean_base:
+        candidates.append(clean_base.replace("localhost", "127.0.0.1"))
+
+    resp = None
+    last_exc: Optional[Exception] = None
+    for cand in candidates:
+        url = f"{cand}/api/tts/generate"
+        proxies = _cit_proxies(url)
+        try:
+            resp = _post_audio(url, cancel_event, json=payload, headers=headers, proxies=proxies, timeout=(4, 90))
+            resp.raise_for_status()
+            last_exc = None
+            break
+        except requests.exceptions.ConnectionError as exc:
+            last_exc = exc
+            continue
+        except requests.exceptions.RequestException as exc:
+            status = f"HTTP {exc.response.status_code}" if exc.response is not None else type(exc).__name__
+            raise RuntimeError(
+                f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước."
+            ) from exc
+
+    if last_exc is not None or resp is None:
+        # Automatic fallback to local VieNeu-TTS Python SDK if installed via setup_cit_vieneu.bat
+        try:
+            import vieneu  # noqa: F401
+            import logging; logging.getLogger(__name__).warning("Không kết nối được CIT Voice Studio tại %s — tự động chuyển sang VieNeu-TTS cục bộ.", base_url)
+            return _synth_vieneu_tts_wav(text, voice_id, None, None, out_wav, cancel_event)
+        except ImportError:
+            status = type(last_exc).__name__ if last_exc is not None else "ConnectionError"
+            raise RuntimeError(
+                f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước hoặc đổi sang VieNeu-TTS v3 Turbo."
+            ) from last_exc
     check_cancelled(cancel_event)
     raw = out_wav.with_suffix(".cit_raw.wav")
     raw.write_bytes(resp.content)

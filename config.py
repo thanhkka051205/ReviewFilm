@@ -73,7 +73,7 @@ def chat_json(client, **kwargs):
 GEMINI_EXCLUDE_RE = (
     r"tts|embedd|realtime|whisper|moderation|image|audio|transcribe|dall-e|agent|"
     r"research|antigravity|robotic|computer-use|live-|native-audio|embedding|"
-    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|argon|carbon"
+    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|argon|carbon|neon|gemini-1\\.|gemini-2\\.0|exp-"
 )
 
 GEMINI_MODEL_CASCADE: List[str] = [
@@ -86,8 +86,6 @@ GEMINI_MODEL_CASCADE: List[str] = [
     "gemini-2.5-flash-lite",
     "gemini-2.5-flash",
     "gemini-2.5-pro",
-    "gemini-2.0-flash",
-    "gemini-2.0-flash-lite",
 ]
 
 _DISCOVER_LOCK = threading.Lock()

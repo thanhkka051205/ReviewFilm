@@ -505,7 +505,7 @@ def check_service(kind, s):
     if kind == "piper":
         return piper_install()
     if kind == "sample":
-        return sample(s, storage(), audio_file(s.get("ref")) if s.get("voice_provider") == "local" else None)
+        return sample(s, storage(), audio_file(s.get("ref")) if s.get("voice_provider") in ("local", "vieneu_tts") else None)
     if kind == "transcribe_ref":
         path = audio_file(s.get("ref"))
         if not path:
@@ -527,7 +527,7 @@ def check_service(kind, s):
 
 def config(p, s, needs_voice=True):
     d = state(p)
-    ref = audio_file(s.get("ref")) if needs_voice and s.get("voice_provider") == "local" else None
+    ref = audio_file(s.get("ref")) if needs_voice and s.get("voice_provider") in ("local", "vieneu_tts") else None
     vc = (
         voice(s, ref)
         if needs_voice
