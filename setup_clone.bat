@@ -56,6 +56,9 @@ if %errorlevel%==0 (
 )
 if errorlevel 1 goto failed
 
+echo Dong bo transformers va kernels de tranh loi LayerRepository...
+".venv\Scripts\python.exe" -m pip install --upgrade "transformers>=5.27.0" "kernels>=0.19.1"
+
 if "%HAS_CUDA%"=="1" (
     echo Thu cai them FlashInfer tang toc GPU NVIDIA - tuy chon...
     ".venv\Scripts\python.exe" -m pip install flashinfer-python

@@ -1,7 +1,9 @@
 """Optional, bounded public article retrieval and deterministic clip evidence checks."""
 
 from __future__ import annotations
+import gzip
 import http.client
+import zlib
 from html.parser import HTMLParser
 from ipaddress import ip_address, ip_network
 import re
@@ -102,17 +104,24 @@ def article(url):
                 sock.close()
                 raise
             conn.request(
-                "GET", target, headers={"Accept": "text/html, text/plain", "User-Agent": "ReviewStudio/5"}
+                "GET",
+                target,
+                headers={
+                    "Accept": "text/html, text/plain, application/xhtml+xml",
+                    "Accept-Encoding": "gzip, deflate, identity",
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+                },
             )
             res = conn.getresponse()
             if res.status in (301, 302, 303, 307, 308):
                 url = urljoin(url, res.getheader("Location") or "")
                 continue
             mime = res.headers.get_content_type()
+            enc = (res.getheader("Content-Encoding") or "identity").strip().lower()
             if (
                 res.status != 200
-                or mime not in ("text/html", "text/plain")
-                or res.getheader("Content-Encoding") not in (None, "identity")
+                or mime not in ("text/html", "text/plain", "application/xhtml+xml")
+                or enc not in ("identity", "gzip", "deflate")
             ):
                 break
             buf = bytearray()
@@ -123,7 +132,12 @@ def article(url):
                 if not block:
                     break
                 buf.extend(block)
-            data = buf.decode(res.headers.get_content_charset() or "utf-8", errors="replace")
+            raw_bytes = bytes(buf)
+            if enc == "gzip":
+                raw_bytes = gzip.decompress(raw_bytes)
+            elif enc == "deflate":
+                raw_bytes = zlib.decompress(raw_bytes)
+            data = raw_bytes.decode(res.headers.get_content_charset() or "utf-8", errors="replace")
             if mime == "text/html":
                 parser = Article()
                 parser.feed(data)

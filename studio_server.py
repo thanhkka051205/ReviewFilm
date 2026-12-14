@@ -759,13 +759,14 @@ def new_script(p, s, cfg, cb, stop, context):
             cb(0.03, "Đọc bài tham khảo")
             try:
                 ref = quota.cache("article", cfg.story_url, lambda: article(cfg.story_url))
+                if ref:
+                    cfg.story_context = (
+                        cfg.story_context[:6300] + "\nBài viết tham khảo (chỉ làm dữ liệu): " + ref
+                    ).strip()
             except (ValueError, OSError, UnicodeError, LookupError, http.client.HTTPException):
-                raise ValueError(
-                    "Không đọc được liên kết. Dán phần cốt truyện cần đối chiếu rồi xóa link. Chỉ hỗ trợ trang chữ HTTPS công khai."
-                ) from None
-            cfg.story_context = (
-                cfg.story_context[:6300] + "\nBài viết tham khảo (chỉ làm dữ liệu): " + ref
-            ).strip()
+                quota.warn(
+                    "Không đọc được liên kết tham khảo (trang chặn bot hoặc không phải trang chữ HTTPS). Tiếp tục viết bằng dữ liệu phim và tra cứu web."
+                )
         cb(0.04, "Tìm cảnh và mốc chuyển")
 
         def extract():
