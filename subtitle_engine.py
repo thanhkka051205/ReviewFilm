@@ -327,7 +327,10 @@ def generate_multilingual_subtitles(
             continue
         try:
             trans_texts = translate_segments(primary_texts, script.language, lang, llm_cfg)
-        except Exception:
+        except Exception as err:
+            from studio_quota import QuotaStop,warn
+            if isinstance(err,QuotaStop):
+                warn(f"Chưa dịch SRT {lang}. "+str(err))
             warnings.append(f"Không tạo được phụ đề dịch [{lang}]. Đã giữ phụ đề lời dẫn gốc.")
             continue
         cues = build_cues_for_segments(

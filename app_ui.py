@@ -1,4 +1,4 @@
-"""Review Studio 4 starts the new interface. Classic is still available separately."""
+"""Review Studio 5 starts the new interface. Classic is still available separately."""
 
 from pathlib import Path
 import json

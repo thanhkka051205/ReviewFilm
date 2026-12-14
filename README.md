@@ -1,4 +1,20 @@
-# Review Studio 4
+# Review Studio 5
+
+## Bắt đầu nhanh
+
+Giải nén sang thư mục mới. Chạy **CHAY_STUDIO.bat** trên Windows có Python 3.11 hoặc 3.12 bản 64 bit. Giữ lại thư mục cũ để mở dự án đã xuất. Trình cài tạo tệp cấu hình .env từ .env.example ở lần chạy đầu. Chép riêng khóa dịch vụ cần dùng vào cấu hình mới hoặc nhập trong giao diện. Không kèm khóa hay tài khoản.
+
+| Mục đích | Chọn cách dựng | Cần chuẩn bị |
+|---|---|---|
+| Ưu tiên tốc độ, đọc hình và phụ đề | Nhanh · Gemini + Piper trên PC | Khóa Gemini có quyền đọc hình, tải VAIS một lần |
+| Dùng giọng Nam Minh | Gemini + Nam Minh theo nhóm | Khóa Gemini, mạng để Edge đọc lời |
+| Thử không mất phí API | Tự nhập lời + Piper | Tải VAIS, dán lời, duyệt lại điểm cắt |
+| Viết bằng mô hình cục bộ | Ollama trên PC + Piper | Ollama và model phù hợp, máy đủ RAM, SRT gốc. Cấu hình này mặc định tắt đọc ảnh |
+| Dùng giọng API | Gemini đọc hình + Charon hoặc OpenAI + Cedar | Tài khoản hỗ trợ model, có hạn mức. Thử giọng trước, có thể phát sinh phí |
+
+**Với phim gốc**, chọn MP4 và SRT đúng bản phim. Để **Bám sát từng cảnh** và **Đọc hình, chữ trên phim và lời thoại** cùng bật. Có thể điền cốt truyện và tên nhân vật. Kiểm tra kết nối rồi chạy tự động. Khi cần kiểm tra nội dung trước lúc tạo âm thanh, hãy dùng **Viết kịch bản** trước.
+
+**Với bản nháp đã lồng tiếng**, chọn **Bản đã lồng tiếng · bỏ giọng cũ**. Chế độ tự nhận biết dựa vào đuôi tên tệp như _nhap, _nháp hoặc _draft khi bật bám sát. Chọn **Lời thoại gốc** nếu tên tệp gây nhận nhầm. Chỉ đính kèm SRT có giờ khớp với bản cắt đang dùng. Bản nháp có thể đã mất thoại nhân vật hoặc đảo cảnh. Nếu không có phụ đề khớp, ứng dụng sẽ cần đọc hình. Muốn dựng lại đúng cả tập, hãy nhập tập gốc. Bản xuất luôn tắt âm thanh gốc trong giao diện Studio 5.
 
 ## Mở ứng dụng trên Windows
 
@@ -22,6 +38,22 @@ Mở **Dựng phim**, chọn một video, chọn **Tự nhập lời** và dán 
 - Tạo mẫu luôn tổng hợp âm thanh mới và kiểm tra tệp WAV, thời lượng, mức âm lượng, tần số 24 kHz. Câu thử và tác vụ AI có thể phát sinh phí. Không có chuyển đổi ngầm sang dịch vụ khác khi model lỗi. Sau khi đổi giọng, tạo lại timeline.
 - Khi dùng OmniVoice cục bộ, chạy **setup_clone.bat** trước. Tải bản thu một người, dài 2,5–30 giây, nhập nguyên văn và xác nhận có quyền dùng. Khuyến nghị 5–12 giây, không nhạc, không vọng. Máy có GPU phù hợp sẽ thuận lợi hơn. Mô hình, PyTorch và thư viện nhân bản được cài riêng. Mức độ giống giọng tùy mẫu và thiết bị.
 - Khóa nhập trực tiếp chỉ dùng trong phiên trang. Tệp .env có thể sao chép từ .env.example. Luôn giữ riêng tệp chứa khóa. Khi dùng dịch vụ đám mây, phần lời, ảnh mẫu hoặc dữ liệu âm thanh tương ứng được gửi tới dịch vụ bạn chọn. Chỉ dùng tư liệu và giọng có quyền khai thác. Cho khán giả biết khi dùng giọng tổng hợp.
+
+## Bám sát từng cảnh
+
+- Giao diện mới ưu tiên SRT đính kèm, sau đó tới phụ đề chữ nhúng và cuối cùng là nhận dạng giọng trên máy bằng Whisper. Chấp nhận UTF-8 hoặc UTF-16 có BOM. Phụ đề nguồn được dùng để hiểu phim. SRT xuất đi được tạo từ chính lời review mới, giữ chính tả của lời đã gửi đọc. Nếu thay SRT nguồn, hãy tạo lại kịch bản AI.
+- Mỗi khoảng nguồn được đối chiếu với lời có thời gian giao nhau. Khi bật đọc hình, chương trình lấy ba ảnh mẫu mỗi khoảng trước thao tác cắt chữ và yêu cầu model ghi lại phụ đề nhìn thấy, bỏ qua logo. Ảnh mẫu có thể bỏ sót chữ ngắn hay chuyển động rất nhanh. Khi model báo xung đột, cảnh đó bị loại ở chế độ bám sát. Nếu toàn bộ nguồn đều thiếu căn cứ, chương trình dừng để tránh tạo lời vô căn cứ.
+- AI phải chỉ ra một đoạn bằng chứng từ chính cảnh gán cho từng câu. Chương trình kiểm tra phần trích và thứ tự, cho phép một lần sửa nếu sai cấu trúc hoặc thiếu căn cứ, giới hạn độ dài lời theo số giây của cảnh. Khi chỉ có một mốc xác định, điểm cắt được điều chỉnh để chứa mốc đó. Khi bật phân tích hình, AI được yêu cầu kiểm tra lại nội dung. Câu bị đánh dấu thiếu căn cứ cần sửa hoặc duyệt trước khi xuất. Mở **Đối chiếu lời và cảnh gốc** trên timeline để kiểm tra lời thoại, hình và bằng chứng. Nếu muốn chặn mọi đoạn còn chờ duyệt, bật **Chặn xuất khi còn cảnh cần duyệt**.
+- Tùy chọn **Cốt truyện tham khảo** và **Liên kết bài viết** dùng chung trong một lượt. Dán bài viết HTTPS công khai dạng văn bản hoặc HTML. Ứng dụng đọc tối đa 5.500 ký tự của bài, không đăng nhập hay phát video từ liên kết. Trang chỉ hiện sau khi chạy JavaScript, TikTok và trang chặn truy cập có thể không đọc được. Khi đó xóa liên kết và dán nội dung. Thông tin tham khảo được gửi tới dịch vụ viết đã chọn. Không điền liên kết có mã truy cập. Khi để trống, Studio dựa vào dữ liệu phim và phụ đề, không tự tìm bản tóm tắt trên mạng.
+- Sự có mặt của một trích dẫn không bảo đảm AI hiểu đúng ý. Nên kiểm tra quan hệ nhân vật, tên Hán Việt, người nói ngoài hình và các cảnh dễ nhầm. Nếu cảnh quá ngắn so với giọng đã đo, rút gọn câu được chỉ ra, lưu rồi tạo lại giọng. Thời lượng tự động lấy theo âm thanh đã đo.
+
+## Edge chậm hoặc dịch vụ báo lỗi
+
+Edge gom các câu ngắn thành nhóm tối đa bốn câu, có tối đa hai lượt đọc song song cho một giọng. Ứng dụng dùng mốc từ khi chúng khớp lời và đọc riêng nhóm thiếu mốc nếu cần. Lượt nhóm có giới hạn chờ 40 giây, câu lẻ khoảng 15 giây mỗi lần. Một số lỗi mạng có thể được thử lại. Giữ cùng giọng để tận dụng những câu có sẵn khi tiếp tục. Thay giọng có nghĩa là đọc lại toàn bài. Muốn tránh mạng ở bước đọc, chọn Piper, tải VAIS và bấm tiếp tục.
+
+Mở **Kết nối AI** để đặt nhịp theo hạn mức tài khoản. Với giới hạn tần suất HTTP 429, Studio xét chỉ dẫn chờ của dịch vụ và giới hạn số lần thử lại. Với hạn mức ngày, số dư hoặc hạn mức bằng 0, kiểm tra tài khoản hoặc chọn model phù hợp. Khi có nút tiếp tục, các phần đã hoàn tất với cùng thông số có thể được dùng lại. Nếu thay nguồn, cốt truyện hoặc yêu cầu viết, chọn viết mới. Giữ số phim đang xử lý thấp trên máy ít RAM.
+
+Mục tiêu cho clip ngắn là 3–5 phút sau cài đặt. Tốc độ phụ thuộc PC, mạng, độ dài, số ảnh, lượt AI và hạn mức. Chọn 720p, 30 hình/giây, một phim mỗi lượt, SRT đúng giờ, Piper và tắt dịch thêm nếu ưu tiên tốc độ. Lần đầu cài thư viện hoặc tải giọng có thể lâu hơn. Xem kết quả thực nghiệm ở KIEM_THU.md.
 
 ## Dựng cả phim
 

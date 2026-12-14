@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 import wave
-from concurrent.futures import ThreadPoolExecutor
+import studio_quota as quota
 from functools import lru_cache
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -167,26 +167,33 @@ def _preprocess_reference_audio(src_path: Path, out_wav: Path) -> Path:
 
 
 def _post_audio(url, cancel_event=None, **kwargs):
-    for attempt in range(4):
+    if not quota.managed():
+        from urllib.parse import urlsplit
+
+        return quota.controlled(
+            lambda: _post_audio(url, cancel_event, **kwargs),
+            stage="Giọng đọc",
+            service="TTS",
+            model=urlsplit(url).hostname or "",
+            key=kwargs.get("headers"),
+            voice=True,
+            cancel=cancel_event,
+        )
+    for attempt in range(2):
         check_cancelled(cancel_event)
-        delay = min(2.0 * (2**attempt), 10.0)
         try:
             response = requests.post(url, **kwargs)
-            if response.ok or response.status_code not in (429, 500, 502, 503, 504) or attempt >= 3:
+            if not response.ok and response.status_code == 429:
+                raise requests.HTTPError("HTTP 429", response=response)
+            if response.ok or response.status_code not in (502, 503, 504) or attempt:
                 return response
-            retry_after = response.headers.get("Retry-After")
-            if retry_after:
-                try:
-                    delay = min(max(float(retry_after), 1.0), 10.0)
-                except ValueError:
-                    pass
-        except (requests.ConnectTimeout, requests.ConnectionError):
-            if attempt >= 3:
+        except requests.ConnectTimeout:
+            if attempt:
                 raise
         if cancel_event:
-            cancel_event.wait(delay)
+            cancel_event.wait(1.25)
         else:
-            time.sleep(delay)
+            time.sleep(1.25)
 
 
 def _read_audio(
@@ -222,12 +229,12 @@ def _synth_edge_tts_wav(
             text,
             voice,
             rate=rate,
-            connect_timeout=12,
-            receive_timeout=25,
+            connect_timeout=5,
+            receive_timeout=10,
         )
         task = asyncio.create_task(communicate.save(str(tmp_mp3)))
         try:
-            for _ in range(180):
+            for _ in range(60):
                 done, _ = await asyncio.wait({task}, timeout=0.25)
                 if done:
                     task.result()
@@ -235,24 +242,27 @@ def _synth_edge_tts_wav(
                         raise RuntimeError("Edge-TTS trả về tệp rỗng.")
                     return
                 check_cancelled(cancel_event)
-            raise TimeoutError("Edge-TTS quá thời gian chờ (45 giây).")
+            raise TimeoutError("Edge-TTS quá thời gian chờ (15 giây).")
         finally:
             if not task.done():
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
 
-    for attempt in range(3):
+    for attempt in range(2):
         check_cancelled(cancel_event)
         try:
             asyncio.run(request_audio())
             break
-        except (ValueError, ImportError):
-            raise
-        except Exception:
+        except asyncio.CancelledError:
             check_cancelled(cancel_event)
-            if attempt >= 2:
+            if attempt:
+                raise RuntimeError("Kết nối Edge bị ngắt. Thử lại hoặc chuyển sang Piper.") from None
+        except (TimeoutError, ValueError, ImportError):
+            raise
+        except Exception as exc:
+            check_cancelled(cancel_event)
+            if quota.inspect_limit(exc) or attempt == 1:
                 raise
-            time.sleep(1.5 * (attempt + 1))
     return _read_audio(tmp_mp3, out_wav, cancel_event)
 
 
@@ -283,44 +293,96 @@ def _synth_gemini_tts_wav(
     if emotion_tag != "neutral":
         style = f"{style}, {emotion_tag}"
 
-    host = "https://generativelanguage.googleapis.com/v1beta"
-    legacy = model.startswith("gemini-2.")
-    if legacy:
-        if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
-            raise ValueError("Tên model Gemini TTS không hợp lệ.")
-        url = f"{host}/models/{model}:generateContent"
-        payload = {
-            "contents": [{"parts": [{"text": f"Read the transcript verbatim. Voice style: {style}.\n\n{text}"}]}],
-            "generationConfig": {
-                "responseModalities": ["AUDIO"],
-                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
-            },
-        }
-    else:
-        url = f"{host}/interactions"
-        payload = {
-            "model": model,
-            "input": [
-                {
-                    "type": "user_input",
-                    "content": [
-                        {
-                            "type": "text",
-                            "text": text,
-                            "annotations": [{"type": "speech_metadata", "style": style}],
-                        }
-                    ],
-                }
-            ],
-            "response_format": {"type": "audio"},
-            "generation_config": {"speech_config": [{"voice": voice}]},
-        }
+    from config import split_api_keys
 
-    response = _post_audio(url, cancel_event, headers={"x-goog-api-key": api_key}, json=payload, timeout=(12, 75))
-    check_cancelled(cancel_event)
-    if not response.ok:
-        hint = " Kiểm tra hạn mức API." if response.status_code == 429 else ""
-        raise RuntimeError(f"Gemini TTS {model} trả về HTTP {response.status_code}.{hint}")
+    host = "https://generativelanguage.googleapis.com/v1beta"
+    tts_models = [model]
+    for fallback_tts in (
+        "gemini-3.8-flash-tts",
+        "gemini-3.8-flash-lite-tts",
+        "gemini-2.5-flash-preview-tts",
+        "gemini-2.5-pro-preview-tts",
+    ):
+        if fallback_tts not in tts_models:
+            tts_models.append(fallback_tts)
+    keys = split_api_keys(api_key) or [api_key]
+    good_tts = globals().get("_GOOD_GEMINI_TTS")
+    if isinstance(good_tts, tuple) and len(good_tts) == 2:
+        gm, gk = good_tts
+        if gm in tts_models:
+            tts_models = [gm] + [m for m in tts_models if m != gm]
+        if gk in keys:
+            keys = [gk] + [k for k in keys if k != gk]
+
+    def _build_tts_req(m_id: str):
+        is_legacy = m_id.startswith("gemini-2.")
+        if is_legacy:
+            if not re.fullmatch(r"[A-Za-z0-9._-]+", m_id):
+                raise ValueError("Tên model Gemini TTS không hợp lệ.")
+            return (
+                True,
+                f"{host}/models/{m_id}:generateContent",
+                {
+                    "contents": [{"parts": [{"text": f"Read the transcript verbatim. Voice style: {style}.\n\n{text}"}]}],
+                    "generationConfig": {
+                        "responseModalities": ["AUDIO"],
+                        "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
+                    },
+                },
+            )
+        return (
+            False,
+            f"{host}/interactions",
+            {
+                "model": m_id,
+                "input": [
+                    {
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": text,
+                                "annotations": [{"type": "speech_metadata", "style": style}],
+                            }
+                        ],
+                    }
+                ],
+                "response_format": {"type": "audio"},
+                "generation_config": {"speech_config": [{"voice": voice}]},
+            },
+        )
+
+    response = None
+    legacy = model.startswith("gemini-2.")
+    used_model = model
+    last_status = 0
+    for cand_m in tts_models:
+        cand_legacy, url, payload = _build_tts_req(cand_m)
+        for cand_k in keys:
+            check_cancelled(cancel_event)
+            resp = _post_audio(url, cancel_event, headers={"x-goog-api-key": cand_k}, json=payload, timeout=(8, 50))
+            check_cancelled(cancel_event)
+            if resp.ok:
+                response = resp
+                legacy = cand_legacy
+                used_model = cand_m
+                globals()["_GOOD_GEMINI_TTS"] = (cand_m, cand_k)
+                break
+            last_status = resp.status_code
+            try:
+                from studio_log import log_event
+                tail = f"...{cand_k[-4:]}" if len(cand_k) >= 4 else ""
+                log_event("Giọng đọc", f"Gemini TTS {cand_m} ({tail}) HTTP {resp.status_code}, thử key/model tiếp theo...", level="WARN")
+            except Exception:
+                pass
+            if resp.status_code not in (400, 401, 403, 404, 429, 500, 502, 503, 504):
+                break
+        if response is not None:
+            break
+
+    if response is None:
+        hint = " Kiểm tra hạn mức API." if last_status == 429 else ""
+        raise RuntimeError(f"Gemini TTS {used_model} trả về HTTP {last_status}.{hint}")
     result = response.json()
     if legacy:
         audio_parts = [
@@ -392,7 +454,7 @@ def _cloud_voice(
                 "User-Agent": "ReviewStudio4",
             },
             data=ssml.encode("utf-8"),
-            timeout=(12, 75),
+            timeout=(8, 45),
         )
         if not response.ok:
             raise RuntimeError(
@@ -410,7 +472,7 @@ def _cloud_voice(
             params={"output_format": "mp3_44100_128"},
             headers={"xi-api-key": cfg.elevenlabs_api_key},
             json={"text": text, "model_id": cfg.elevenlabs_model, "language_code": language},
-            timeout=(12, 75),
+            timeout=(8, 45),
         )
         if not response.ok:
             raise RuntimeError(f"ElevenLabs TTS trả về HTTP {response.status_code}. Kiểm tra Voice ID và hạn mức.")
@@ -434,7 +496,7 @@ def _cloud_voice(
             cancel_event,
             headers={"Authorization": f"Bearer {cfg.openai_tts_key}"},
             json=payload,
-            timeout=(12, 75),
+            timeout=(8, 45),
         )
         if not response.ok:
             raise RuntimeError(
@@ -475,7 +537,11 @@ def _cloud_voice(
                     code = event.get("error", {}).get("code") or "unknown"
                     raise RuntimeError(f"OpenAI Realtime lỗi ({code}).")
                 elif event["type"] == "response.done":
-                    done = event.get("response", {}).get("status") == "completed"
+                    reply = event.get("response", {})
+                    done = reply.get("status") == "completed"
+                    error = (reply.get("status_details") or {}).get("error", {}) or {}
+                    if error.get("code") in ("insufficient_quota", "rate_limit_exceeded", "quota_exceeded"):
+                        raise RuntimeError(str(error["code"]))
                     break
         if not done or raw.stat().st_size == 0:
             raise RuntimeError("OpenAI Realtime chưa trả xong giọng đọc.")
@@ -614,12 +680,47 @@ class OmniVoiceSynthesizer:
         if device == "cpu" and dtype in (torch.float16, torch.bfloat16):
             dtype = torch.float32
 
+        import os
+        if device == "cpu":
+            cpu_threads = max(4, min(16, os.cpu_count() or 4))
+            try:
+                torch.set_num_threads(cpu_threads)
+                torch.set_num_interop_threads(min(4, max(2, cpu_threads // 4)))
+            except Exception:
+                pass
+        elif device.startswith("cuda"):
+            try:
+                torch.backends.cuda.matmul.allow_tf32 = True
+                torch.backends.cudnn.allow_tf32 = True
+                torch.backends.cudnn.benchmark = True
+            except Exception:
+                pass
+
         self._active_device = device
         key = (self.cfg.model_id, device, str(dtype))
         with _MODEL_LOCK:
             if key not in _LOCAL_MODELS:
                 _LOCAL_MODELS.clear()
-                _LOCAL_MODELS[key] = OmniVoice.from_pretrained(self.cfg.model_id, device_map=device, dtype=dtype)
+                try:
+                    from studio_log import log_event
+                    log_event("Giọng đọc", f"Nạp OmniVoice ({self.cfg.model_id}) trên {device} · dtype={dtype}")
+                    if device == "cpu" and not has_cuda:
+                        log_event("Giọng đọc", "Đang chạy OmniVoice bằng CPU (nếu máy có card NVIDIA, chạy setup_clone.bat để bật CUDA tăng tốc 5–10x).", level="WARN")
+                except Exception:
+                    pass
+                model_obj = OmniVoice.from_pretrained(self.cfg.model_id, device_map=device, dtype=dtype)
+                if device.startswith("cuda"):
+                    try:
+                        from omnivoice.models.omnivoice_flashinfer import apply_flashinfer
+                        apply_flashinfer(model_obj, enable_cuda_graph=True)
+                        try:
+                            from studio_log import log_event
+                            log_event("Giọng đọc", "Đã bật tăng tốc FlashInfer + CUDA Graph cho OmniVoice GPU.")
+                        except Exception:
+                            pass
+                    except Exception:
+                        pass
+                _LOCAL_MODELS[key] = model_obj
             self._model = _LOCAL_MODELS[key]
 
     def _get_voice_clone_prompt(self, profile: VoiceProfile):
@@ -659,7 +760,9 @@ class OmniVoiceSynthesizer:
         args = {"ref_audio": str(ref)}
         if profile.ref_text and profile.ref_text.strip():
             args["ref_text"] = profile.ref_text.strip()
-        prompt = self._model.create_voice_clone_prompt(**args)
+        import torch
+        with torch.inference_mode():
+            prompt = self._model.create_voice_clone_prompt(**args)
         if hasattr(prompt, "save"):
             prompt.save(str(cache))
         self._prompt_cache[key] = prompt
@@ -744,7 +847,8 @@ class OmniVoiceSynthesizer:
             raise RuntimeError("Thiếu OmniVoice hoặc PyTorch. Chạy setup_clone.bat trước khi clone.") from exc
         assert self._model is not None
 
-        eff_steps = min(self.cfg.num_step, 16) if self._resolved_device() == "cpu" else self.cfg.num_step
+        import torch
+        eff_steps = min(self.cfg.num_step, 12) if self._active_device == "cpu" else self.cfg.num_step
         gen_kwargs = {
             "text": text,
             "num_step": eff_steps,
@@ -760,7 +864,8 @@ class OmniVoiceSynthesizer:
             if safe_inst:
                 gen_kwargs["instruct"] = safe_inst
 
-        audio = self._model.generate(**gen_kwargs)
+        with torch.inference_mode():
+            audio = self._model.generate(**gen_kwargs)
         wave_arr = audio[0]
         if hasattr(wave_arr, "detach"):
             wave_arr = wave_arr.detach().float().cpu().numpy()
@@ -822,14 +927,13 @@ class OmniVoiceSynthesizer:
             for idx, group in enumerate(groups):
                 check_cancelled(cancel_event)
                 temp = Path(scratch) / f"group_{idx}.wav"
-                arr, _ = self._synth_single_utterance(
-                    " ".join(group),
-                    profile,
-                    emotion_tag,
-                    temp,
-                    cancel_event,
-                    language,
-                )
+
+                def speak():
+                    return self._synth_single_utterance(
+                        " ".join(group), profile, emotion_tag, temp, cancel_event, language
+                    )
+
+                arr, _ = quota.voice_call(self.cfg, speak, cancel_event)
                 check_cancelled(cancel_event)
                 if not len(arr) or not np.isfinite(arr).all() or not np.any(np.abs(arr) >= 1 / 32768):
                     raise RuntimeError("Model trả về âm thanh trống hoặc không hợp lệ.")
@@ -882,11 +986,12 @@ def synthesize_script_audio(
         for name in refs
         if name and Path(name).is_file()
     ]
-    settings = json.dumps(
-        [cfg.model_dump_json(), stamps, script.language, bool(output_name_prefix), 3], ensure_ascii=False
+    public_voice = cfg.model_dump_json(
+        exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
     )
+    settings = json.dumps([public_voice, stamps, script.language, bool(output_name_prefix), 5], ensure_ascii=False)
 
-    def render(seg):
+    def location(seg):
         check_cancelled(cancel_event)
         key = hashlib.sha256(
             json.dumps(
@@ -900,7 +1005,10 @@ def synthesize_script_audio(
             ).encode("utf-8")
         ).hexdigest()[:24]
         raw = audio_dir / "_raw" / f"{seg.segment_id:03d}_{key}.wav"
-        meta = raw.with_suffix(".json")
+        return raw, raw.with_suffix(".json")
+
+    def cached(seg):
+        raw, meta = location(seg)
         try:
             cues = json.loads(meta.read_text(encoding="utf-8"))
             info = sf.info(str(raw))
@@ -908,6 +1016,12 @@ def synthesize_script_audio(
                 return raw, info.duration, cues
         except (OSError, RuntimeError, ValueError):
             pass
+
+    def render(seg):
+        hit = cached(seg)
+        if hit:
+            return hit
+        raw, meta = location(seg)
         try:
             with _MODEL_LOCK if cfg.mode in ("local", "piper_tts") else _TTS_LIMIT:
                 check_cancelled(cancel_event)
@@ -925,36 +1039,94 @@ def synthesize_script_audio(
                 padding = round(sr * min(500, max(0, seg.pause_ms)) / 1000.0)
                 sf.write(raw, np.pad(data, (0, padding)), sr)
                 duration = (len(data) + padding) / sr
+        except quota.QuotaStop as exc:
+            raise quota.QuotaStop(
+                f"{exc.stage} · câu {seg.segment_id}/{len(script.segments)}", exc.name, exc.reason, exc.wait
+            ) from None
         except Exception as exc:
             check_cancelled(cancel_event)
             raise RuntimeError(f"{cfg.mode} · câu {seg.segment_id} · {exc}") from exc
         meta.write_text(json.dumps(cues, ensure_ascii=False), encoding="utf-8")
         return raw, duration, cues
 
-    results = []
-    worker_count = {"edge_tts": 6, "openai_tts": 3, "elevenlabs_tts": 3, "gemini_tts": 2, "azure_tts": 3}.get(
-        cfg.mode, 1
-    )
-    if worker_count > 1 and len(script.segments) > 1:
-        with ThreadPoolExecutor(max_workers=worker_count) as pool:
-            # Probe the selected provider on the first segment before queueing the rest.
-            results.append(render(script.segments[0]))
-            if progress_callback is not None:
-                progress_callback(1, len(script.segments), script.segments[0].voice_id)
-            futures = [pool.submit(render, seg) for seg in script.segments[1:]]
+    results = [cached(seg) for seg in script.segments]
+    done = sum(r is not None for r in results)
+
+    def progress(idx, result):
+        nonlocal done
+        results[idx] = result
+        done += 1
+        if progress_callback:
+            progress_callback(done, len(results), script.segments[idx].voice_id)
+
+    missing = [
+        (idx, _sanitize_for_tts_and_platform(seg.narration_text, script.language))
+        for idx, seg in enumerate(script.segments)
+        if results[idx] is None
+    ]
+    if cfg.mode == "edge_tts" and (len(missing) >= 3 or (quota.grounded() and len(missing) >= 2)):
+        import edge_batch
+
+        folder = audio_dir / "_raw"
+        folder.mkdir(exist_ok=True, parents=True)
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from contextvars import copy_context
+
+        guard = threading.Lock()
+
+        def batch_progress(idx, result):
+            with guard:
+                progress(idx, result)
+
+        def read_group(group):
+            check_cancelled(cancel_event)
+            if len(group) == 1:
+                idx = group[0][0]
+                batch_progress(idx, render(script.segments[idx]))
+                return
             try:
-                for idx, (seg, future) in enumerate(zip(script.segments[1:], futures), start=2):
-                    results.append(future.result())
-                    if progress_callback is not None:
-                        progress_callback(idx, len(script.segments), seg.voice_id)
-            finally:
-                for future in futures:
-                    future.cancel()
+                with _TTS_LIMIT:
+                    parts = edge_batch.synthesize(
+                        [line for _, line in group], cfg, folder, cancel_event, _read_audio
+                    )
+            except edge_batch.AmbiguousBoundary:
+                quota.warn("Edge trả mốc từ thiếu hoặc lệch. Đã đọc riêng từng câu trong nhóm đó.")
+                for idx, _ in group:
+                    batch_progress(idx, render(script.segments[idx]))
+                return
+            for (idx, _), (data, cues) in zip(group, parts, strict=True):
+                seg = script.segments[idx]
+                raw, meta = location(seg)
+                check_cancelled(cancel_event)
+                if output_name_prefix and seg.pause_ms:
+                    data = np.pad(data, (0, round(24 * min(500, max(0, seg.pause_ms)))))
+                with TemporaryDirectory(dir=folder) as tmp:
+                    wav = Path(tmp) / "line.wav"
+                    sf.write(wav, data, 24000)
+                    wav.replace(raw)
+                meta.write_text(json.dumps(cues, ensure_ascii=False), encoding="utf8")
+                batch_progress(idx, (raw, len(data) / 24000, cues))
+
+        # At most two outstanding streams, including across different jobs for the same voice.
+        groups = iter(edge_batch.batches(missing))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+
+            def submit():
+                group = next(groups, None)
+                if group:
+                    pending.add(pool.submit(copy_context().run, read_group, group))
+
+            pending = set()
+            submit()
+            submit()
+            while pending:
+                future = next(as_completed(pending))
+                pending.remove(future)
+                future.result()
+                submit()
     else:
-        for idx, seg in enumerate(script.segments, start=1):
-            results.append(render(seg))
-            if progress_callback is not None:
-                progress_callback(idx, len(script.segments), seg.voice_id)
+        for idx, _ in missing:
+            progress(idx, render(script.segments[idx]))
 
     total = sum(duration for _, duration, _ in results)
     enforce_target = review_cfg is not None and review_cfg.duration_mode == "manual"

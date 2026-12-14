@@ -69,7 +69,10 @@ def generate_seo_metadata(
 
     try:
         data = _call_llm_json(cfg.llm, system_prompt, user_prompt)
-    except Exception:
+    except Exception as err:
+        from studio_quota import QuotaStop,warn
+        if isinstance(err,QuotaStop):
+            warn("Đã dùng mô tả mẫu do " + str(err))
         data = {
             "titles": [
                 f"ALL IN ONE | {cfg.movie_title} - Cú Lật Kèo Không Tưởng | Review Nhanh",
@@ -156,7 +159,7 @@ def _enhance_frame_with_gemini(
         base_img.convert("RGB").save(buf, format="JPEG", quality=92)
         img_bytes = buf.getvalue()
 
-        for model_name in ("gemini-3.5-flash-image", "gemini-3.8-flash-image"):
+        for model_name in ("gemini-3.5-flash-image", "gemini-3.8-flash-image", "imagen-3.0-generate-002"):
             try:
                 resp = client.models.generate_content(
                     model=model_name,

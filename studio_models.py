@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, os, re, threading, time
 from tempfile import TemporaryDirectory
 import requests
-from config import LLMConfig, OmniVoiceConfig, split_api_keys
+from config import GEMINI_EXCLUDE_RE, GEMINI_MODEL_CASCADE, LLMConfig, OmniVoiceConfig, gemini_model_sort_key
 from script_generator import _call_llm_json
 from vision_analyzer import _describe_batch_openai, _describe_batch_gemini
 from tts_omnivoice import OmniVoiceSynthesizer, _MODEL_LOCK, voice_report
@@ -18,7 +18,7 @@ WRITERS = {
         "Google Gemini",
         "GEMINI_API_KEY",
         "https://generativelanguage.googleapis.com/v1beta",
-        ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"],
+        ["auto", *GEMINI_MODEL_CASCADE],
     ),
     "openai": (
         "OpenAI",
@@ -173,18 +173,19 @@ def writer(s):
     if kind not in WRITERS:
         raise ValueError("Chọn dịch vụ viết.")
     name, env, url, choices = WRITERS[kind]
-    url = url.strip()
-    if kind == "ollama" and url and not url.rstrip("/").endswith("/v1"):
-        url = url.rstrip("/") + "/v1"
     if not url:
         raise ValueError("Đặt LLM_BASE_URL trong .env trên máy chạy ứng dụng rồi mở lại.")
     key = str(s.get("writer_key", "")).strip() or os.getenv(env) or ("ollama" if kind == "ollama" else "")
+    url = url.rstrip("/")
+    if kind == "ollama" and not url.endswith("/v1"):
+        url += "/v1"
     cfg = LLMConfig(
         provider=kind if kind in ("openai", "gemini") else "openai_compatible",
-        model=(s.get("model") or choices[0]).strip(),
-        vision_model=(s.get("vision_model") or "").strip() or None,
+        model=(s.get("model") or choices[0]).strip().removeprefix("models/"),
+        vision_model=(s.get("vision_model") or "").strip().removeprefix("models/") or None,
         base_url=url,
         enable_vision=bool(s.get("vision", True)),
+        temperature=0.25,
         enable_web_search=False,
     )
     cfg.api_key = key or None
@@ -269,51 +270,73 @@ def require_voice(cfg):
         raise ValueError("Hãy nạp danh sách giọng ElevenLabs hoặc nhập Voice ID.")
 
 
+def probe_passed(value):
+    color = str(value).strip().lower()
+    if re.search(r"\b(not|blue|green|white|black|yellow|không|xanh|trắng|đen|vàng)\b", color):
+        return False
+    return bool(
+        re.search(
+            r"\b(red|crimson|scarlet|đỏ|rouge|rojo|f[ef]0[01]0[01])\b|红色|紅色|\b25[0-5]\s*,\s*[01]\s*,\s*[01]\b",
+            color,
+        )
+    )
+
+
 def check_writer(s):
     cfg = writer(s)
     if not cfg.api_key:
         raise ValueError("Chọn dịch vụ AI và nhập khóa tương ứng.")
+    is_auto = cfg.provider == "gemini" and cfg.model.strip().lower() == "auto"
     t = time.monotonic()
-    try:
+    tested_models = []
+    if is_auto:
+        from config import probe_gemini_models
+        tested_models, _ = probe_gemini_models(cfg.api_key, max_probe=5)
         result = _call_llm_json(
             cfg,
             "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.",
             '{"studio": 482}',
-            allow_model_fallback=False,
+            auto_fallback=True,
         )
-    except Exception as exc:
-        if cfg.provider == "gemini" and cfg.model != "gemini-3.5-flash-lite" and any(
-            k in safe_error(exc) for k in ("HTTP 503", "HTTP 429")
-        ):
-            try:
-                fb_cfg = cfg.model_copy(update={"model": "gemini-3.5-flash-lite"})
-                fb_res = _call_llm_json(
-                    fb_cfg,
-                    "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.",
-                    '{"studio": 482}',
-                    allow_model_fallback=False,
-                )
-                if str(fb_res.get("studio")) == "482":
-                    return {
-                        "message": f"{cfg.model} đang tạm quá tải ({safe_error(exc)}). Khóa API hoạt động bình thường với gemini-3.5-flash-lite và sẽ tự chuyển dự phòng khi chạy.",
-                        "partial": True,
-                    }
-            except Exception:
-                pass
-        raise
+    else:
+        from studio_quota import ai_call
+
+        result = ai_call(
+            cfg,
+            "Thử kết nối",
+            lambda: _call_llm_json(
+                cfg,
+                "Chỉ trả JSON. Copy the supplied number into the field studio, as an integer.",
+                '{"studio": 482}',
+                auto_fallback=False,
+            ),
+            auto_fallback=False,
+        )
     if str(result.get("studio")) != "482":
         raise ValueError("Đã kết nối nhưng phản hồi kiểm tra không đúng JSON mong đợi.")
-    msg = f"{cfg.model} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
+    used_label = (tested_models[0] + " (auto)" if tested_models else cfg.model)
+    msg = f"{used_label} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
+    if len(tested_models) > 1:
+        msg += f" Khả dụng: {', '.join(tested_models[:4])}."
     if cfg.enable_vision:
-        time.sleep(0.5)
         try:
             with TemporaryDirectory() as d:
                 frame = Path(d) / "probe_0.0s.jpg"
                 Image.new("RGB", (224, 160), "red").save(frame)
                 f = _describe_batch_gemini if cfg.provider == "gemini" else _describe_batch_openai
-                desc = f(cfg, [(1, [frame])], "en")
-                if not re.search(r"\bred\b|crimson|scarlet|đỏ", desc.get(1, ""), re.I):
-                    raise ValueError("Model chưa nhận đúng màu ảnh thử.")
+                from studio_quota import ai_call
+
+                vis_target = cfg.vision_model or cfg.model
+                vis_auto = cfg.provider == "gemini" and vis_target.strip().lower() == "auto"
+                desc = ai_call(
+                    cfg,
+                    "Thử đọc ảnh",
+                    lambda: f(cfg, [(1, [frame])], "en"),
+                    vis_target,
+                    auto_fallback=vis_auto,
+                )
+                if not probe_passed(desc.get(1, "")):
+                    raise ValueError("Ảnh thử chưa được xác nhận. Kiểm tra model đọc hình và thử lại.")
                 msg += " Đã nhận diện đúng ảnh thử."
         except Exception as e:
             return {"message": msg + " Đọc hình chưa đạt. " + safe_error(e), "partial": True}
@@ -321,6 +344,17 @@ def check_writer(s):
 
 
 def safe_error(e):
+    import asyncio
+
+    if isinstance(e, asyncio.CancelledError):
+        return "Kết nối bị ngắt. Hãy thử lại hoặc dùng giọng Piper trên PC."
+    from studio_quota import QuotaStop, inspect_limit
+
+    if isinstance(e, QuotaStop):
+        return str(e)
+    info = inspect_limit(e)
+    if info:
+        return str(QuotaStop("Dịch vụ API", "Kiểm tra gói đã chọn", *info))
     from pydantic import ValidationError
 
     if isinstance(e, ValidationError):
@@ -336,23 +370,10 @@ def safe_error(e):
         or getattr(getattr(e, "response", None), "status_code", None)
         or getattr(e, "code", None)
     )
-    err_str = str(e)
     if not status:
-        m = re.search(r"\b(400|401|402|403|404|429|500|502|503|504)\b", err_str)
+        m = re.search(r"\b(400|401|402|403|404|429|500|502|503|504)\b", str(e))
         if m:
             status = m[1]
-        else:
-            upper = err_str.upper()
-            if "RESOURCE_EXHAUSTED" in upper or "TOO_MANY_REQUESTS" in upper or "RATE_LIMIT" in upper:
-                status = "429"
-            elif "UNAUTHENTICATED" in upper or "API_KEY_INVALID" in upper:
-                status = "401"
-            elif "PERMISSION_DENIED" in upper:
-                status = "403"
-            elif "NOT_FOUND" in upper:
-                status = "404"
-            elif "INVALID_ARGUMENT" in upper:
-                status = "400"
     hints = {
         "400": "Kiểm tra model và kiểu đầu vào.",
         "401": "Khóa không hợp lệ hoặc đã hết hạn.",
@@ -361,17 +382,13 @@ def safe_error(e):
         "404": "Kiểm tra địa chỉ và mã model.",
         "429": "Vượt hạn mức hoặc tần suất. Thử lại sau.",
     }
-    if str(status) == "429":
-        low = err_str.lower()
-        if any(k in low for k in ("limit: 0", "limit:0", "insufficient_quota", "billing", "exceeded your current quota")):
-            hints["429"] = "Hết hạn mức hoặc model không có quota miễn phí. Kiểm tra billing hoặc đổi model khác."
     if status and str(status).isdigit():
         return "HTTP " + str(status) + " · " + hints.get(str(status), "Dịch vụ tạm thời không đáp ứng.")
     if isinstance(e, (requests.Timeout, TimeoutError)) or "timeout" in type(e).__name__.lower():
         return "Hết thời gian chờ. Kiểm tra mạng hoặc chọn model khác."
     if isinstance(e, requests.RequestException) or "connection" in type(e).__name__.lower():
         return "Không kết nối được với dịch vụ. Kiểm tra mạng, vùng hoặc máy chủ."
-    if type(e) in (RuntimeError, ValueError) and not re.search(r"key=|https?://|bearer|sk-|AIza", str(e), re.I):
+    if type(e) in (RuntimeError, ValueError) and not re.search(r"key=|https?://|bearer|\bsk-|AIza|AQ\.", str(e), re.I):
         return str(e)[:360]
     return "Không hoàn thành được tác vụ (" + type(e).__name__ + "). Kiểm tra tệp, model và quyền truy cập."
 
@@ -413,38 +430,40 @@ def discover(s, which):
         if not cfg.api_key and s["writer"] != "openrouter":
             raise ValueError("Hãy nhập khóa trước khi nạp model.")
         google = cfg.provider == "gemini"
-        first_key = (split_api_keys(cfg.api_key) or [""])[0]
         headers = (
-            ({"x-goog-api-key": first_key} if google else {"Authorization": "Bearer " + first_key})
-            if first_key
+            ({"x-goog-api-key": cfg.api_key} if google else {"Authorization": "Bearer " + cfg.api_key})
+            if cfg.api_key
             else {}
         )
-        req_kwargs = {"headers": headers, "timeout": (12, 25)}
-        if google:
-            req_kwargs["params"] = {"pageSize": 1000}
-        r = requests.get(cfg.base_url.rstrip("/") + "/models", **req_kwargs)
+        r = requests.get(
+            cfg.base_url.rstrip("/") + "/models",
+            headers=headers,
+            params={"pageSize": 1000} if google else None,
+            timeout=(8, 18),
+        )
         r.raise_for_status()
         data = r.json()
         if google:
             ids = [
                 it["name"].removeprefix("models/")
-                for it in data.get("models", [])
+                for it in data["models"]
                 if "generateContent" in it.get("supportedGenerationMethods", [])
             ]
         else:
-            raw_list = data.get("data") if isinstance(data, dict) else data
-            if raw_list is None and isinstance(data, dict):
-                raw_list = data.get("models", [])
-            ids = [it.get("id") or it.get("name") for it in (raw_list or []) if it.get("id") or it.get("name")]
-        items = [
-            [x, x]
-            for x in sorted(set(ids))
-            if not re.search(
-                r"tts|embedd|realtime|whisper|moderation|image-|audio-|transcribe|dall-e|imagen|veo-|lyria|aqa|robotics|computer-use",
-                x,
-                re.I,
-            )
+            ids = [it["id"] for it in data["data"]]
+        filtered = [
+            x
+            for x in sorted(set(ids), key=gemini_model_sort_key if google else (lambda x: x))
+            if not google or x.startswith(("gemini-", "gemma-"))
+            if not re.search(GEMINI_EXCLUDE_RE, x.lower())
         ]
+        if google:
+            gemini_only = [x for x in filtered if x.startswith("gemini-")]
+            if gemini_only:
+                filtered = gemini_only
+            items = [["auto", "auto (Tự chọn model khả dụng)"]] + [[x, x] for x in filtered]
+        else:
+            items = [[x, x] for x in filtered]
     if not items:
         raise ValueError("Không tìm thấy mục phù hợp trong tài khoản.")
     return {"items": items, "message": f"Đã nạp {len(items)} lựa chọn. Chạy thử để kiểm tra khả năng sử dụng."}

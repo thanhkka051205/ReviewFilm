@@ -1,4 +1,5 @@
 @echo off
+set "PYTHONUTF8=1"
 setlocal
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
@@ -7,10 +8,38 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 echo Cai OmniVoice vao moi truong studio. Can mang va dung luong cho PyTorch va model.
-echo Neu may co GPU NVIDIA, dung ban PyTorch CUDA tuong thich voi driver.
-".venv\Scripts\python.exe" -m pip install "omnivoice==0.2.1"
+set "HAS_CUDA=0"
+nvidia-smi >nul 2>&1
+if %errorlevel%==0 (
+    set "HAS_CUDA=1"
+    echo Phat hien GPU NVIDIA! Dang cai PyTorch ho tro CUDA cu124 de tang toc toi da...
+    ".venv\Scripts\python.exe" -m pip install --upgrade torch torchaudio --index-url https://download.pytorch.org/whl/cu124
+    if errorlevel 1 echo Canh bao: Khong cai duoc PyTorch CUDA, thu cai ban mac dinh...
+) else (
+    echo Khong thay nvidia-smi, cai dat PyTorch theo cau hinh mac dinh...
+)
+
+git --version >nul 2>&1
+if %errorlevel%==0 (
+    echo Dang cai OmniVoice ban moi nhat tu GitHub...
+    ".venv\Scripts\python.exe" -m pip install --upgrade "git+https://github.com/k2-fsa/OmniVoice.git"
+    if errorlevel 1 (
+        echo Khong keo duoc ban GitHub, chuyen ve ban on dinh PyPI 0.2.1...
+        ".venv\Scripts\python.exe" -m pip install --upgrade "omnivoice==0.2.1"
+    )
+) else (
+    echo Khong co Git trong PATH, cai ban on dinh PyPI 0.2.1...
+    ".venv\Scripts\python.exe" -m pip install --upgrade "omnivoice==0.2.1"
+)
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -c "import torch,torchaudio; from omnivoice import OmniVoice,VoiceClonePrompt; print('CUDA:',torch.cuda.is_available())"
+
+if "%HAS_CUDA%"=="1" (
+    echo Thu cai them FlashInfer tang toc GPU NVIDIA (tuy chon)...
+    ".venv\Scripts\python.exe" -m pip install flashinfer-python
+    if errorlevel 1 echo FlashInfer tuy chon chua tuong thich tren may nay, van chay tot bang PyTorch CUDA.
+)
+
+".venv\Scripts\python.exe" -c "import torch,torchaudio; from omnivoice import OmniVoice,VoiceClonePrompt; print('CUDA:',torch.cuda.is_available(), '| Device:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
 if errorlevel 1 goto failed
 echo Da cai thu vien clone. Model se tai khi tao mau dau tien.
 pause

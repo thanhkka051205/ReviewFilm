@@ -78,6 +78,8 @@ class SentenceTimelineTests(unittest.TestCase):
                 ),
             )
             cfg.llm.api_key = "test-only"
+            # This test mocks the individual synthesis path. Batch IO is tested independently.
+            cfg.omnivoice.mode = "local"
             cfg.subtitles.extra_langs = []
             original = ReviewScript(
                 "Phim",
@@ -221,7 +223,14 @@ class SentenceTimelineTests(unittest.TestCase):
                 create_connection=Mock(return_value=conn), WebSocketTimeoutException=TimeoutError
             )
             with patch.dict(sys.modules, {"websocket": module}):
-                synth = OmniVoiceSynthesizer(OmniVoiceConfig(mode="openai_tts", openai_tts_key="test", speed=1.0))
+                synth = OmniVoiceSynthesizer(
+                    OmniVoiceConfig(
+                        mode="openai_tts",
+                        openai_tts_model="gpt-realtime-2.1-mini",
+                        openai_tts_key="test",
+                        speed=1.0,
+                    )
+                )
                 duration, _ = synth.synthesize_segment_with_timings(
                     "Lan mở cửa.", "default", "neutral", 0, root / "openai.wav"
                 )

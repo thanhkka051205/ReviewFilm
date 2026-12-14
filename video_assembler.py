@@ -259,6 +259,90 @@ def run_visual_qa(
     return report
 
 
+_HW_ENCODER_LOCK = threading.Lock()
+_HW_ENCODER_CACHE: Optional[str] = None
+
+
+def _detect_hw_encoder() -> str:
+    """Detect and smoke-test a hardware H.264 encoder once; returns '' to use libx264."""
+    global _HW_ENCODER_CACHE
+    if _HW_ENCODER_CACHE is not None:
+        return _HW_ENCODER_CACHE
+    with _HW_ENCODER_LOCK:
+        if _HW_ENCODER_CACHE is not None:
+            return _HW_ENCODER_CACHE
+        found = ""
+        try:
+            res = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-encoders"],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            txt = res.stdout or ""
+            for enc in ("h264_nvenc", "h264_qsv", "h264_amf"):
+                if enc in txt:
+                    test = subprocess.run(
+                        [
+                            "ffmpeg",
+                            "-y",
+                            "-hide_banner",
+                            "-loglevel",
+                            "error",
+                            "-f",
+                            "lavfi",
+                            "-i",
+                            "color=c=black:s=64x64:d=0.1:r=30",
+                            "-c:v",
+                            enc,
+                            "-f",
+                            "null",
+                            "-",
+                        ],
+                        capture_output=True,
+                        timeout=6,
+                    )
+                    if test.returncode == 0:
+                        found = enc
+                        break
+        except Exception:
+            found = ""
+        _HW_ENCODER_CACHE = found
+        try:
+            from studio_log import log_event
+            log_event("Dựng hình", f"Bộ mã hóa video: {found or 'libx264 (CPU)'}")
+        except Exception:
+            pass
+        return found
+
+
+def _video_encode_args(
+    crf: int = 18,
+    threads: str = "2",
+    bitrate: Optional[str] = None,
+    fast: bool = False,
+) -> List[str]:
+    enc = _detect_hw_encoder()
+    if enc == "h264_nvenc":
+        preset = "p2" if fast else "p4"
+        if bitrate:
+            return ["-c:v", "h264_nvenc", "-preset", preset, "-b:v", bitrate]
+        return ["-c:v", "h264_nvenc", "-preset", preset, "-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
+    if enc == "h264_qsv":
+        preset = "veryfast" if fast else "faster"
+        if bitrate:
+            return ["-c:v", "h264_qsv", "-preset", preset, "-b:v", bitrate]
+        return ["-c:v", "h264_qsv", "-preset", preset, "-global_quality", str(crf)]
+    if enc == "h264_amf":
+        if bitrate:
+            return ["-c:v", "h264_amf", "-quality", "speed", "-b:v", bitrate]
+        return ["-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp", "-qp_i", str(crf), "-qp_p", str(crf)]
+    preset = "ultrafast" if fast else "superfast"
+    if bitrate:
+        return ["-c:v", "libx264", "-threads", threads, "-preset", preset, "-b:v", bitrate]
+    return ["-c:v", "libx264", "-preset", preset, "-threads", threads, "-crf", str(crf)]
+
+
 def _run_ffmpeg(cmd: List[str], cancel_event: Optional[threading.Event] = None) -> None:
     try:
         run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=True)
@@ -336,14 +420,7 @@ def _render_card_clip(
             f"{duration:.3f}",
             "-vf",
             f"fps={fps},setsar=1,format=yuv420p",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-threads",
-            "2",
-            "-crf",
-            "18",
+            *_video_encode_args(crf=18, threads="2", fast=True),
             "-c:a",
             "aac",
             "-shortest",
@@ -582,7 +659,7 @@ def _cut_normalized_clip(
         fc = f"[0:v]{','.join(base_filters)},format=yuv420p[vout]"
 
     audio_map = "1:a"
-    if has_source_audio:
+    if has_source_audio and cfg.video.orig_audio_volume > 0:
         af_parts.append("aformat=channel_layouts=stereo")
         fc += f";[0:a:0]{','.join(af_parts)}[source_a]"
         fc += ";[1:a][source_a]amix=inputs=2:duration=first:normalize=0[aout]"
@@ -591,14 +668,7 @@ def _cut_normalized_clip(
 
     cmd.extend(
         [
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-threads",
-            "3",
-            "-crf",
-            "18",
+            *_video_encode_args(crf=18, threads="2", fast=True),
             "-c:a",
             "aac",
             "-ar",
@@ -702,14 +772,7 @@ def _concat_with_xfade(
             "[vgroup]",
             "-map",
             f"[{prev_a}]",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "ultrafast",
-            "-threads",
-            "0",
-            "-crf",
-            "20",
+            *_video_encode_args(crf=20, threads="0", fast=True),
             "-c:a",
             "aac",
             "-ar",
@@ -832,7 +895,7 @@ def assemble_final_video(
             return part, duration + overlap
 
         cut_items = list(enumerate(zip(slices, fades)))
-        max_cut_workers = max(1, min(4, os.cpu_count() or 2, len(cut_items)))
+        max_cut_workers = max(1, min(8, os.cpu_count() or 4, len(cut_items)))
         if max_cut_workers > 1:
             with ThreadPoolExecutor(max_workers=max_cut_workers) as pool:
                 cut_results = list(pool.map(_cut_one, cut_items))
@@ -858,7 +921,7 @@ def assemble_final_video(
 
             starts = list(range(0, len(slices), group_size))
             if len(starts) > 1:
-                with ThreadPoolExecutor(max_workers=min(3, len(starts))) as pool:
+                with ThreadPoolExecutor(max_workers=min(4, len(starts))) as pool:
                     g_res = list(pool.map(_xfade_one, starts))
             else:
                 g_res = [_xfade_one(s) for s in starts]
@@ -973,7 +1036,7 @@ def assemble_final_video(
     cmd.extend(
         ["-c:v", "copy"]
         if copy_picture
-        else ["-c:v", "libx264", "-threads", "0", "-preset", "superfast", "-b:v", cfg.video.video_bitrate]
+        else _video_encode_args(threads="0", bitrate=cfg.video.video_bitrate)
     )
     cmd.extend(["-c:a", "aac", "-b:a", cfg.video.audio_bitrate])
 

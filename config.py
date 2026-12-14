@@ -48,22 +48,6 @@ def extract_json_object(raw_text: str) -> dict:
     return parsed
 
 
-def _is_permanent_quota_error(msg: str) -> bool:
-    low = msg.lower()
-    return any(
-        k in low
-        for k in (
-            "limit: 0",
-            "limit:0",
-            'quota_limit_value: "0"',
-            "insufficient_quota",
-            "billing",
-            "api_key_invalid",
-            "api key not valid",
-        )
-    )
-
-
 def split_api_keys(raw_key: Optional[str]) -> List[str]:
     """Allow comma/newline-separated API keys for automatic rotation on 429."""
     if not raw_key:
@@ -73,91 +57,282 @@ def split_api_keys(raw_key: Optional[str]) -> List[str]:
     return [k.strip() for k in re.split(r"[,\n;]+", str(raw_key)) if k.strip()]
 
 
-def _retry_delay_seconds(msg: str, attempt: int) -> float:
+def chat_json(client, **kwargs):
+    # Some compatible endpoints implement chat but not response_format.
+    try:
+        return client.chat.completions.create(**kwargs)
+    except Exception as exc:
+        if getattr(exc, "status_code", 0) not in (400, 422) or not any(
+            k in str(exc).lower() for k in ("response_format", "json_object")
+        ):
+            raise
+        kwargs.pop("response_format", None)
+        return client.chat.completions.create(**kwargs)
+
+
+GEMINI_EXCLUDE_RE = (
+    r"tts|embedd|realtime|whisper|moderation|image|audio|transcribe|dall-e|agent|"
+    r"research|antigravity|robotic|computer-use|live-|native-audio|embedding|"
+    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm"
+)
+
+GEMINI_MODEL_CASCADE: List[str] = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-3.1-pro-preview",
+    "gemini-4-hydrogen",
+    "gemini-2.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-pro",
+    "gemini-2.0-flash",
+    "gemini-2.0-flash-lite",
+]
+
+_DISCOVER_LOCK = threading.Lock()
+_DISCOVER_CACHE: Dict[str, tuple[float, List[str]]] = {}
+
+
+def gemini_model_sort_key(name: str):
     import re
 
-    m = re.search(r"retry(?:\s+in|Delay['\":\s]+)\s*([0-9]+(?:\.[0-9]+)?)s?", msg, re.I)
-    if m:
-        return min(max(float(m.group(1)) + 0.5, 1.0), 20.0)
-    return min(2.0 * (2**attempt), 16.0)
+    low = (name or "").strip().lower().removeprefix("models/")
+    is_gemma = 1 if low.startswith("gemma-") else 0
+    m = re.search(r"(?:gemini|gemma)-(\d+)(?:\.(\d+))?(?:\.(\d+))?", low)
+    major = int(m.group(1)) if m else 0
+    minor = int(m.group(2) or 0) if m else 0
+    patch = int(m.group(3) or 0) if m else 0
+    if "flash" in low and "lite" not in low:
+        tier = 0
+    elif "lite" in low:
+        tier = 1
+    elif "pro" in low:
+        tier = 2
+    else:
+        tier = 3
+    stability = 1 if any(tok in low for tok in ("preview", "exp", "latest")) else 0
+    return (is_gemma, -major, -minor, -patch, tier, stability, low)
+
+
+def discover_gemini_models(
+    api_key: Optional[str], base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+) -> List[str]:
+    import hashlib
+    import re
+    import requests
+
+    keys = split_api_keys(api_key)
+    first_key = keys[0] if keys else ""
+    if not first_key or not first_key.startswith(("AIza", "AQ.")) or len(first_key) < 20:
+        return list(GEMINI_MODEL_CASCADE)
+    digest = hashlib.sha256(first_key.encode("utf-8", errors="ignore")).hexdigest()
+    now = time.monotonic()
+    with _DISCOVER_LOCK:
+        cached = _DISCOVER_CACHE.get(digest)
+        if cached and now - cached[0] < 600:
+            return list(cached[1])
+    discovered: List[str] = []
+    try:
+        resp = requests.get(
+            base_url.rstrip("/") + "/models",
+            headers={"x-goog-api-key": first_key},
+            params={"pageSize": 1000},
+            timeout=(4, 8),
+        )
+        if resp.ok:
+            data = resp.json()
+            ids = [
+                it["name"].removeprefix("models/")
+                for it in data.get("models", [])
+                if "generateContent" in it.get("supportedGenerationMethods", [])
+            ]
+            discovered = [
+                x
+                for x in sorted(set(ids), key=gemini_model_sort_key)
+                if x.startswith(("gemini-", "gemma-"))
+                and not re.search(GEMINI_EXCLUDE_RE, x.lower())
+            ]
+    except Exception:
+        discovered = []
+    gemini_only = [m for m in discovered if m.startswith("gemini-")]
+    pool = gemini_only if gemini_only else discovered
+    if not pool:
+        pool = list(GEMINI_MODEL_CASCADE)
+    pool.sort(key=gemini_model_sort_key)
+    with _DISCOVER_LOCK:
+        _DISCOVER_CACHE[digest] = (now, pool)
+    return list(pool)
+
+
+_VERIFIED_CACHE: Dict[str, tuple[float, List[str]]] = {}
+_DEAD_MODELS: Dict[tuple[str, str], tuple[float, str]] = {}
+
+
+def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0) -> None:
+    import hashlib
+    keys = split_api_keys(api_key) or [str(api_key or "")]
+    clean = (model or "").strip().removeprefix("models/")
+    if not clean:
+        return
+    exp = time.monotonic() + max(60.0, ttl)
+    with _DISCOVER_LOCK:
+        for k in keys:
+            digest = hashlib.sha256(k.encode("utf-8", errors="ignore")).hexdigest()
+            _DEAD_MODELS[(digest, clean)] = (exp, reason)
+            cached = _VERIFIED_CACHE.get(digest)
+            if cached:
+                _VERIFIED_CACHE[digest] = (cached[0], [m for m in cached[1] if m != clean])
+
+
+def is_gemini_model_dead(api_key: Optional[str], model: str) -> Optional[str]:
+    import hashlib
+    keys = split_api_keys(api_key) or [str(api_key or "")]
+    clean = (model or "").strip().removeprefix("models/")
+    now = time.monotonic()
+    reasons = []
+    with _DISCOVER_LOCK:
+        for k in keys:
+            digest = hashlib.sha256(k.encode("utf-8", errors="ignore")).hexdigest()
+            entry = _DEAD_MODELS.get((digest, clean))
+            if entry:
+                if entry[0] > now:
+                    reasons.append(entry[1])
+                else:
+                    _DEAD_MODELS.pop((digest, clean), None)
+    return reasons[0] if len(reasons) == len(keys) and reasons else None
+
+
+def probe_gemini_models(
+    api_key: Optional[str],
+    candidates: Optional[List[str]] = None,
+    *,
+    base_url: str = "https://generativelanguage.googleapis.com/v1beta",
+    timeout_s: float = 6.0,
+    max_probe: int = 5,
+) -> tuple[List[str], List[tuple[str, str]]]:
+    """Actively test candidate Gemini models with a tiny JSON request and cache working order."""
+    import hashlib
+    import requests
+
+    keys = split_api_keys(api_key)
+    first_key = keys[0] if keys else ""
+    if not first_key or not first_key.startswith(("AIza", "AQ.")) or len(first_key) < 20:
+        return list(candidates or GEMINI_MODEL_CASCADE), []
+    digest = hashlib.sha256(first_key.encode("utf-8", errors="ignore")).hexdigest()
+    now = time.monotonic()
+    with _DISCOVER_LOCK:
+        cached = _VERIFIED_CACHE.get(digest)
+        if cached and now - cached[0] < 900 and cached[1]:
+            return list(cached[1]), []
+
+    pool = list(candidates or discover_gemini_models(first_key, base_url=base_url))
+    working: List[str] = []
+    failed: List[tuple[str, str]] = []
+    for m in pool[: max(1, max_probe)]:
+        if is_gemini_model_dead(first_key, m):
+            continue
+        try:
+            resp = requests.post(
+                f"{base_url.rstrip('/')}/models/{m}:generateContent",
+                headers={"x-goog-api-key": first_key, "Content-Type": "application/json"},
+                json={
+                    "contents": [{"parts": [{"text": 'Return JSON: {"ok": 1}'}]}],
+                    "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 16},
+                },
+                timeout=(4, timeout_s),
+            )
+            if resp.ok:
+                working.append(m)
+            else:
+                reason = f"HTTP {resp.status_code}"
+                failed.append((m, reason))
+                if resp.status_code in (400, 404):
+                    mark_gemini_model_dead(first_key, m, reason, ttl=3600.0)
+                elif resp.status_code == 429:
+                    mark_gemini_model_dead(first_key, m, reason, ttl=300.0)
+        except Exception as exc:
+            failed.append((m, type(exc).__name__))
+    if working:
+        with _DISCOVER_LOCK:
+            _VERIFIED_CACHE[digest] = (now, list(working))
+    return working, failed
+
+
+def build_gemini_model_candidates(
+    primary_model: Optional[str],
+    api_key: Optional[str] = None,
+    *,
+    include_cascade: bool = True,
+) -> List[str]:
+    import hashlib
+
+    primary = (primary_model or "").strip().removeprefix("models/")
+    pool = discover_gemini_models(api_key) if include_cascade else []
+    keys = split_api_keys(api_key)
+    first_key = keys[0] if keys else ""
+    verified: List[str] = []
+    if first_key:
+        digest = hashlib.sha256(first_key.encode("utf-8", errors="ignore")).hexdigest()
+        with _DISCOVER_LOCK:
+            cached = _VERIFIED_CACHE.get(digest)
+            if cached and time.monotonic() - cached[0] < 900:
+                verified = list(cached[1])
+    ordered = []
+    for m in verified + pool:
+        if m not in ordered and not is_gemini_model_dead(api_key, m):
+            ordered.append(m)
+    if not ordered:
+        ordered = list(pool or GEMINI_MODEL_CASCADE)
+    if not primary or primary.lower() == "auto":
+        return ordered
+    if not include_cascade:
+        return [primary]
+    # If using a real Google AIza key and saved primary isn't in discovered models, prefer verified/discovered models first.
+    if first_key.startswith(("AIza", "AQ.")) and len(first_key) >= 20 and pool and primary not in pool:
+        return ordered
+    return [primary] + [m for m in ordered if m != primary]
 
 
 def gemini_generate_with_fallback(
-    client,
-    primary_model: str,
-    contents,
-    gen_config,
-    allow_model_fallback: bool = False,
-    api_keys: Optional[List[str]] = None,
-    timeout_ms: int = 180000,
+    client, primary_model, contents, gen_config, allow_model_fallback=False, api_keys=None, timeout_ms=150000
 ):
-    """Retry transient rate limits (429) and outages (5xx), optionally rotating keys and falling back to other Gemini models."""
-    chosen = (primary_model or "gemini-3.8-flash").strip()
-    candidates = [chosen]
-    if allow_model_fallback:
-        for fb in ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"):
-            if fb not in candidates:
-                candidates.append(fb)
+    import studio_quota as q
 
-    clients = [client]
-    if api_keys and len(api_keys) > 1:
-        from google import genai
+    raw_model = (primary_model or "auto").strip().removeprefix("models/")
+    if q.managed():
+        chosen = q.current_model(None) or (GEMINI_MODEL_CASCADE[0] if raw_model.lower() == "auto" else raw_model)
+    else:
+        chosen = GEMINI_MODEL_CASCADE[0] if raw_model.lower() == "auto" else raw_model
 
-        clients = [client] + [
-            genai.Client(api_key=k, http_options={"timeout": timeout_ms}) for k in api_keys[1:]
-        ]
+    def run():
+        active = client
+        for attempt in range(3):
+            try:
+                return active.models.generate_content(
+                    model=chosen if attempt < 2 else "gemini-3.5-flash-lite", contents=contents, config=gen_config
+                )
+            except Exception as exc:
+                info = q.inspect_limit(exc)
+                if info:
+                    if not attempt and info == ("rate", 0) and api_keys and len(api_keys) > 1:
+                        from google import genai
 
-    last_exc: Optional[Exception] = None
-    for idx, model_name in enumerate(candidates):
-        max_attempts = 2 if idx == 0 else 1
-        for active_client in clients:
-            for attempt in range(max_attempts):
-                try:
-                    return active_client.models.generate_content(
-                        model=model_name, contents=contents, config=gen_config
-                    )
-                except Exception as exc:
-                    last_exc = exc
-                    msg = str(exc)
-                    upper = (msg + " " + type(exc).__name__).upper()
-                    if any(
-                        k in upper
-                        for k in ("API_KEY_INVALID", "API KEY NOT VALID", "UNAUTHENTICATED", "PERMISSION_DENIED")
-                    ):
-                        if len(clients) == 1:
-                            raise
-                        break
-                    if _is_permanent_quota_error(msg):
-                        break
-                    transient = any(
-                        word in upper
-                        for word in (
-                            "429",
-                            "RESOURCE_EXHAUSTED",
-                            "TOO_MANY_REQUESTS",
-                            "RATE_LIMIT",
-                            "500",
-                            "502",
-                            "503",
-                            "504",
-                            "UNAVAILABLE",
-                            "DEADLINE_EXCEEDED",
-                            "TIMEOUT",
-                            "CONNECTION",
+                        active = genai.Client(
+                            api_key=api_keys[1],
+                            http_options={"timeout": timeout_ms, "retry_options": {"attempts": 1}},
                         )
-                    )
-                    if not transient:
-                        raise
-                    is_429 = any(w in upper for w in ("429", "RESOURCE_EXHAUSTED", "TOO_MANY_REQUESTS", "RATE_LIMIT"))
-                    # If we have backup keys and hit 429, rotate to the next key immediately after 1 quick retry
-                    if is_429 and len(clients) > 1 and attempt >= 0:
-                        break
-                    if attempt + 1 < max_attempts:
-                        time.sleep(_retry_delay_seconds(msg, attempt))
-        if not allow_model_fallback:
-            break
-    assert last_exc is not None
-    raise last_exc
+                        continue
+                    raise
+                if attempt >= (2 if allow_model_fallback else 1) or not any(
+                    word in str(exc).upper() for word in ("503", "UNAVAILABLE", "502 BAD GATEWAY")
+                ):
+                    raise
+                time.sleep(1.5)
+
+    if q.managed():
+        return run()
+    return q.controlled(run, stage="Tạo nội dung", service="Gemini SDK", model=chosen, key=id(client))
 
 
 class RenderCancelledError(Exception):
@@ -252,6 +427,7 @@ ContentType = Literal[
     "gaming_story",
     "action",
     "wuxia",
+    "donghua_3d",
     "mystery",
     "fantasy",
     "romance",
@@ -343,7 +519,7 @@ class OmniVoiceConfig(BaseModel):
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
-    num_step: int = Field(default=20, ge=8, le=64)  # Balanced diffusion steps for fast clone synthesis
+    num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
     speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
     preprocess_ref_audio: bool = True  # Normalize a clean reference without cutting its transcript
@@ -406,7 +582,7 @@ class VideoOutputConfig(BaseModel):
     fps: int = 30
     video_bitrate: str = "5M"
     audio_bitrate: str = "192k"
-    orig_audio_volume: float = 0.04
+    orig_audio_volume: float = 0.0
     bgm_path: Optional[str] = None
     bgm_volume: float = 0.10
     audio_enhance_preset: AudioEnhancePreset = "clean_speech"
@@ -456,12 +632,15 @@ class ReviewConfig(BaseModel):
     target_coverage_pct: int = Field(default=60, ge=5, le=90)
     target_duration_sec: int = Field(default=360, ge=1, le=86400)
     script_language: str = "vi"
-    whisper_model: str = "base"
+    whisper_model: str = "large-v3-turbo"
     source_srt: Optional[Path] = None
     generate_metadata: bool = True
     character_roster: List[Dict[str, str]] = Field(default_factory=list)
     ad_skip_mode: Literal["off", "auto", "manual"] = "auto"
     series_context: str = ""
+    story_context: str = Field(default="", max_length=12000)
+    story_url: str = Field(default="", max_length=2048)
+    grounded: bool = False
     ad_skip_ranges: str = ""
     ad_skip_action: Literal["cut", "blur"] = "cut"
     elastic_av_sync: bool = True

@@ -2024,7 +2024,7 @@ with gr.Blocks(title="Auto Review Studio 3") as demo:
                                         type="password",
                                     )
                                 with gr.Row():
-                                    orig_vol = gr.Slider(0.0, 0.5, value=0.04, step=0.02, label="Âm lượng gốc")
+                                    orig_vol = gr.Slider(0.0, 0.5, value=0.0, step=0.02, label="Âm lượng gốc")
                                     bgm_vol = gr.Slider(0.0, 0.5, value=0.10, step=0.02, label="Âm lượng nhạc nền")
                                     audio_enhance_preset = gr.Dropdown(
                                         choices=[

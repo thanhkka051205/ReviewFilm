@@ -107,6 +107,7 @@ def _narration_signature(cfg: ReviewConfig, script: ReviewScript) -> str:
             cfg.video.speed_factor,
             cfg.clips.max_clip_sec,
             script.language,
+            script.notes.get("evidence_digest"),
             cfg.target_duration_sec,
             review_intro_duration(cfg),
             cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0,
@@ -171,13 +172,21 @@ def _fallback_ranges(
     return choices
 
 
+import studio_quota as quota
+from config import RenderCancelledError
+
+
 def _match_sentences(
     cfg: ReviewConfig,
     groups: list[tuple[ScriptSegment, list[ScriptSegment], list[HighlightClip]]],
     evidence: dict,
     progress: Callable[[float, str], None] | None = None,
 ) -> dict[int, dict]:
-    if not cfg.llm.api_key or not any(e.get("visual_description") for e in evidence.values()):
+    if (
+        not cfg.llm.enable_vision
+        or not cfg.llm.api_key
+        or not any(e.get("visual_description") for e in evidence.values())
+    ):
         return {}
     matches = {}
     for start in range(0, len(groups), 12):
@@ -191,6 +200,7 @@ def _match_sentences(
                         "voice_seconds": seg.actual_audio_sec,
                         "pivot": seg.editorial.get("pivot"),
                         "visible": seg.editorial.get("visible"),
+                        "citation": seg.editorial.get("evidence"),
                     }
                     for seg in sentences
                 ],
@@ -220,15 +230,22 @@ def _match_sentences(
                     "start là giây tuyệt đối trong phim gốc; chọn trong khoảng start/end của cảnh, "
                     "quanh mốc phụ đề hoặc khung hình có căn cứ. Tuyệt đối không tự đặt hành động hoặc mốc. "
                     "Ưu tiên hình thấy đúng việc; lời thoại chỉ xác minh sự kiện được nói đến. "
+                    "Đọc kỹ lời kể và kiểm tra độc lập với mô tả hình, phụ đề cùng giờ và citation. "
+                    "Nếu câu có hành động, động cơ, tên riêng hay kết quả không được nguồn chứng thực, "
+                    "trả id cùng unsupported=true và reason giải thích. Đừng tìm một cảnh na ná để hợp thức hóa. "
                     "Nếu chưa đủ căn cứ, bỏ mục đó để biên tập viên duyệt. "
                     'Trả JSON {"matches":[{"id":1,"clip_id":2,"start":26.0,"reason":"căn cứ ngắn"}]}.'
                 ),
                 json.dumps(request, ensure_ascii=False),
             )
+            valid = {s.segment_id for _, sentences, _ in batch for s in sentences}
             for row in response.get("matches", []):
-                if isinstance(row, dict) and isinstance(row.get("id"), int):
+                if isinstance(row, dict) and type(row.get("id")) is int and row["id"] in valid:
                     matches[row["id"]] = row
+        except (quota.QuotaStop, RenderCancelledError):
+            raise
         except Exception:
+            quota.warn("Chưa đối chiếu hết câu với hình. Cần duyệt lại các mốc gợi ý.")
             continue
     return matches
 
@@ -355,8 +372,10 @@ def prepare_timeline(
             start = proposal.get("start")
             reason = str(proposal.get("reason") or "").strip()[:240]
             item = evidence.get(str(clip.index), {}) if clip else {}
+            unsupported = proposal.get("unsupported") is True
             strong = bool(
                 clip
+                and not unsupported
                 and reason
                 and isinstance(start, (int, float))
                 and clip.start <= start < clip.end
@@ -383,9 +402,19 @@ def prepare_timeline(
                     if size < length * 0.87:
                         continue
                     at = max(lo, min(prefer, option.end - size))
+                    if cfg.grounded and original.notes.get("grounded"):
+                        from source_context import evidence_anchor
+
+                        anchor = evidence_anchor(
+                            evidence.get(str(option.index), {}), sentence.editorial.get("evidence"), lo, option.end
+                        )
+                        if anchor is not None and not at + 0.05 * size <= anchor <= at + 0.95 * size:
+                            at = max(lo, min(anchor - size * 0.43, option.end - size))
                     if not legal(at, at + size):
                         continue
                     label = "AI · " + reason if ai and at - 0.05 <= prefer <= at + size + 0.05 else "Cần duyệt cảnh"
+                    if unsupported:
+                        label = "Cần kiểm tra lời · " + reason
                     cut = TimelineCut(
                         sentence.segment_id,
                         parent.segment_id,
@@ -396,6 +425,10 @@ def prepare_timeline(
                     )
                     break
                 if cut is None:
+                    if cfg.grounded and original.notes.get("grounded"):
+                        raise ValueError(
+                            f"Câu {sentence.segment_id} dài hơn cảnh đã xác minh. Rút gọn lời hoặc tăng nhẹ tốc độ đọc để giữ đúng hình."
+                        )
                     # Expand locally only as a marked draft, never steal a later event.
                     at = max(last_end, min(default_start, source_length - wanted))
                     if legal(at, at + wanted) and at < options[-1].end + 1.0:
@@ -583,7 +616,6 @@ def _media_key(cfg: ReviewConfig, timeline: Timeline, cut: TimelineCut, duration
         exclude={
             "bgm_path",
             "bgm_volume",
-            "orig_audio_volume",
             "xfade_sec",
             "intro_title_card",
             "intro_duration_sec",
@@ -595,6 +627,7 @@ def _media_key(cfg: ReviewConfig, timeline: Timeline, cut: TimelineCut, duration
     )
     return _fingerprint(
         [
+            "silent-v5",
             timeline.source_signature,
             cut.source_in,
             cut.source_out,
@@ -707,6 +740,13 @@ def export_timeline(
             raise ValueError(
                 f"Câu {current.sentence_id} bị chồng cảnh hoặc thiếu hình. Hãy chỉnh Timeline trước khi xuất."
             )
+    uncertain = [
+        str(c.sentence_id) for c in timeline.cuts if not c.approved and c.match.startswith("Cần kiểm tra lời")
+    ]
+    if uncertain and (cfg.grounded or timeline.script.notes.get("grounded")):
+        raise ValueError(
+            "Câu " + ", ".join(uncertain[:12]) + " chưa khớp căn cứ. Sửa lời hoặc xem và duyệt cảnh trên timeline."
+        )
     if pending and not allow_draft:
         raise ValueError(
             "Cần kiểm tra và lưu cảnh cho câu " + ", ".join(pending[:12]) + ("…" if len(pending) > 12 else "") + "."
@@ -726,7 +766,7 @@ def export_timeline(
             check_cancelled(cancel_event)
             return render_cut(cfg, timeline, cut, duration, has_audio, cancel_event), duration
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         for part in pool.map(render, zip(timeline.cuts, durations)):
             parts.append(part)
             if progress:

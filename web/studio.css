@@ -1085,3 +1085,141 @@ li {
     scroll-margin-top: 8px;
   }
 }
+
+/* Cost profiles and actionable quota recovery */
+#profileBar,
+.rescue {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin: 0 0 20px;
+  padding: 17px 22px;
+}
+#profileBar {
+  display: grid;
+  grid-template-columns: minmax(210px, 0.41fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+#profileBar label {
+  margin: 0 0 5px;
+  font-size: 13px;
+  color: var(--gray);
+}
+#profileBar select {
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  background-color: #f9f8ff;
+}
+#profileBar > div {
+  min-width: 0;
+}
+#profileBar .profileCopy {
+  border-left: 1px solid var(--border);
+  padding-left: 24px;
+}
+#profileBar p {
+  font-size: 13px;
+  margin: 2px 0 5px;
+  line-height: 1.45;
+}
+#profileBar strong {
+  font-size: 15px;
+}
+#profileBar a {
+  font-size: 13px;
+  font-weight: 600;
+}
+#profileBar .row {
+  gap: 6px 18px;
+}
+.rescue {
+  background: #fff8ed;
+  border-color: #f0d5ac;
+  overflow-wrap: anywhere;
+}
+.rescue strong,
+.rescue p {
+  color: #75421a;
+}
+.rescue .tag {
+  background: #ffebcc;
+  color: #75421a;
+}
+#profileAI:focus,
+#profileVoice:focus {
+  text-decoration: underline;
+}
+@media (max-width: 740px) {
+  #profileBar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .rescue,
+  #profileBar {
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  #profileBar .profileCopy {
+    padding-left: 0;
+    border: 0;
+  }
+  .rescue .row > * {
+    flex: 1 1 44%;
+    min-width: 105px;
+    text-align: center;
+  }
+}
+.truth,
+.proof {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 12px 0;
+  padding: 15px;
+  border-radius: 14px;
+  background: #f8f7ff;
+  border: 1px solid #e4defc;
+  overflow-wrap: anywhere;
+}
+.truth .tick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #442eac;
+  font-weight: 700;
+}
+.truth .tick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.truth input[type="url"],
+.truth textarea {
+  min-width: 0;
+  width: 100%;
+  background: white;
+}
+.truth .hint,
+.proof p {
+  margin: 0;
+  line-height: 1.55;
+}
+.proof {
+  font-size: 0.93rem;
+}
+.proof strong {
+  color: #5138b5;
+}
+#draftHint {
+  color: #874600;
+}
+@media (max-width: 500px) {
+  .truth,
+  .proof {
+    padding: 12px;
+  }
+}

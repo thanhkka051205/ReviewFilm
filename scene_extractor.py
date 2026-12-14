@@ -577,3 +577,43 @@ def extract_highlights(
         ad_skip_ranges=ad_skip_ranges,
         ad_skip_action=ad_skip_action,
     )
+
+
+def story_windows(path, rules, mode, ranges, cancel_event=None):
+    """Cover the source in order. These are evidence windows, not final clips."""
+    length = get_video_duration(path)
+    if length < 0.5:
+        raise ValueError("Phim quá ngắn để căn lời dẫn.")
+    excluded = parse_exclude_ranges(ranges, length, 0.5) if mode == "manual" else []
+    bounds = []
+    cursor = 0.0
+    for a, b in sorted(excluded):
+        if a > cursor:
+            bounds.append((cursor, a))
+        cursor = max(cursor, b)
+    if length > cursor:
+        bounds.append((cursor, length))
+    width = min(rules.max_clip_sec, 8.5 if length <= 100 else 13.5)
+    cuts = detect_scene_changes(path, rules.scene_threshold, cancel_event) if length <= 300 else []
+    out = []
+    for start, end in bounds:
+        check_cancelled(cancel_event)
+        while end - start >= 0.5:
+            n = max(1, math.ceil((end - start) / width))
+            step = (end - start) / n
+            target = start + step
+            if n > 1:
+                nearby = [
+                    c
+                    for c in cuts
+                    if abs(c - target) < step * 0.22 and c - start <= width and end - c >= step * 0.75
+                ]
+                if nearby:
+                    target = min(nearby, key=lambda c: abs(c - target))
+            out.append(
+                HighlightClip(
+                    len(out) + 1, round(start, 3), round(target, 3), 1.0, "Dữ liệu liên tục theo thời gian"
+                )
+            )
+            start = target
+    return out

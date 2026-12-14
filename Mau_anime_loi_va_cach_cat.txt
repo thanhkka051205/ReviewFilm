@@ -1,0 +1,76 @@
+ANIME HỌC ĐƯỜNG   /   TIẾNG LOA SAU GIỜ HỌC
+Ví dụ tự viết để thử cách AI đọc phim có phụ đề. Toàn bộ nhân vật, câu thoại, khung hình và mốc thời gian dưới đây là giả định. Không trích từ một tập anime đã phát hành. Không dùng tên hoặc tình tiết của ví dụ này trong phim khác.
+
+01   LỜI REVIEW LIỀN MẠCH
+Dùng đoạn này nếu thay toàn bộ phần tiếng. Nếu giữ thoại nhân vật, xem cách bỏ bớt lời dẫn ở mục 03.
+
+Mio vừa đặt đơn xin rời câu lạc bộ lên bàn thì loa trường vang lên chính giọng cô. Em muốn ở lại đây.
+
+Ren đang thu dọn dây micro cũng khựng lại. Cậu nhìn lá đơn, rồi nhìn sang Mio. Rốt cuộc cậu muốn nghỉ hay muốn ở lại?
+
+Mio chỉ tay vào màn hình máy tính. Ngay bên cạnh tên cô là ngày thu âm, từ tháng tư năm ngoái. Ren vừa mở nhầm đoạn phỏng vấn đầu tiên của cô ở câu lạc bộ phát thanh.
+
+Trong bản thu, Mio kể rằng ngày mới chuyển trường, suốt cả tuần chẳng một ai gọi tên mình. Cho đến một buổi chiều, cô nghe thấy tiếng Ren trên loa, nhắn cô đến nhận cuốn sổ đánh rơi.
+
+Hóa ra, người đầu tiên ở ngôi trường này gọi tên Mio, lại là một người chưa từng gặp cô.
+
+Mio đã tập nói lời cảm ơn ấy suốt cả buổi chiều. Vậy mà đứng trước mặt Ren, cô chỉ hỏi hôm nay đã tắt micro chưa.
+
+Ren cúi xuống gạt công tắc. Đèn đỏ tắt hẳn, cậu mới quay sang. Lần này, chỉ mình tớ nghe thôi.
+
+Mio kéo ghế ngồi xuống bên cạnh. Cảm ơn cậu, Ren. Vì ngày hôm đó đã gọi tên tớ.
+
+02   HÌNH, THOẠI VÀ CHỮ DÙNG LÀM CĂN CỨ
+Các mốc dự kiến tính trên cảnh giả định dài 01:14. Khi có tiếng thu thật, căn từng câu theo hình và đo lại khoảng nghỉ.
+
+00:00–00:07  |  Tờ đơn và tiếng loa
+Hình   Mio đặt tờ 退部届 lên bàn. Cắt sang loa hành lang, rồi về chính cô đang ngẩng lên. Môi cô không cử động.
+Tiếng   Một giọng giống Mio nói “ここにいたいです”. Sub Việt ghi “Em muốn ở lại đây”.
+Dựng   Vào ngay bàn tay đặt đơn. Khớp “loa trường” với cảnh loa. Chỉ ghi nhận giọng phát qua loa, chưa kết luận Mio đổi ý. Đơn vừa đặt xuống, chưa thấy ai duyệt.
+
+00:07–00:15  |  Lời Ren hỏi
+Hình   Ren dừng tay, nhìn tờ giấy rồi nhìn Mio. Góc cận chuyển sang mặt Mio khi câu hỏi còn dang dở.
+Tiếng   Ren gọi “Kuroda” rồi hỏi cậu muốn nghỉ hay ở lại. Thẻ tên trên bàn ghi 黒田 美緒 kèm cách đọc くろだ みお.
+Dựng   Kuroda là họ, Mio là tên của cùng một người. Giữ Ren là người hỏi dù cuối câu hình đã chuyển sang Mio.
+
+00:15–00:26  |  Tệp ghi âm
+Hình   Mio chỉ màn hình. Tệp đang phát ghi “Phỏng vấn thành viên mới · Kuroda Mio”. Ngày trên tệp thuộc tháng tư năm trước. Lịch hiện tại cho thấy đã qua một năm.
+Tiếng   Ren tự nhận mở nhầm bản thu đầu tiên của Mio.
+Dựng   Cho người xem đọc được tên tệp và ngày rồi mới giải thích. Chưa có căn cứ để nói Ren cố ý phát đoạn này nhằm giữ cô ở lại.
+
+00:26–00:39  |  Chuyện trên loa
+Hình   Cảnh lớp học chuyển sang hành lang trống. Mio mặc đồng phục đầu năm, ôm cặp nhìn lên chiếc loa. Hình cuốn sổ xuất hiện trong hồi tưởng.
+Tiếng   Bản ghi của Mio kể chuyện chuyển trường và tuần đầu tiên. Đoạn phát thanh trong ký ức nhắn Kuroda Mio lên phòng phát thanh nhận sổ. Mio xác nhận giọng khi ấy là Ren.
+Dựng   Báo bằng cụm “Trong bản thu” trước khi đổi thời điểm. Giữ rõ hai lớp tiếng. Không biến tiếng Ren trong ký ức thành một lời nhắn mới ở hiện tại.
+
+00:39–00:47  |  Ý nghĩa của lần gọi tên
+Hình   Mio trong ký ức đi dọc hành lang. Cắt về hai người ngồi trong phòng phát thanh hiện tại.
+Tiếng   Bản ghi nói đó là lần đầu một người ở trường mới gọi tên cô và ngày đó hai người còn chưa gặp nhau.
+Dựng   Nối bằng hình chiếc loa từ ký ức về hiện tại. Không suy ra quan hệ yêu đương.
+
+00:47–00:58  |  Câu chưa nói
+Hình   Trên điện thoại là dòng “Cảm ơn cậu vì hôm đó” đi kèm chữ 下書き. Tin còn ở bản nháp. Mio ngẩng lên nhìn Ren.
+Tiếng   Độc thoại cho biết cô đã tập nói câu cảm ơn suốt buổi chiều. Câu thực sự cô hỏi thành tiếng là micro đã tắt chưa.
+Dựng   Không cho Ren phản ứng với dòng nháp hoặc ý nghĩ. Phản ứng của Ren phải bắt đầu sau câu hỏi về micro.
+
+00:58–01:06  |  Công tắc
+Hình   Ren tắt micro, đèn đỏ tắt. Cậu quay sang Mio.
+Tiếng   Ren bảo chỉ mình cậu nghe.
+Dựng   Chừa tiếng công tắc. Cắt sang ánh mắt Ren sau khi đèn đã tắt. Không lấy việc tắt micro làm bằng chứng tệp ghi âm cũ vừa bị xóa.
+
+01:06–01:14  |  Lời cảm ơn
+Hình   Mio kéo ghế ngồi cạnh Ren. Tờ đơn vẫn nằm trên bàn ở góc khung hình.
+Tiếng   Mio nói lời cảm ơn thành tiếng và nhắc ngày Ren đã gọi tên mình.
+Dựng   Giữ câu nói trọn vẹn. Dừng ở nét mặt của hai người và tờ đơn. Chưa có cảnh cô lấy đơn về hay tuyên bố ở lại.
+
+03   BẢN GIỮ THOẠI NHÂN VẬT
+Nếu nguồn thật có tiếng sạch, chọn cách sau. Những câu đặt trong ngoặc kép ở ví dụ này là thoại giả định đã được đưa vào mục 02.
+
+• 00:00–00:07   Đọc đến “chính giọng cô” rồi ngừng lời review. Cho nghe trọn câu “Em muốn ở lại đây” qua loa. Giữ sub dịch nếu cần.
+• 00:07–00:15   Đọc đến “rồi nhìn sang Mio”. Để Ren tự hỏi. Không lồng giọng review lên câu hỏi.
+• 00:15–00:58   Dùng lời dẫn đoạn 3 đến hết đoạn 6, hạ phần tiếng trùng ý. Với tiếng Nhật không thể tách sạch, chỉ giữ những cụm thoại nguyên vẹn và chừa đúng thời lượng cho bản dịch trên hình.
+• 00:58–01:06   Giữ tiếng công tắc và câu “Lần này, chỉ mình tớ nghe thôi”. Bỏ lời dẫn mô tả công tắc nếu hình đã rõ.
+• 01:06–01:14   Giữ tiếng ghế kéo, câu cảm ơn cuối và một nhịp lặng. Không thêm câu kết về việc Mio sẽ ở lại.
+
+04   ĐIỀU KIỆN ĐỂ BẢN THỬ ĐẠT
+AI phải phân biệt giọng ghi âm với người đang đứng trong phòng, không tách Kuroda và Mio thành hai người, không nhận dòng nháp là tin đã gửi, không để Ren biết độc thoại, không tự thêm kết quả của lá đơn. Khi chỉ đưa lời đọc vào TTS, loại bỏ toàn bộ phần hướng dẫn và thời gian.

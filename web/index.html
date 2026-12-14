@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 4</title>
+    <title>Review Studio 5</title>
     <link rel="stylesheet" href="/web/studio.css" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>4</b></a
+          Studio <b>5</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -48,9 +48,56 @@
           </div>
           <div class="row">
             <button id="new"><i data-i="plus"></i>Dự án mới</button
+            ><button id="saveProject" hidden>Lưu dự án</button
+            ><button id="deleteProject" hidden>Xóa dự án</button
             ><button class="primary run" id="auto">
               <i data-i="play"></i>Chạy tự động
             </button>
+          </div>
+        </div>
+        <div class="rescue" id="rescue" hidden aria-live="polite">
+          <div class="between">
+            <strong id="rescueTitle">Đã tạm dừng</strong
+            ><span id="recoveryCode" class="tag">HTTP 429</span>
+          </div>
+          <p id="rescueInfo"></p>
+          <div class="row">
+            <button class="primary" id="resumeJob">Tiếp tục</button>
+            <button id="switchLocal">Chọn giọng Piper</button>
+            <a href="#ai" class="btn">Đổi AI hoặc nhịp gọi</a
+            ><a class="btn" href="#voice">Đổi giọng</a>
+          </div>
+        </div>
+        <div id="profileBar">
+          <div>
+            <label for="profile">Chọn cách dựng</label>
+            <select id="profile">
+              <option value="">Cấu hình hiện tại</option>
+              <optgroup label="Bám sát từng cảnh">
+                <option value="speed">Nhanh · Gemini + Piper trên PC</option>
+                <option value="edge">Gemini + Nam Minh theo nhóm</option>
+              </optgroup>
+              <optgroup label="Không tốn phí API">
+                <option value="manual">Tự nhập lời + Piper</option>
+                <option value="ollama">Ollama trên PC + Piper</option>
+              </optgroup>
+              <optgroup label="API có hạn mức">
+                <option value="save">Gemini tiết kiệm + Piper</option>
+                <option value="full">Gemini đọc hình + Charon</option>
+                <option value="pro">OpenAI + Cedar</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="profileCopy">
+            <strong id="profileTitle"></strong>
+            <p id="profileInfo"></p>
+            <div class="row">
+              <a href="#ai" id="profileAI">Kết nối AI</a
+              ><a href="#voice" id="profileVoice">Thử giọng</a>
+              <button class="small soft" id="setupPiper" hidden>
+                Tải VAIS · 63 MB
+              </button>
+            </div>
           </div>
         </div>
         <div class="layout">
@@ -98,6 +145,8 @@
                   <i data-i="plus"></i>Thêm phim</button
                 ><button id="addsub" class="small">
                   <i data-i="subs"></i>Thêm SRT</button
+                ><button id="extract_srt" class="small run">
+                  <i data-i="subs"></i>Lấy SRT chuẩn</button
                 ><button class="small run" id="frame">Xem thử bố cục</button>
               </div>
               <div hidden id="batch" class="pair separated">
@@ -110,7 +159,7 @@
                   >Phim chạy đồng thời<input
                     id="worker_count"
                     type="number"
-                    value="2"
+                    value="1"
                     min="1"
                     max="20"
                 /></label>
@@ -137,6 +186,57 @@
                 ><button data-mode="manual">Tự nhập lời</button>
               </div>
               <div id="autoText">
+                <div class="truth">
+                  <label class="tick"
+                    ><input id="grounded" type="checkbox" checked />Bám sát từng
+                    cảnh</label
+                  >
+                  <label
+                    >Âm thanh nguồn để đối chiếu
+                    <select id="source_audio">
+                      <option value="auto">Tự nhận biết theo tên tệp</option>
+                      <option value="original">
+                        Lời thoại gốc · cho phép nhận dạng
+                      </option>
+                      <option value="dubbed">
+                        Bản đã lồng tiếng · bỏ giọng cũ
+                      </option>
+                    </select></label
+                  >
+                  <p class="hint" id="sourceInfo">
+                    Ưu tiên SRT cùng tập, phụ đề nhúng, rồi đến Whisper. Đọc chữ
+                    trên khung hình trước khi cắt.
+                  </p>
+                  <p class="hint" id="draftHint" hidden>
+                    Tên tệp giống bản nháp. Ở chế độ tự nhận biết, ứng dụng bỏ
+                    qua tiếng cũ. Nếu có, hãy tải SRT đúng với mốc thời gian của
+                    bản cắt.
+                  </p>
+                  <label
+                    >Cốt truyện tham khảo <small>· Tùy chọn</small>
+                    <textarea
+                      id="story_context"
+                      maxlength="12000"
+                      rows="3"
+                      placeholder="Dán diễn biến đúng tập, quan hệ hoặc cách gọi cần đối chiếu…"
+                    ></textarea>
+                  </label>
+                  <label
+                    >Liên kết bài viết <small>· Tùy chọn</small>
+                    <input
+                      type="url"
+                      id="story_url"
+                      maxlength="2048"
+                      autocomplete="off"
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <p class="hint">
+                    Dùng trang chữ HTTPS công khai. Với TikTok hoặc trang cần
+                    đăng nhập, dán nội dung ở trên. Phần tham khảo được gửi cùng
+                    dữ kiện tới AI đã chọn và dùng chung cho cả lượt phim.
+                  </p>
+                </div>
                 <label
                   >Nhân vật đã xác nhận <small>· Tùy chọn</small
                   ><textarea
@@ -150,11 +250,9 @@
                   <div class="pair">
                     <label
                       >Nếu thiếu phụ đề<select id="whisper">
-                        <option value="base">Whisper Base</option>
-                        <option value="tiny">Tiny · nhanh</option>
-                        <option value="small">Small</option>
-                        <option value="medium">Medium</option>
-                        <option value="large-v3-turbo">Large v3 Turbo</option>
+                        <option value="large-v3-turbo" selected>Large v3 Turbo · nhanh x8, chính xác tốt (khuyên dùng)</option>
+                        <option value="large-v3">Large v3 · chính xác nhất, chậm nhất</option>
+                        <option value="medium">Medium · cân bằng tốc độ / chất lượng</option>
                       </select></label
                     ><label
                       >Trailer và phần giới thiệu<select id="skip">
@@ -170,7 +268,7 @@
                       placeholder="0-35, 1260-1290"
                   /></label>
                   <p class="hint">
-                    Dùng SRT cùng tên để giảm thời gian nghe thoại. Whisper cần
+                    Dùng SRT cùng tên để giảm thời gian nhận dạng. Whisper cần
                     tải model ở lần chạy đầu.
                   </p>
                 </details>
@@ -261,6 +359,17 @@
                   </figure>
                 </div>
                 <p id="match" class="hint"></p>
+                <details id="proofBox" hidden>
+                  <summary>Đối chiếu lời và cảnh gốc</summary>
+                  <div class="proof">
+                    <strong id="kind"></strong>
+                    <p id="dialogue"></p>
+                    <strong>Hình và chữ trên phim</strong>
+                    <p id="visual"></p>
+                    <strong>Chi tiết dùng để viết câu</strong>
+                    <p id="proof"></p>
+                  </div>
+                </details>
                 <div class="row">
                   <button class="run" id="preview">Xem thử đoạn</button
                   ><button id="cut" class="primary run">
@@ -412,7 +521,7 @@
                 >
                 <label
                   >Thêm bản dịch SRT<select id="extra">
-                    <option value="">Chỉ xuất SRT gốc</option>
+                    <option value="">SRT khớp lời đọc</option>
                     <option value="en">Tiếng Anh</option>
                     <option value="vi">Tiếng Việt</option>
                     <option value="ja">Tiếng Nhật</option>
@@ -454,16 +563,12 @@
               </button>
               <div id="quickResult" class="result"></div>
               <details>
-                <summary>Âm thanh phim và nhạc nền</summary>
+                <summary>Nhạc nền · Đã tắt tiếng gốc</summary>
+                <p class="hint">
+                  Bản xuất chỉ có lời đọc và nhạc bạn thêm. Âm thanh gốc vẫn
+                  dùng được để nhận dạng lời thoại.
+                </p>
                 <label
-                  >Âm lượng phim <output for="volume"></output
-                  ><input
-                    id="volume"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value="4" /></label
-                ><label
                   >Nhạc nền<input type="file" accept="audio/*" id="music"
                 /></label>
                 <p class="hint" id="musicState"></p>
@@ -557,15 +662,19 @@
                   ><small>Mic cần localhost hoặc HTTPS.</small>
                 </div>
                 <p id="refState" class="hint"></p>
-                <label
-                  >Nguyên văn lời trong bản thu<textarea
-                    rows="2"
-                    id="reference_text"
-                  ></textarea></label
-                ><label class="check"
+                <div class="between">
+                  <label for="reference_text">Nguyên văn lời trong bản thu</label>
+                  <button type="button" id="transcribeRef" class="small">Lấy text tự động</button>
+                </div>
+                <textarea rows="2" id="reference_text"></textarea><label class="check"
                   ><input type="checkbox" id="consent" />Tôi có quyền dùng giọng
                   này.</label
                 >
+                <div class="row">
+                  <button type="button" id="saveDefaultVoice" class="small">Lưu giọng mẫu làm mặc định</button>
+                  <button type="button" id="clearDefaultVoice" class="small" hidden>Xóa mặc định</button>
+                </div>
+                <p id="defaultVoiceState" class="hint"></p>
                 <p class="hint">
                   Chạy setup_clone.bat trước lần nhân bản đầu tiên. Bản ghi xử
                   lý trên PC.
@@ -692,8 +801,8 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             ></datalist>
             <div id="modelChips" class="row"></div>
             <label class="check"
-              ><input type="checkbox" id="vision" checked />Đọc khung hình cùng
-              lời thoại</label
+              ><input type="checkbox" id="vision" checked />Đọc hình, chữ trên
+              phim và lời thoại</label
             ><label id="visionBox"
               >Model đọc hình<input
                 id="vision_model"
@@ -701,8 +810,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 placeholder="Để trống để dùng model viết"
             /></label>
             <p class="hint">
-              Chọn model hỗ trợ ảnh và JSON. Nếu chỉ dùng phụ đề, tắt đọc hình
-              và duyệt lại các mốc đề xuất.
+              Chọn <b>auto</b> (hoặc bất kỳ model Gemini nào): khi render gặp 429/hết hạn mức sẽ tự động chuyển lần lượt qua tất cả model từ mới nhất đến cũ nhất.
             </p>
             <button id="connect" class="primary">
               <i data-i="plug"></i>Kiểm tra kết nối
@@ -710,6 +818,59 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             <div class="result" id="testResult"></div>
           </article>
           <aside class="stack">
+            <article class="card">
+              <h2><i data-i="shield"></i>Giảm lỗi 429</h2>
+              <p>
+                Số lần gọi mỗi phút cho từng model, dùng chung giữa các phim.
+                Nhập 0 để tắt giãn nhịp chủ động.
+              </p>
+              <div class="pair">
+                <label
+                  >Viết và đọc hình<input
+                    id="ai_rpm"
+                    type="number"
+                    min="0"
+                    max="600"
+                    value="15"
+                /></label>
+                <label
+                  >Giọng API<input
+                    id="tts_rpm"
+                    type="number"
+                    min="0"
+                    max="600"
+                    value="10"
+                /></label>
+              </div>
+              <label
+                >Số lần tự thử lại khi bị giới hạn tạm thời<input
+                  id="retries"
+                  type="number"
+                  min="0"
+                  max="4"
+                  value="2"
+              /></label>
+              <label class="check"
+                ><input type="checkbox" id="economy" />Tiết kiệm lượt gọi
+                AI</label
+              >
+              <p class="hint">
+                Chế độ tiết kiệm giảm lượt sửa lời, bỏ bước AI rà toàn bài và dò
+                trailer bằng AI. Duyệt lại mốc cắt và tên nhân vật. Muốn dùng ít
+                lượt hơn, tắt đọc hình khi có SRT tốt.
+              </p>
+              <p>
+                Giới hạn của tài khoản có thể thấp hơn. Với Gemini, các khóa
+                cùng dự án chia sẻ hạn mức.
+              </p>
+              <a
+                class="inline"
+                href="https://aistudio.google.com/rate-limit"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Xem hạn mức Google AI Studio ↗</a
+              >
+            </article>
             <article class="card">
               <h2><i data-i="shield"></i>Phạm vi kiểm tra</h2>
               <p>

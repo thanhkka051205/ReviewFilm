@@ -1,4 +1,10 @@
-.env 
-.venv/ 
-__pycache__/ 
-output_review/ 
+.env
+.venv/
+__pycache__/
+output_review/
+logs/
+
+# Bỏ qua toàn bộ mọi cấp thư mục và file trong du_an
+du_an/**
+!du_an/**/
+!du_an/**/*.txt
