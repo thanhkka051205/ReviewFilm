@@ -1,0 +1,26 @@
+﻿REVIEW STUDIO 7.1   |   HƯỚNG DẪN WINDOWS
+
+NẾU V7 ĐÃ DỪNG Ở CẢNH 11
+Đóng Studio, sao lưu rồi chép bản mới theo bước 1–4 bên dưới. Mở đúng dự án. Trong khung Đã tạm dừng, bấm Tiếp tục với Auto để dùng Gemini theo phiên bản mới trước cho phần còn lại. Nếu muốn giữ model đã chọn thì dùng Tiếp tục viết. Đừng bấm Chạy tự động để khôi phục lượt dở.
+Giữ nguyên phim, SRT, nội dung gợi ý và các tùy chọn dựng để dùng lại dữ liệu khớp. Giữ cả thư mục du_an, gồm _ai_cache bên trong mỗi dự án. Khi đã có bản lời hoàn chỉnh, mở lại và bấm Tạo giọng và timeline.
+Trong Kết nối AI, Nạp danh sách sẽ làm mới ngay. Auto kiểm tra theo từng khóa và ưu tiên số phiên bản cao. Model mới có thể tốn phí khác với bản Lite.
+ 
+NÂNG CẤP VÀ GIỮ LỜI ĐÃ VIẾT
+1. Tắt Studio. Sao lưu D:\auto_movie_review trước khi chép bản mới.
+2. Giải nén. Chép NỘI DUNG bên trong thư mục Auto_Review_Studio vào đúng thư mục đang có run_ui.bat. Cho phép thay tệp chương trình. Giữ .env, .venv, du_an và video gốc. Không chép thêm một tầng thư mục.
+3. Mở run_ui.bat. Lần đầu cần Internet để cài thư viện và tải dữ liệu giọng. Giữ cửa sổ lệnh mở. Vào địa chỉ in trên màn hình, thường là http://127.0.0.1:7860. Nhấn Ctrl+F5 nếu trình duyệt vẫn hiện bản cũ.
+4. Mở Dự án và chọn đúng tập. Kiểm tra số câu trong bản lưu. Nếu dự án không hiện, xem lại vị trí du_an hoặc REVIEW_PROJECTS trong .env. Đừng tạo lại dự án khi chưa kiểm tra đường dẫn.
+5. Muốn giữ lời cũ, vào Giọng đọc, chọn giọng rồi bấm Tạo giọng và timeline. Chạy tự động có thể viết lại lời. Muốn biên tập trước, kiểm tra Kết nối AI và bấm AI duyệt lại bản đã lưu. Chức năng này cần dữ liệu cảnh. Bản trước được lưu trong lich_su của dự án.
+6. Nghe câu đầu, câu có tên riêng và câu cuối. Duyệt các đoạn còn cờ, chỉnh hình hoặc thay giọng từng câu rồi Xuất MP4 và SRT. Mở ZIP thành phẩm để lấy cả kich_ban_chi_tiet.txt.
+
+CÀI MỚI
+Cài Python 3.12 x64 nếu chưa có Python. Giải nén và mở run_ui.bat. Tệp .env sẽ được tạo nếu chưa có. Không đưa khóa API cho người khác.
+
+BẮT ĐẦU VỚI GIỌNG MIỄN PHÍ TRÊN CPU
+• Mở Giọng đọc, chọn thể loại để nghe mẫu. Chọn Giọng có sẵn rồi VieNeu-TTS v3 Turbo. Dùng Tạo mẫu mới để kiểm tra thực tế trên máy. Thử Nano nếu muốn so sánh hiệu năng và chất giọng.
+• Muốn dùng giọng của bạn, chọn Nhân bản. Dùng một giọng rõ, 3–8 giây, không nhạc, không tiếng vọng. Chỉ nhân bản giọng được phép dùng. Không cần chạy setup_clone.bat cho VieNeu.
+• Đã có giọng trong CIT Desktop thì mở CIT và bật API trên máy. Chọn Kết nối CIT rồi Nạp giọng CIT. Kiểm tra đúng tên giọng. Không cần mở CIT Desktop khi chọn Turbo hoặc Nano cục bộ.
+• Có bản thuyết minh hoàn chỉnh thì dùng Bản thu ngoài. Chọn đúng một tập, tải bản thu và SRT của chính bản thu. Không dùng SRT thoại phim cho bước này. Để trống SRT nếu muốn căn bằng Whisper.
+• Với tên riêng, mỗi người một dòng. Ví dụ 王林 | Vương Lâm hoặc 五条悟 | Gojo Satoru | Gô jô Sa tô ru. Cột cuối chỉ dùng khi đọc.
+
+Xem README.md để thiết lập chi tiết. Xem KIEM_THU.md để hiểu kết quả đo và giới hạn.

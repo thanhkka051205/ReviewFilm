@@ -114,7 +114,8 @@ def _narration_signature(cfg: ReviewConfig, script: ReviewScript) -> str:
             cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0,
             cfg.video.fps,
             cfg.omnivoice.model_dump(
-                mode="json", exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
+                mode="json",
+                exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key", "cit_api_key"},
             ),
             stamps,
             [
@@ -200,6 +201,7 @@ def _match_sentences(
     matches = {}
     for start in range(0, len(groups), 12):
         batch = groups[start : start + 12]
+        quota.units("match", start, len(groups), span=12)
         request = [
             {
                 "sentences": [
@@ -342,8 +344,23 @@ def prepare_timeline(
             groups.append((parent, sentences, candidates))
     if not segments:
         raise ValueError("Chưa có lời đọc hợp lệ.")
+    from studio_voice7 import FITTED
+
+    if cfg.omnivoice.mode in FITTED or cfg.omnivoice.sentence_pause_ms >= 500:
+        for i, s in enumerate(segments):
+            full = i + 1 < len(segments) and s.editorial.get("sentence_code") != segments[i + 1].editorial.get(
+                "sentence_code"
+            )
+            s.pause_ms = max(500, min(960, cfg.omnivoice.sentence_pause_ms)) if full else 0
     narration = replace(original, segments=segments)
     audio_path = path.parent / "timeline_audio"
+    quota.units("speech", 0, len(segments))
+
+    def on_speech(idx, total, _voice):
+        quota.units("speech", idx, total)
+        if progress:
+            progress(0.05 + 0.60 * idx / total, f"Đã đọc {idx}/{total} câu")
+
     # Cache raw sentence WAVs across edits. Keep fitted WAVs for the active timeline until a replacement succeeds.
     synthesize_script_audio(
         narration,
@@ -351,14 +368,27 @@ def prepare_timeline(
         audio_path,
         review_cfg=cfg,
         cancel_event=cancel_event,
-        progress_callback=(
-            lambda idx, total, _voice: progress(0.05 + 0.60 * idx / total, f"Đã đọc {idx}/{total} câu")
-        )
-        if progress
-        else None,
+        progress_callback=on_speech,
         output_name_prefix=f"{narration_signature}_",
     )
     check_cancelled(cancel_event)
+    if existing and existing.source_signature == source_signature:
+        for old, new in zip(existing.script.segments, segments):
+            key = str(new.segment_id)
+            if (
+                old.editorial.get("uploaded")
+                and old.narration_text == new.narration_text
+                and old.clip_indices == new.clip_indices
+                and original.notes.get("takes", {}).get(key) == existing.script.notes.get("takes", {}).get(key)
+                and Path(old.audio_path).is_file()
+                and cfg.duration_mode == "auto"
+                and cfg.omnivoice.mode != "external"
+            ):
+                new.audio_path = old.audio_path
+                new.actual_audio_sec = old.actual_audio_sec
+                new.sub_timings = old.sub_timings
+                new.editorial["uploaded"] = True
+    quota.units("match", 0, len(groups), span=12)
     suggestions = (
         {}
         if original.notes.get("imported")
@@ -454,40 +484,44 @@ def prepare_timeline(
                     )
                     break
                 if cut is None and not original.notes.get("imported"):
-                    for option, prefer, ai in choices:
-                        lo = max(last_end, option.start)
-                        avail = min(wanted, option.end - lo)
-                        if avail < max(1.2, length * 0.72):
-                            continue
-                        fit_target = avail / 0.96
-                        if fit_target < length * 0.99 and legal(lo, lo + avail):
-                            try:
-                                new_dur = retime_segment_audio(sentence, fit_target, cancel_event=cancel_event)
-                            except Exception:
+                    for min_ratio in (0.72, 0.55):
+                        for option, prefer, ai in choices:
+                            lo = max(last_end, option.start)
+                            avail = min(wanted, option.end - lo)
+                            if avail < max(0.85, length * min_ratio):
                                 continue
-                            length = new_dur
-                            at = max(lo, min(prefer, option.end - avail))
-                            if legal(at, at + avail):
-                                label = (
-                                    "AI · " + reason if ai and at - 0.05 <= prefer <= at + avail + 0.05 else "Cần duyệt cảnh"
-                                )
-                                cut = TimelineCut(
-                                    sentence.segment_id,
-                                    parent.segment_id,
-                                    option.index,
-                                    round(at, 3),
-                                    round(at + avail, 3),
-                                    label,
-                                )
-                                break
+                            fit_target = avail / 0.96
+                            if fit_target < length * 0.99 and legal(lo, lo + avail):
+                                try:
+                                    if sentence.actual_audio_sec / fit_target > 1.42:
+                                        continue
+                                    new_dur = retime_segment_audio(sentence, fit_target, cancel_event=cancel_event)
+                                except Exception:
+                                    check_cancelled(cancel_event)
+                                    continue
+                                length = new_dur
+                                at = max(lo, min(prefer, option.end - avail))
+                                if legal(at, at + avail):
+                                    label = (
+                                        "AI · " + reason
+                                        if ai and at - 0.05 <= prefer <= at + avail + 0.05
+                                        else "Cần duyệt cảnh"
+                                    )
+                                    cut = TimelineCut(
+                                        sentence.segment_id,
+                                        parent.segment_id,
+                                        option.index,
+                                        round(at, 3),
+                                        round(at + avail, 3),
+                                        label,
+                                    )
+                                    break
+                        if cut is not None:
+                            break
                 if cut is None:
                     if original.notes.get("imported"):
                         raise ValueError(
                             f"Lời ở dòng {parent.segment_id} vượt khoảng hình trong bảng. Tăng tốc đọc hoặc rút gọn dòng này."
-                        )
-                    if cfg.grounded and original.notes.get("grounded"):
-                        raise ValueError(
-                            f"Câu {sentence.segment_id} dài hơn cảnh đã xác minh. Rút gọn lời hoặc tăng nhẹ tốc độ đọc để giữ đúng hình."
                         )
                     # Expand locally only as a marked draft, never steal a later event.
                     at = max(last_end, min(default_start, source_length - wanted))
@@ -745,7 +779,7 @@ def preview_cut(cfg: ReviewConfig, timeline: Timeline, idx: int, cut: TimelineCu
     has_audio = any(item["codec_type"] == "audio" for item in _probe_streams(cfg.input_video, None))
     picture = render_cut(cfg, timeline, cut, end - start, has_audio)
     segment = timeline.script.segments[idx]
-    filename = f"preview_{segment.segment_id}_{_fingerprint([picture.name, timeline.narration_signature, cfg.video.orig_audio_volume])}.mp4"
+    filename = f"preview_{segment.segment_id}_{_fingerprint([picture.name, timeline.narration_signature, _source_signature(Path(segment.audio_path)), cfg.video.orig_audio_volume])}.mp4"
     preview = picture.with_name(filename)
     if not preview.exists():
         pending = preview.with_suffix(".pending.mp4")
@@ -856,8 +890,10 @@ def export_timeline(
     with ThreadPoolExecutor(max_workers=3) as pool:
         for part in pool.map(render, zip(timeline.cuts, durations)):
             parts.append(part)
+            quota.units("render", len(parts), len(durations), span=3)
             if progress:
                 progress(0.75 * len(parts) / len(durations), f"Đang dựng đoạn {len(parts)}/{len(durations)}")
+    quota.units("mux", 0, 1)
     subtitles = generate_multilingual_subtitles(
         timeline.script,
         cfg.subtitles,
@@ -918,6 +954,10 @@ def export_timeline(
     subtitles["_table"] = Path(docs[1])
     subtitles["_checks"] = Path(docs[2])
     cues = parse_srt_file(subtitles[cfg.subtitles.primary_lang])
-    if " ".join(text.split()) != " ".join(" ".join(t["text"].split()) for t in cues):
+
+    def compare_words(text):
+        return ("" if timeline.script.language in ("ja", "zh") else " ").join(text.split())
+
+    if compare_words(text) != compare_words(" ".join(t["text"] for t in cues)):
         raise ValueError("Nội dung SRT không trùng với lời gửi tới giọng đọc.")
     return output, subtitles

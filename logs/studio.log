@@ -1740,3 +1740,33 @@ config.RenderCancelledError: Dừng
 [15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
 [22:29:25] [INFO] [Tiến trình] Giọng đọc · TTS · 127.0.0.1 · Lượt 1
 [22:29:27] [INFO] [Tiến trình] Giọng đọc · TTS · localhost · Lượt 2
+[23:41:38] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 7.45s
+[23:41:38] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 30
+[23:41:44] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.58s
+[23:41:44] [INFO] [Tiến trình] Tách nhóm 64–66 để xử lý từng phần
+[23:41:44] [INFO] [Tiến trình] Viết cảnh 64–64 · Đã ghép 53 câu
+[23:41:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 31
+[23:41:48] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.58s
+[23:41:48] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 32
+[23:41:54] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.64s
+[23:41:54] [INFO] [Tiến trình] Viết cảnh 65–66 · Đã ghép 54 câu
+[23:41:54] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 33
+[23:41:57] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.53s
+[23:41:57] [INFO] [Tiến trình] Viết cảnh 67–70 · Đã ghép 56 câu
+[23:41:57] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[23:41:58] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 34
+[23:42:06] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.76s
+[23:42:06] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 35
+[23:42:14] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.07s
+[23:42:14] [INFO] [Tiến trình] Tách nhóm 67–70 để xử lý từng phần
+[23:42:14] [INFO] [Tiến trình] Viết cảnh 67–68 · Đã ghép 56 câu
+[23:42:14] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 36
+[23:42:17] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.59s
+[23:42:17] [INFO] [Tiến trình] Viết cảnh 69–70 · Đã ghép 58 câu
+[23:42:17] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[23:42:18] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 37
+[23:42:26] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.01s
+[23:42:26] [INFO] [Tiến trình] Viết cảnh 71–77 · Đã ghép 60 câu
+[23:42:26] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 38
+[23:42:36] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.81s
+[23:42:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 39

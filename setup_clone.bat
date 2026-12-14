@@ -69,7 +69,7 @@ if "%HAS_CUDA%"=="1" (
 if errorlevel 1 goto failed
 ".venv\Scripts\python.exe" -c "import torch;print('Dang dung CPU. Neu may co card NVIDIA ma van hien CPU, hay cap nhat NVIDIA Driver roi chay lai setup_clone.bat.' if not torch.cuda.is_available() else 'CUDA OK')"
 echo Da cai thu vien clone. Model se tai khi tao mau dau tien.
-pause
+if /i not "%~1"=="auto" pause
 exit /b 0
 :failed
 echo Kiem tra ket noi, phien ban Python va cap torch/torchaudio tuong thich.

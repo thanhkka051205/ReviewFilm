@@ -1,41 +1,45 @@
-# Review Studio 6
+# Review Studio 7.1 cho Windows
 
-## Dùng bản nâng cấp
+## Khôi phục lượt Gemini đang tạm dừng
 
-Đóng cửa sổ chạy V5 trước khi mở V6. Giải nén ra thư mục mới, chẳng hạn D:\Review6. Giữ nguyên D:\auto_movie_review cũ để xem lại dự án và sao lưu. Chỉ chép cấu hình cần thiết vào .env của V6. Trình cài giữ nguyên .env nếu có. Đừng chép thư mục .venv giữa các đường dẫn. Dự án cũ có thể lưu đường dẫn tuyệt đối, nên mở bằng bản cũ hoặc nhập lại nguồn.
+Mở **Dự án** sau khi nâng cấp. Chọn đúng tập, giữ nguyên phim, SRT, thể loại và nội dung đã nhập. Trong bảng tạm dừng, bấm **Tiếp tục với Auto**. Studio tìm lại dữ liệu hình, các nhóm đã chia nhỏ và phản hồi cũ khớp yêu cầu, kể cả khi chuyển từ một mã Gemini cụ thể sang Auto. Nếu muốn giữ lựa chọn model trước, dùng **Tiếp tục viết**. Dữ liệu cũ đã mất hoặc thay đổi đầu vào có thể khiến một số bước phải chạy lại.
 
-Nếu vẫn dùng đúng thư mục cũ sau khi đã sao lưu mã, giữ nguyên .env và du_an. Chạy run_ui.bat để cập nhật thư viện. Dự án tạo từ phiên bản cũ có thể cần tạo lại giọng và timeline sau khi đổi prompt. Khi dùng giọng cá nhân, chạy setup_clone.bat sau bước cài chính. Nếu màn hình báo CUDA False thì giọng cá nhân đang chạy trên CPU. Kiểm tra driver và gói PyTorch ứng với phiên bản Python trước khi thử tiếp. Trình cài giữ bộ CUDA hoạt động và cho phép đặt TORCH_CUDA_INDEX theo nguồn gói PyTorch của máy. Dùng Piper để thử nhanh trên CPU.
+- Khi viết, Studio chấp nhận mã số ở một số định dạng JSON tương đương. Nếu thiếu mã, cần một trích dẫn gốc chỉ khớp một cảnh của nhóm hoặc một mã dẫn chứng hợp lệ của cảnh duy nhất. Studio từ chối mã sai cảnh, mã mâu thuẫn và trích dẫn không khớp. Khi sửa một cảnh riêng, Studio giữ mã nguồn và yêu cầu AI chỉ trả lời dẫn với mã bằng chứng. Khi vẫn thiếu bằng chứng, ứng dụng giữ bản nháp để tránh ghép sai.
+- **Kết nối AI → Auto · mới nhất trước** áp dụng cho Gemini viết lời và đọc hình. Phiên bản được so theo số, không theo thứ tự chữ hoặc ngày công bố. Danh sách lấy theo từng khóa, qua các trang API có model hỗ trợ generateContent. Studio làm mới khi cần sau 5 phút hoặc ngay khi bấm **Nạp danh sách**. Nếu không truy vấn được, Studio thử danh sách gần nhất hoặc dự phòng. Khả năng chạy và phí phụ thuộc quyền thực tế từng tài khoản. Xem [danh sách model Google](https://ai.google.dev/gemini-api/docs/models) và [API danh sách](https://ai.google.dev/api/models).
+- **Thời gian xử lý** cập nhật theo từng dự án và từng bước. Ban đầu dùng phỏng đoán theo kích thước, số cảnh và nhịp API. Sau đó dùng thời gian đo trên nhóm đã thực hiện. Lượt lấy từ bộ nhớ đệm được phân biệt với lượt AI mới. Khi đang giãn nhịp có đồng hồ chờ riêng. Nếu một lượt quá lâu, giao diện hiện thời gian từ lần có tiến triển gần nhất.
+- **Độ dài video** có số dự trù theo nguồn, số dự kiến theo lời đã lưu với tiếng Việt hoặc Anh, mốc đo theo tiếng khi đã dựng và số đo MP4 sau khi xuất. Số đo MP4 là của lần xuất đó, kể cả khi bạn vừa đổi thông số và chưa xuất lại.
 
-## Khi gặp hai lỗi viết kịch bản
+## Nâng cấp dự án đang làm
 
-1. Mở **Kết nối AI**, chọn Gemini với mã **auto** hoặc một model đã được tài khoản cấp quyền. Để trống model hình nếu dùng chung. Kiểm tra cả JSON và nhận diện ảnh. Model hiển thị trong danh sách gợi ý có thể chưa khả dụng với khóa của bạn.
-2. Tải đúng tập và SRT cùng bản cắt. Với Tiên Nghịch chọn **HH3D / Donghua**. Nhập tên và vai đã biết. Để bật **Bám sát từng cảnh**. Chọn **Bản đã lồng tiếng** nếu nguồn là video review cũ. Có thể bật tra tên bằng tiêu đề với Gemini. Khi bật, tiêu đề có thể được gửi tới Google và DuckDuckGo. Nội dung tìm thấy chỉ hỗ trợ kiểm tra tên.
-3. Bấm **Viết kịch bản**. Mỗi lượt đọc tối đa 4 cảnh, tối đa 3 ảnh mỗi cảnh. Nếu thiếu, Studio chỉ yêu cầu lại mã còn thiếu, sau đó dùng thoại cùng mốc nếu có. Mở phiếu kiểm tra để xem cảnh đã bỏ và mâu thuẫn giữa thoại và chữ trên hình.
-4. Khi quá thời gian, Studio tách nhóm lời nhỏ hơn. Nếu nhiều lần thất bại, bản cũ vẫn còn. Dùng **Tiếp tục viết** để lấy lại các kết quả đã lưu với cùng dữ liệu và model. Khi đổi SRT, bấm viết mới. Nếu thiếu toàn bộ căn cứ, bổ sung SRT hoặc đổi model có khả năng đọc ảnh.
-5. Đọc lời và kiểm tra danh tính rồi mới bấm **Tạo giọng và timeline** và **Xuất MP4 và SRT**. Nhà cung cấp có thể hạn chế dịch vụ. Không có cam kết thời gian cố định cho mọi tập.
+Đọc **BAT_DAU_V7.txt** trước khi chạy. Sao lưu thư mục cũ rồi chép các tệp vào đúng nơi có **run_ui.bat**. Giữ nguyên `.env`, `.venv`, `du_an` và đường dẫn phim. Lần đầu chạy V7 sẽ cài thư viện. Mở **Dự án** và chọn bản đã lưu. Muốn giữ lời hiện tại, dùng **Tạo giọng và timeline**. Chỉ bấm **Chạy tự động** khi muốn thực hiện lại cả quy trình.
 
-## Bảng dựng và lời mẫu
+**AI duyệt lại bản đã lưu** lấy bằng chứng từ `scene_evidence.json` và lưu bản lời trước đó dưới `lich_su`. Nếu dự án cũ thiếu bằng chứng, vẫn có thể dùng lời hiện có để tạo giọng. Muốn AI kiểm tra lại theo cảnh thì cần phân tích phim lại. Sao lưu trước khi bấm **Viết kịch bản**.
 
-- **Mau_172** có lời TXT, âm thanh do Piper VAIS tổng hợp ở tốc độ 1,18× và SRT đã đo cho bản thuyết minh này. Tệp âm thanh chỉ chứa lời dẫn. SRT này có giờ theo bản mới, không dùng làm phụ đề nguồn.
-- **Tien_Nghich_172_bang_dung.json** dùng riêng với bản review mẫu tập 172 dài khoảng 538 giây ghi trong source_file. Chọn đúng video, bấm **Nhập bảng dựng JSON** rồi **Tạo giọng và timeline**. Nếu nhập sai tên tệp, trùng mã, chồng thời gian hoặc lệch lời, Studio từ chối. Không dùng bảng này cho tập 170. Không bấm Chạy tự động sau khi nhập nếu muốn giữ mốc.
-- Mỗi dòng trong scenes cần id, source_file, source_in_ms, source_out_ms và narration. Mốc lấy theo mili giây của phim nguồn. Mốc edit cũ chỉ để tham khảo. Có thể thêm visual, visual_check và cut. Nếu có voiceover, phần này phải khớp với toàn bộ narration theo thứ tự. Luôn duyệt lại các khoảng được đánh dấu, nhất là hình minh họa hoặc cần thay hình.
-- **Prompt_review_5_the_loai_FULL_v2.txt**, **Prompt_rieng_Anime_v2.txt** và **Mau_anime_loi_va_cach_cat.txt** đi kèm nguyên bản. Studio dùng phần liên quan đến từng nhiệm vụ và bổ sung yêu cầu về bằng chứng cho từng câu. Các câu chuyện mẫu không được đưa vào dữ liệu phim khác.
+## Chọn giọng đọc
 
-## Bắt đầu nhanh
+| Nhu cầu | Cách dùng |
+| --- | --- |
+| Đọc tiếng Việt trên CPU | Chọn **Giọng có sẵn**, thử Turbo INT8 với Thiện Minh. So sánh với Nano bằng cùng một câu. |
+| Nghe phong cách theo thể loại | Chọn một trong 14 mẫu trong **Giọng đọc**. Đổi giọng, tốc độ và khoảng nghỉ sau khi chọn thể loại. |
+| Nhân bản trên máy | Chọn **Nhân bản**, tải hoặc thu giọng được phép dùng, 3–15 giây, tốt nhất 3–8 giây. Bấm **Tạo mẫu mới** và nghe lại trước khi dựng cả phim. |
+| Dùng giọng đã lưu ở CIT | Bật máy chủ CIT, chọn **Kết nối CIT** rồi **Nạp giọng CIT**. Mặc định dùng http://127.0.0.1:8001. Giữ CIT chạy khi dùng giọng cá nhân lưu ở đó. |
+| Đã thu lời cả bài | Chọn một tập và **Bản thu ngoài**. Tải âm thanh kèm SRT của chính lời kể. Kịch bản cần trùng với bản thu. Nếu thiếu SRT, Studio chạy Whisper trên máy. |
+| Chỉ sai một câu | Chọn câu trong timeline, sửa và đọc lại hoặc thay tệp âm thanh. Nếu thời lượng quá khác, hãy thu lại câu hoặc điều chỉnh cảnh. Kiểm tra bản xem trước, xuất lại MP4 sau khi thay. |
 
-Giải nén sang thư mục mới. Chạy **CHAY_STUDIO.bat** trên Windows có Python 64 bit. Giữ lại thư mục cũ để mở dự án đã xuất. Trình cài tạo tệp cấu hình .env từ .env.example ở lần chạy đầu. Chép riêng khóa dịch vụ cần dùng vào cấu hình mới hoặc nhập trong giao diện. Không kèm khóa hay tài khoản.
+Mẫu nghe là câu minh họa hư cấu. Chỉ nút **Tạo mẫu mới** mới kiểm tra việc tổng hợp giọng trên chính máy đang chạy. Turbo có 25 lựa chọn và Nano có 11, một số tên trùng giữa hai bộ. Studio chuẩn hóa âm thanh về 24 kHz để xử lý. Nhịp nghỉ đặt trong khoảng 500–1.000 ms. Tốc độ phát, nhịp tự nhiên của người đọc và việc căn câu có thể làm khoảng im lặng nghe được khác giá trị cài đặt.
 
-| Mục đích | Chọn cách dựng | Cần chuẩn bị |
-|---|---|---|
-| Ưu tiên tốc độ, đọc hình và phụ đề | Nhanh · Gemini + Piper trên PC | Khóa Gemini có quyền đọc hình, tải VAIS một lần |
-| Dùng giọng Nam Minh | Gemini + Nam Minh theo nhóm | Khóa Gemini, mạng để Edge đọc lời |
-| Thử không mất phí API | Tự nhập lời + Piper | Tải VAIS, dán lời, duyệt lại điểm cắt |
-| Viết bằng mô hình cục bộ | Ollama trên PC + Piper | Ollama và model phù hợp, máy đủ RAM, SRT gốc. Cấu hình này mặc định tắt đọc ảnh |
-| Dùng giọng API | Gemini đọc hình + Charon hoặc OpenAI + Cedar | Tài khoản hỗ trợ model, có hạn mức. Thử giọng trước, có thể phát sinh phí |
+Lõi Python của [CIT Voice Studio](https://github.com/Cuongyd196/cit-voice-studio/tree/40bd72ccea8e7d78aacce83789980382f85a1120) đã được đóng gói tại `vendor`, kèm giấy phép và thông báo nguồn. Lần đầu dùng cần tải trọng số giọng. Hai chế độ VieNeu cục bộ chạy độc lập với giao diện CIT Desktop và không cần khóa TTS. Nếu cài lỗi, đóng ứng dụng và chạy **setup_cit_vieneu.bat**. Chỉ cần **setup_clone.bat** khi chọn OmniVoice. Xem điều khoản từng model và quyền dùng giọng trước khi đăng video.
 
-**Với phim gốc**, chọn MP4 và SRT đúng bản phim. Để **Bám sát từng cảnh** và **Đọc hình, chữ trên phim và lời thoại** cùng bật. Có thể điền cốt truyện và tên nhân vật. Kiểm tra kết nối rồi chạy tự động. Khi cần kiểm tra nội dung trước lúc tạo âm thanh, hãy dùng **Viết kịch bản** trước.
+## Kiểm tra tên, cảnh và lời
 
-**Với bản nháp đã lồng tiếng**, chọn **Bản đã lồng tiếng · bỏ giọng cũ**. Chế độ tự nhận biết dựa vào đuôi tên tệp như _nhap, _nháp hoặc _draft khi bật bám sát. Chọn **Lời thoại gốc** nếu tên tệp gây nhận nhầm. Chỉ đính kèm SRT có giờ khớp với bản cắt đang dùng. Bản nháp có thể đã mất thoại nhân vật hoặc đảo cảnh. Nếu không có phụ đề khớp, ứng dụng sẽ cần đọc hình. Muốn dựng lại đúng cả tập, hãy nhập tập gốc. Bản xuất luôn tắt âm thanh gốc trong giao diện Studio 6.
+1. Chọn **Tiếng thoại gốc** theo âm thanh của bản phim. Nếu phim Trung đã thuyết minh tiếng Việt, chọn tiếng Việt để nhận dạng lời đang phát. Cung cấp SRT cùng bản cắt, so mốc đầu, giữa và cuối. Dùng dữ liệu hình ảnh khi cần xác minh chữ hiện trên phim.
+2. Ghi mỗi nhân vật một dòng trong ô **Tên gốc | Tên hiển thị | Cách đọc**. Ví dụ `王林 | Vương Lâm` hoặc `五条悟 | Gojo Satoru | Gô jô Sa tô ru`. Cột ba tùy chọn và chỉ dùng cho phát âm. Trong ô nhân vật đã xác nhận, thêm vai trò hoặc quan hệ có căn cứ. Kiểm tra tên mới do AI gợi ý.
+3. Trong **Kết nối AI**, kiểm tra cả khả năng trả JSON và nhận ảnh. Khi dùng Gemini có thể thử mã `auto` và nạp danh sách của tài khoản. Việc xác thực khóa thành công chưa xác nhận quyền sử dụng mọi model.
+4. Bật **AI duyệt từng câu và sửa câu thiếu ý** để soát lại theo nhóm sau khi viết. Những câu ngắn, thiếu ngữ cảnh hoặc không đúng tên được xem xét cùng lời thoại và thông tin hình ảnh. Hệ thống yêu cầu sửa lại câu chưa đạt, giữ câu gốc và đánh dấu nếu thiếu bằng chứng hoặc không nhận được câu trả lời hợp lệ. Chế độ tự động dừng ở bản nháp nếu còn câu chờ duyệt. Dịch vụ AI có thể tính phí cho các lượt này.
+5. Đọc `kich_ban_chi_tiet.txt` để so lời và mốc nguồn. Sau khi tạo giọng, kiểm tra mốc đầu ra, tên riêng và cảnh chuyển. Tệp SRT lời kể lấy giờ theo tiếng đã dựng. Với bản thu ngoài, mỗi câu nên có một mốc. Nếu nhiều câu chung mốc, điểm tách giữa các câu là ước lượng.
+6. Chọn phụ đề Việt, Trung, Nhật hoặc thêm Anh theo tùy chọn. Dịch cần AI đã cấu hình, dùng chung mốc với lời kể. Rà lại tên riêng và thuật ngữ trước khi đăng. Âm thanh gốc dùng để phân tích, bản xuất có lời kể và nhạc riêng nếu bạn thêm.
+
+Không ép mọi tập về cùng số phút hay tỷ lệ. Kết quả phụ thuộc vào lượng lời phù hợp với nguồn, giọng và nhịp đọc. Nếu đã có bảng dựng JSON, mỗi dòng trong `scenes` cần `id`, `source_file`, `source_in_ms`, `source_out_ms` và `narration`. Kiểm tra tên phim và mốc mili giây, sau đó nhập bảng dựng và tạo giọng trực tiếp.
 
 ## Mở ứng dụng trên Windows
 
@@ -47,7 +51,7 @@ Giải nén sang thư mục mới. Chạy **CHAY_STUDIO.bat** trên Windows có 
 
 ## Thử một đoạn không cần khóa trả phí
 
-Mở **Giọng đọc**, nghe hai bản có sẵn, rồi bấm **Tạo mẫu mới** để thử chính kết nối trên máy. Edge Nam Minh cần mạng. Với Piper, dùng nút tải VAIS một lần, khoảng 63 MB. Ứng dụng kiểm tra mã SHA-256 của cả hai tệp trước khi cài. Piper hoạt động trên CPU khi đã có dữ liệu. Tệp thử WAV có thể tải về ngay.
+Mở **Giọng đọc**, nghe các bản có sẵn, rồi bấm **Tạo mẫu mới** để thử chính kết nối trên máy. Edge Nam Minh cần mạng. Với Piper, dùng nút tải VAIS một lần, khoảng 63 MB. Ứng dụng kiểm tra mã SHA-256 của cả hai tệp trước khi cài. Piper hoạt động trên CPU khi đã có dữ liệu. Tệp thử WAV có thể tải về ngay.
 
 Mở **Dựng phim**, chọn một video, chọn **Tự nhập lời** và dán vài câu. Chọn 360p để thử. Bấm **Dùng lời đã nhập**, **Tạo giọng và timeline**, rồi chọn một câu để nghe, xem khung đầu và cuối, đổi cảnh và lưu. Bấm **Xuất MP4 và SRT**. Cảnh cho lời nhập tay được phân bổ theo thứ tự rồi chờ bạn duyệt. Nếu cần bám nghĩa tự động, dùng chế độ viết bằng AI và bật đọc hình. Khi chưa duyệt hết, bản xuất có hậu tố `_nhap`. Có thể bật chặn xuất ở mục Xuất video.
 
@@ -55,7 +59,7 @@ Mở **Dựng phim**, chọn một video, chọn **Tự nhập lời** và dán 
 
 - **Kết nối AI** có Gemini, OpenAI, OpenRouter, Mistral, Groq, Ollama và máy chủ tương thích OpenAI. Nhập khóa của đúng dịch vụ. Dùng **Nạp danh sách** hoặc nhập mã model cụ thể. Chọn riêng model đọc hình cùng nhà cung cấp nếu model viết chỉ hỗ trợ chữ. Ollama cần máy chủ đang chạy và model đã tải. Với máy chủ tùy chọn, đặt `LLM_BASE_URL` trong .env, gồm hậu tố /v1 nếu máy chủ yêu cầu. Nhập local cho trường khóa nếu máy chủ nội bộ không kiểm tra khóa.
 - **Kiểm tra kết nối** yêu cầu model trả một đối tượng JSON hợp lệ. Khi bật đọc hình, ứng dụng kiểm tra thêm một ảnh màu. Cảnh báo về ảnh có nghĩa là phần chữ có thể dùng được nhưng khả năng đọc ảnh chưa được xác nhận. Nạp được danh sách chỉ chứng minh đã đọc được danh mục.
-- **Giọng đọc** có Edge, Gemini, OpenAI, ElevenLabs, Azure Speech, Piper, OmniVoice trên PC và OmniVoice API. Đổi model sẽ đổi danh sách giọng. OpenAI và Gemini cho phép chọn phong cách đọc. ElevenLabs cần Voice ID hoặc nạp giọng tài khoản. Azure cần khóa Speech và vùng tương ứng. Giọng có thể khác theo vùng, tài khoản và ngôn ngữ. Hãy thử tên nhân vật và một câu có dấu câu khó.
+- **Giọng đọc** còn có Edge, Gemini, OpenAI, ElevenLabs, Azure Speech, Piper, OmniVoice trên PC và OmniVoice API. Đổi model sẽ đổi danh sách giọng. OpenAI và Gemini cho phép chọn phong cách đọc. ElevenLabs cần Voice ID hoặc nạp giọng tài khoản. Azure cần khóa Speech và vùng tương ứng. Giọng có thể khác theo vùng, tài khoản và ngôn ngữ. Hãy thử tên nhân vật và một câu có dấu câu khó.
 - Tạo mẫu luôn tổng hợp âm thanh mới và kiểm tra tệp WAV, thời lượng, mức âm lượng, tần số 24 kHz. Câu thử và tác vụ AI có thể phát sinh phí. Khi dựng tiếng Việt, nếu dịch vụ giọng API lỗi trong lúc tạo giọng, Studio có thể gửi lời sang Edge. Nếu Edge tiếp tục lỗi và đã có Piper, Studio chuyển toàn bài sang VAIS. Theo dõi log để biết giọng thực dùng. Với lời riêng tư, chọn Piper ngay từ đầu.
 - Khi dùng OmniVoice cục bộ, chạy **setup_clone.bat** trước. Tải bản thu một người, dài 2,5–30 giây, nhập nguyên văn và xác nhận có quyền dùng. Khuyến nghị 5–12 giây, không nhạc, không vọng. Máy có GPU phù hợp sẽ thuận lợi hơn. Mô hình, PyTorch và thư viện nhân bản được cài riêng. Mức độ giống giọng tùy mẫu và thiết bị.
 - Khóa nhập trực tiếp chỉ dùng trong phiên trang. Tệp .env có thể sao chép từ .env.example. Luôn giữ riêng tệp chứa khóa. Khi dùng dịch vụ đám mây, phần lời, ảnh mẫu hoặc dữ liệu âm thanh tương ứng được gửi tới dịch vụ bạn chọn. Chỉ dùng tư liệu và giọng có quyền khai thác. Cho khán giả biết khi dùng giọng tổng hợp.
@@ -79,11 +83,11 @@ Mục tiêu cho clip ngắn là 3–5 phút sau cài đặt. Tốc độ phụ t
 ## Dựng cả phim
 
 1. Nhập video và SRT UTF-8, tốt nhất cùng tên. Nếu không có SRT rời, ứng dụng tìm phụ đề chữ nhúng rồi mới dùng Whisper. Whisper tải model lần đầu. Khi không có dữ liệu hình, cảnh sẽ được đánh dấu để xem lại.
-2. Chọn **Tự nhận diện** hoặc thể loại cụ thể. Studio 6 áp dụng các quy tắc từ hai hướng dẫn V2 kèm theo cho ngôn tình, anime Nhật Bản, kiếm hiệp, hành động và HH3D Trung Quốc. Mẫu anime chỉ để đọc tham khảo. Nhập nhân vật theo mẫu mỗi dòng một tên và vai trò, ví dụ “Minh: anh của Lan”.
+2. Chọn **Tự nhận diện** hoặc thể loại cụ thể. Studio 7 áp dụng các quy tắc từ hai hướng dẫn V2 kèm theo cho ngôn tình, anime Nhật Bản, kiếm hiệp, hành động và HH3D Trung Quốc. Mẫu anime chỉ để đọc tham khảo. Nhập nhân vật theo mẫu mỗi dòng một tên và vai trò, ví dụ “Minh: anh của Lan”.
 3. Chọn tỷ lệ và độ phân giải. Mở **Khung hình, màu và phụ đề gốc** khi cần chỉnh cắt, nền mờ, màu hoặc lấy nét. Dò phụ đề có thể nhầm cảnh nhiều chữ hoặc hoa văn. Đặt con trỏ phát trên phim gốc, bấm **Xem thử bố cục** để kiểm tra trước khi xuất. Mục **Nhận dạng lời thoại và bỏ đoạn thừa** cho phép bỏ trailer hoặc chỉ rõ mốc giây. Kiểm tra để tránh cắt mất cảnh mở hoặc cảnh sau phần danh đề.
 4. Dùng **Chạy tự động** để viết lại và dựng trọn lượt. Khi muốn duyệt trước, dùng **Viết kịch bản**, sửa trực tiếp các đoạn lời, **Lưu lời đã sửa** rồi **Tạo giọng và timeline**. Thời lượng tự động căn theo lời và khoảng nghỉ. Không có mốc 4 phút hoặc tỷ lệ giữ lại bắt buộc.
 5. Trong timeline, chọn câu, sửa lời, **Đọc lại lời đã sửa**, kiểm tra hình. Chọn cảnh khác hoặc nhập giây vào và ra. Tránh chồng đoạn, giữ tốc độ hình trong giới hạn hiển thị. **Lưu và dựng riêng** chỉ tạo lại đoạn chọn. Sau khi sửa, bấm **Xuất MP4 và SRT** để ghép lại. Bản dựng tận dụng đoạn cũ khi cấu hình khớp.
-6. Trong **Dự án**, mở lại hoặc tải từng tệp. ZIP thành phẩm gồm MP4, SRT, lời đọc TXT, bảng dựng CSV và phiếu kiểm tra TXT. Các tệp bổ sung tùy thiết lập. SRT khớp từng câu hoặc cụm đã đo, có kiểm tra trùng chữ, dấu câu, chồng thời gian và điểm cuối. Dùng Whisper để rà riêng cách phát âm. Các gợi ý từ AI vẫn cần kiểm tra, đặc biệt với tên riêng và đoạn phim thiếu hình.
+6. Trong **Dự án**, mở lại hoặc tải từng tệp. ZIP thành phẩm gồm MP4, SRT, lời đọc TXT, `kich_ban_chi_tiet.txt`, bảng dựng CSV và phiếu kiểm tra TXT. Các tệp bổ sung tùy thiết lập. SRT khớp từng câu hoặc cụm đã đo, có kiểm tra trùng chữ, dấu câu, chồng thời gian và điểm cuối. Dùng Whisper để rà riêng cách phát âm. Các gợi ý từ AI vẫn cần kiểm tra, đặc biệt với tên riêng và đoạn phim thiếu hình.
 
 ## Hàng đợi và lưu trữ
 

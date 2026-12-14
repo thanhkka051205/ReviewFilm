@@ -141,6 +141,12 @@ def _wrap_two_lines(text: str, max_chars: int = 42) -> str:
     if len(text) <= max_chars:
         return text
     mid = len(text) // 2
+    if re.search(r"[\u3040-\u30ff\u3400-\u9fff]", text) and " " not in text:
+        split = min(
+            range(max(1, mid - 5), min(len(text), mid + 6)),
+            key=lambda k: (text[k] in "、。！？，」』", text[k - 1] not in "、。！？，", abs(k - mid)),
+        )
+        return text[:split] + "\n" + text[split:]
     best_split = text.rfind(" ", 0, mid + 8)
     if best_split <= 0:
         best_split = text.find(" ", mid)
@@ -278,18 +284,32 @@ def translate_segments(
         f"Remove any TTS tags like [laughter] or [sigh]. "
         f'Return strict JSON: {{"translations": ["..."]}} with the exact same array length.'
     )
+
+    def batch_translate(batch, retry=True):
+        data = _call_llm_json(
+            llm_cfg, system_prompt, json.dumps({"segments": batch, "retry": not retry}, ensure_ascii=False)
+        )
+        phrases = data.get("translations") if isinstance(data, dict) else None
+
+        def valid(text):
+            return isinstance(text, str) and bool(text.strip()) and "-->" not in text and len(text) < 1600
+
+        if not isinstance(phrases, list) or len(phrases) != len(batch):
+            if retry:
+                m = max(1, len(batch) // 2)
+                return [line for i in range(0, len(batch), m) for line in batch_translate(batch[i : i + m], False)]
+            raise ValueError(f"Bản dịch {target_lang} sai số câu.")
+        bad = [i for i, t in enumerate(phrases) if not valid(t)]
+        if bad:
+            if not retry:
+                raise ValueError(f"Bản dịch {target_lang} còn câu trống.")
+            for i, text in zip(bad, batch_translate([batch[i] for i in bad], False)):
+                phrases[i] = text
+        return [" ".join(t.split()) for t in phrases]
+
     translated = []
-    for start in range(0, len(segments_text), 40):
-        batch = segments_text[start : start + 40]
-        data = _call_llm_json(llm_cfg, system_prompt, json.dumps({"segments": batch}, ensure_ascii=False))
-        phrases = data.get("translations", [])
-        if (
-            not isinstance(phrases, list)
-            or len(phrases) != len(batch)
-            or any(not isinstance(text, str) or not text.strip() for text in phrases)
-        ):
-            raise ValueError(f"Bản dịch {target_lang} sai số câu hoặc có đoạn rỗng.")
-        translated.extend(text.strip() for text in phrases)
+    for start in range(0, len(segments_text), 32):
+        translated.extend(batch_translate(segments_text[start : start + 32]))
     return translated
 
 
@@ -326,21 +346,34 @@ def generate_multilingual_subtitles(
         if lang == sub_cfg.primary_lang:
             continue
         try:
-            trans_texts = translate_segments(primary_texts, script.language, lang, llm_cfg)
+            trans_texts = translate_segments(
+                [c.text.replace("\n", "" if script.language in ("zh", "ja") else " ") for c in primary_cues],
+                script.language,
+                lang,
+                llm_cfg,
+            )
         except Exception as err:
-            from studio_quota import QuotaStop,warn
-            if isinstance(err,QuotaStop):
-                warn(f"Chưa dịch SRT {lang}. "+str(err))
+            from config import RenderCancelledError
+
+            if isinstance(err, RenderCancelledError):
+                raise
+            from studio_quota import QuotaStop, warn
+
+            if isinstance(err, QuotaStop):
+                warn(f"Chưa dịch SRT {lang}. " + str(err))
             warnings.append(f"Không tạo được phụ đề dịch [{lang}]. Đã giữ phụ đề lời dẫn gốc.")
             continue
-        cues = build_cues_for_segments(
-            script.segments,
-            override_texts=trans_texts,
-            max_chars_per_line=profile["max_chars_per_line"],
-            time_offset_sec=time_offset_sec,
-            max_words_per_cue=profile["max_words_per_cue"],
-            max_lines=profile["max_lines"],
-        )
+        cues = [
+            SubtitleCue(
+                i + 1,
+                c.start,
+                c.end,
+                _wrap_two_lines(
+                    _clean_sub_text(text), 22 if lang in ("zh", "ja") else profile["max_chars_per_line"]
+                ),
+            )
+            for i, (text, c) in enumerate(zip(trans_texts, primary_cues))
+        ]
         all_cues[lang] = cues
         srt_paths[lang] = write_srt(cues, sub_dir / f"subtitles_{lang}.srt")
 

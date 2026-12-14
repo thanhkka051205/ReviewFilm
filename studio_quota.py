@@ -22,6 +22,8 @@ class Runtime:
     calls: int = 0
     retries: int = 0
     warnings: list = field(default_factory=list)
+    meter: object = None
+    prior_models: tuple = ()
 
 
 _active = ContextVar("studio_job", default=None)
@@ -80,6 +82,20 @@ def warn(text):
         j.warnings.append(text)
 
 
+def prior_identity(name, identity, prior):
+    """On Gemini → Auto resume, allow the old model only; hash every other input unchanged."""
+    if not prior or not isinstance(identity, list):
+        return
+    model, vision = prior
+    if name == "frame6" and identity and isinstance(identity[0], list):
+        key = identity[0]
+        if len(key) > 6 and key[4] == "gemini" and key[6] == "auto" and vision and vision != "auto":
+            return [[*key[:6], vision, *key[7:]], *identity[1:]]
+    if name in {"ai","shrink6","lore"} and len(identity) >= 3 and identity[2] == "auto" and model and model != "auto":
+        if identity[1 if name=="lore" else 0] == "gemini":
+            return [*identity[:2], model, *identity[3:]]
+
+
 def cache(name, identity, build, accept=bool, *, reuse=False):
     """Reuse exact project inputs on continuation, or explicitly for stable frame evidence."""
     j = _active.get()
@@ -98,7 +114,18 @@ def cache(name, identity, build, accept=bool, *, reuse=False):
                 return data
         except (OSError, ValueError, TypeError, KeyError):
             pass
-    result = build()
+    prior = prior_identity(name, identity, j.prior_models) if j.settings.get("resume") else None
+    if prior is not None:
+        old_key = hashlib.sha256(json.dumps(prior, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+        try:
+            result = json.loads((j.directory / (name + "-" + old_key + ".json")).read_text(encoding="utf-8"))
+            if not accept(result):
+                raise ValueError()
+            j.hits += 1
+        except (OSError, ValueError, TypeError, KeyError):
+            result = build()
+    else:
+        result = build()
     if accept(result):
         tmp = path.with_name(uuid4().hex + ".part")
         try:
@@ -110,6 +137,17 @@ def cache(name, identity, build, accept=bool, *, reuse=False):
         finally:
             tmp.unlink(missing_ok=True)
     return result
+
+
+def units(phase, done, total, *, cached=False, span=0):
+    job = _active.get()
+    if job and job.meter:
+        job.meter.units(phase, done, total, cached=cached, span=span)
+
+
+def hits():
+    job = _active.get()
+    return job.hits if job else 0
 
 
 def progress(message):
@@ -251,11 +289,18 @@ def _report(job, msg):
 
 
 def _sleep(seconds, stop):
-    if stop is None:
-        time.sleep(seconds)
-    else:
-        stop.wait(seconds)
-        check_cancelled(stop)
+    job = _active.get()
+    if job and job.meter:
+        job.meter.waiting(seconds)
+    try:
+        if stop is None:
+            time.sleep(seconds)
+        else:
+            stop.wait(seconds)
+            check_cancelled(stop)
+    finally:
+        if job and job.meter:
+            job.meter.waiting(0)
 
 
 def controlled(
@@ -304,7 +349,10 @@ def controlled(
         check_cancelled(stop)
         if j and account in j.blocked:
             reason, until = j.blocked[account]
-            raise QuotaStop(stage, name, reason, until - time.monotonic())
+            if reason == "rate" and until <= time.monotonic():
+                j.blocked.pop(account, None)
+            else:
+                raise QuotaStop(stage, name, reason, until - time.monotonic())
         now = time.monotonic()
         until = _cooling.get(account, 0)
         if until > now:
@@ -453,8 +501,8 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
             good_key = globals().get("_GOOD_GEMINI_KEY")
             if good_key in keys:
                 keys = [good_key] + [k for k in keys if k != good_key]
-    candidates = build_gemini_model_candidates(requested_model, keys[0], include_cascade=True)
-    pairs = [(m, k) for m in candidates for k in keys]
+    from config import gemini_pairs
+    pairs = gemini_pairs(requested_model, keys)
     j = _active.get()
     stop = j.stop if j else None
 
@@ -468,10 +516,16 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
             check_cancelled(stop)
             lane = (name, cand_model)
             account = (lane, hashlib.sha256(str(key or "").encode()).digest())
+            now = time.monotonic()
             if j and account in j.blocked:
                 reason, until = j.blocked[account]
-                last_quota = QuotaStop(stage, f"{name} · {cand_model}", reason, until - now)
-                continue
+                if reason == "rate" and until <= now:
+                    j.blocked.pop(account, None)
+                else:
+                    last_quota = QuotaStop(stage, f"{name} · {cand_model}", reason, until - now)
+                    if reason == "rate":
+                        min_cool_wait = min(min_cool_wait or float("inf"), until - now)
+                    continue
             try:
                 from config import is_gemini_model_dead
 
@@ -507,7 +561,7 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     model=cand_model,
                     key=key,
                     local=local,
-                    max_rate_retries=None if allow_rate_wait else (0 if has_more else None),
+                    max_rate_retries=0,
                     try_nonblocking=(not allow_rate_wait and has_more),
                 )
                 if j is not None:
@@ -584,14 +638,15 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
     if ok:
         return res
     last_err, min_cool_wait = extra
-    for wait_round in range(2):
+    wait_rounds = min(2, max(0, int(j.settings.get("retries", 2)))) if j else 2
+    for wait_round in range(wait_rounds):
         wait_s = min_cool_wait
         if (wait_s is None or wait_s <= 0) and last_quota is not None and last_quota.reason == "rate":
             wait_s = float(last_quota.wait or 15)
         if wait_s is None or wait_s <= 0 or wait_s > 90:
             break
         _report(
-            j, f"{stage} · Các model đang giãn nhịp · Chờ {math.ceil(wait_s)} giây (vòng {wait_round + 1}/2)..."
+            j, f"{stage} · Các model đang giãn nhịp · Chờ {math.ceil(wait_s)} giây (vòng {wait_round + 1}/{wait_rounds})..."
         )
         _sleep(wait_s + 0.5, stop)
         now = time.monotonic()

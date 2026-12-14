@@ -38,6 +38,217 @@ const paths = {
   shield: "M12 2L4 5v6q0 7 8 11 8-4 8-11V5ZM9 11l2 2 5-5",
   subs: "M3 5h18v14H3zM6 12h3m3 0h6M6 15h8m3 0h1",
 };
+function fmtDuration(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return `${s} giây`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return m ? `${h} giờ ${m} phút` : `${h} giờ`;
+  return r >= 5 ? `${m} phút ${r} giây` : `${m} phút`;
+}
+function fmtClock(etaSec) {
+  const dt = new Date(Date.now() + Math.max(0, Number(etaSec) || 0) * 1000);
+  return dt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+}
+function askConfirm({
+  title = "Xác nhận thao tác",
+  tag = "Xác nhận",
+  message = "",
+  details = [],
+  confirmText = "Xác nhận",
+  cancelText = "Hủy bỏ",
+  danger = false,
+} = {}) {
+  const dlg = $("confirmModal");
+  if (!dlg || typeof dlg.showModal !== "function") {
+    return Promise.resolve(window.confirm(message || title));
+  }
+  put("confirmTitle", title);
+  put("confirmTag", tag);
+  $("confirmTag").className = "modalTag" + (danger ? " danger" : "");
+  put("confirmMessage", message);
+  const meta = $("confirmMeta");
+  if (details && details.length) {
+    meta.hidden = false;
+    meta.innerHTML = details
+      .map(
+        ([k, v]) =>
+          `<div class="modalRow"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`,
+      )
+      .join("");
+  } else {
+    meta.hidden = true;
+    meta.innerHTML = "";
+  }
+  const okBtn = $("confirmOk");
+  const cancelBtn = $("confirmCancel");
+  okBtn.textContent = confirmText;
+  okBtn.className = danger ? "dangerBtn" : "primary";
+  cancelBtn.textContent = cancelText;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      if (dlg.open) dlg.close();
+      resolve(val);
+    };
+    okBtn.onclick = () => finish(true);
+    cancelBtn.onclick = () => finish(false);
+    $("confirmCloseX").onclick = () => finish(false);
+    dlg.oncancel = (e) => {
+      e.preventDefault();
+      finish(false);
+    };
+    dlg.showModal();
+  });
+}
+function showDoneModal(j, row, d) {
+  const dlg = $("doneModal");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  const actionLabels = {
+    auto: "Xuất video hoàn chỉnh",
+    script: "Viết kịch bản & rà tên",
+    voice: "Tạo giọng đọc & timeline",
+    revoice: "Cập nhật giọng đoạn",
+    cut: "Dựng đoạn cắt",
+  };
+  const label = actionLabels[j.action] || "Hoàn thành";
+  put("doneTag", "Hoàn thành 100%");
+  put("doneTitle", `${row.name || cur?.name || "Dự án"} · ${label}`);
+  put("doneMessage", d.hint || row.message || "Tác vụ đã xử lý xong.");
+  const rows = [
+    ["Dự án", row.name || cur?.name || "—"],
+    ["Tác vụ", label],
+    ["Thời gian xử lý", fmtDuration(row.elapsed ?? row.elapsed_sec ?? 0)],
+  ];
+  if (cur?.draft?.length)
+    rows.push(["Số câu / cảnh", `${cur.draft.length} câu`]);
+  if (d.effective_voice?.voice) {
+    rows.push([
+      "Giọng đọc",
+      `${d.effective_voice.voice} (${d.effective_voice.voice_provider})`,
+    ]);
+  } else if (val("voice_provider")) {
+    rows.push([
+      "Giọng đọc",
+      val("voice") ||
+        val("voice_id") ||
+        val("speaker") ||
+        val("voice_provider"),
+    ]);
+  }
+  $("doneMeta").innerHTML = rows
+    .map(
+      ([k, v]) =>
+        `<div class="modalRow"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`,
+    )
+    .join("");
+  const filesBox = $("doneFiles");
+  const files = (cur?.files || []).filter((f) =>
+    ["mp4", "srt", "txt"].some((ext) =>
+      f.name.toLowerCase().endsWith("." + ext),
+    ),
+  );
+  if (files.length) {
+    filesBox.hidden = false;
+    filesBox.innerHTML = files
+      .map(
+        (f) =>
+          `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>`,
+      )
+      .join("");
+  } else {
+    filesBox.hidden = true;
+    filesBox.innerHTML = "";
+  }
+  const watchBtn = $("doneWatch");
+  watchBtn.hidden = !d.film;
+  watchBtn.onclick = () => {
+    dlg.close();
+    $("outputs").scrollIntoView({ block: "nearest" });
+    $("screen")
+      ?.play()
+      .catch(() => {});
+  };
+  $("doneClose").onclick = () => dlg.close();
+  $("doneCloseX").onclick = () => dlg.close();
+  dlg.showModal();
+}
+
+async function refreshSysDeps() {
+  if (!$("sysDepsList")) return;
+  try {
+    const res = await request("/api/system/deps");
+    const items = res.items || [];
+    const missing = items.filter((x) => x.can_install && !x.installed);
+    if ($("missingDepsBanner")) {
+      vis("missingDepsBanner", missing.length > 0);
+      if (missing.length > 0) {
+        put(
+          "missingDepsTitle",
+          `Còn thiếu ${missing.length} thành phần dữ liệu hệ thống`,
+        );
+        put(
+          "missingDepsDesc",
+          `Chưa cài: ${missing.map((x) => x.name).join(", ")}. Bấm Cài đặt ngay để tự động tải bản mới nhất.`,
+        );
+      }
+    }
+    if ($("installMissingDeps")) {
+      vis("installMissingDeps", missing.length > 0);
+      $("installMissingDeps").textContent =
+        `Cài phần còn thiếu (${missing.length})`;
+    }
+    $("sysDepsList").innerHTML = items
+      .map((item) => {
+        const badge = item.installed
+          ? `<span class="depBadge">${esc(item.version ? "Đã cài · " + item.version : "Đã cài")}</span>`
+          : `<span class="depBadge missing">Chưa cài</span>`;
+        const btn = item.can_install
+          ? `<button type="button" class="${item.installed ? "small" : "primary small"} sysDepActionBtn" data-dep="${esc(item.id)}">${item.installed ? "Cập nhật" : "Cài đặt"}</button>`
+          : "";
+        return `<div class="sysDepRow"><div class="sysDepInfo"><strong>${esc(item.name)}</strong><small>${esc(item.detail)}</small></div><div class="sysDepRight">${badge}${btn}</div></div>`;
+      })
+      .join("");
+    $("sysDepsList")
+      .querySelectorAll(".sysDepActionBtn")
+      .forEach((btn) => {
+        btn.onclick = () => runSysInstall(btn.dataset.dep);
+      });
+  } catch (err) {
+    put("sysDepsList", "Không kiểm tra được trạng thái hệ thống.");
+  }
+}
+async function runSysInstall(target) {
+  const box = $("sysInstallLogBox");
+  const pre = $("sysInstallLogPre");
+  if (box) {
+    box.hidden = false;
+    box.open = true;
+  }
+  put("sysInstallStatus", "Đang bắt đầu cài đặt / cập nhật...");
+  if (pre) pre.textContent = "";
+  try {
+    const start = await request("/api/system/install", { target }, "POST");
+    let st;
+    do {
+      await new Promise((r) => setTimeout(r, 900));
+      st = await request("/api/system/install/" + start.id);
+      put("sysInstallStatus", st.message || "Đang xử lý...");
+      if (pre) {
+        pre.textContent = (st.logs || []).join("\n");
+        pre.scrollTop = pre.scrollHeight;
+      }
+    } while (!st.done);
+    toast(st.message || "Hoàn tất cài đặt.");
+    await refreshSysDeps();
+  } catch (err) {
+    put("sysInstallStatus", "Lỗi cài đặt: " + (err.message || err));
+    toast(err.message || "Cài đặt thất bại.");
+  }
+}
 function icon(n) {
   return `<svg viewBox="0 0 24 24" fill="${n == "play" ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[n]}"/></svg>`;
 }
@@ -178,7 +389,7 @@ function showProjectList() {
   all("[data-open]").forEach(
     (el) =>
       (el.onclick = attempt(async () => {
-        if (!leave()) return;
+        if (!(await leave())) return;
         let p = data.projects.find((p) => p.id === el.dataset.open);
         queue = [p];
         await openProject(p.id, true);
@@ -204,7 +415,17 @@ function showProjectList() {
         const p = data.projects.find((x) => x.id === el.dataset.del);
         if (
           !p ||
-          !confirm(`Xóa vĩnh viễn dự án "${p.name}" và toàn bộ tệp đã tạo?`)
+          !(await askConfirm({
+            title: "Xóa vĩnh viễn dự án",
+            tag: "Cảnh báo",
+            danger: true,
+            confirmText: "Xóa vĩnh viễn",
+            message: `Bạn có chắc muốn xóa toàn bộ dự án "${p.name}" và các tệp đã tạo? Hành động này không thể hoàn tác.`,
+            details: [
+              ["Dự án", p.name],
+              ["Trạng thái", p.stage || "Đã lưu"],
+            ],
+          }))
         )
           return;
         await deleteProjectById(p.id);
@@ -215,12 +436,20 @@ async function refresh() {
   data = await request("/api/init");
   showProjectList();
 }
-function leave() {
+async function leave() {
   if (inFlight || uploading) {
     toast("Hãy đợi tác vụ đang chạy hoàn tất.");
     return false;
   }
-  return !dirty || confirm("Lời vừa sửa chưa lưu. Tiếp tục và bỏ thay đổi?");
+  if (!dirty) return true;
+  return await askConfirm({
+    title: "Lời sửa chưa được lưu",
+    tag: "Chưa lưu",
+    confirmText: "Bỏ thay đổi & tiếp tục",
+    message:
+      "Bạn vừa chỉnh sửa lời đọc nhưng chưa bấm Lưu lời đã sửa. Nếu chuyển đi, các thay đổi vừa sửa sẽ bị bỏ.",
+    details: [["Dự án hiện tại", cur?.name || "—"]],
+  });
 }
 function renderQueue() {
   put("amount", `${queue.length} / 20 video`);
@@ -237,13 +466,13 @@ function renderQueue() {
   all("[data-q]").forEach(
     (el) =>
       (el.onclick = attempt(async () => {
-        if (leave()) await openProject(queue[+el.dataset.q].id, true);
+        if (await leave()) await openProject(queue[+el.dataset.q].id, true);
       })),
   );
   all("[data-rm]").forEach(
     (el) =>
       (el.onclick = attempt(async () => {
-        if (!leave()) return;
+        if (!(await leave())) return;
         let [p] = queue.splice(+el.dataset.rm, 1);
         if (p.id === cur?.id) await openProject(queue[0]?.id, true);
         renderQueue();
@@ -253,12 +482,20 @@ function renderQueue() {
 }
 function estimate() {
   let msg = "Thời lượng được chốt sau khi đo giọng đọc.";
-  if (val("durMode") !== "auto")
+  if (cur?.render_seconds && cur?.files?.length)
+    msg = "MP4 đã xuất dài " + stamp(cur.render_seconds) + ".";
+  else if (cur?.cuts?.length)
+    msg = "Đã đo " + stamp(cur.cuts.at(-1).end) + " tới cuối phần lời.";
+  else if (val("durMode") !== "auto")
     msg = "Thời lượng do bạn đặt. Khi chênh lệch quá lớn, hãy sửa độ dài lời.";
-  else if (cur)
-    msg = cur.cuts?.length
-      ? `Đã đo ${stamp(cur.cuts.at(-1).end)} tới cuối phần lời.`
-      : `Dự trù khoảng ${stamp(cur.target)}. Chốt sau khi đo giọng đọc.`;
+  else if (cur?.lines?.length && ["vi","en"].includes(val("language"))) {
+    const words = cur.lines.join(" ").trim().split(/\s+/u).filter(Boolean).length;
+    const speed = Math.max(0.5, +val("speed") || 1);
+    const base = val("language") === "vi" ? 3.8 : 2.9;
+    const pause = Math.max(0,cur.lines.length-1) * (+val("pause") || 520) / 1000;
+    msg = "Theo bản lời đã lưu, khoảng " + stamp(words / base / speed + pause) + ". Đo lại khi có giọng.";
+  } else if (cur)
+    msg = "Dự trù khoảng " + stamp(cur.target) + ". Chốt sau khi đo giọng đọc.";
   put("estimate", msg);
 }
 function movie(url, title) {
@@ -351,6 +588,38 @@ async function openProject(id, restore = false) {
   dirty = false;
   put("lineCount", `${cur?.lines?.length || 0} đoạn lời`);
   put("report", cur?.report);
+  const ar = cur?.audit_rows || [],
+    names = cur?.cast || [];
+  vis("auditSummary", ar.length + names.length > 0);
+  put(
+    "auditCount",
+    ar.length
+      ? ar.filter((x) => x.status === "Đạt").length +
+          " đạt · " +
+          ar.filter((x) => x.status === "Đã viết lại").length +
+          " đã viết lại · " +
+          ar.filter((x) => x.status === "Chờ duyệt").length +
+          " chờ duyệt"
+      : "Tên cần đối chiếu",
+  );
+  put(
+    "castSummary",
+    names
+      .map((c) => [c.source_name, c.name].filter(Boolean).join(" → "))
+      .join("  ·  "),
+  );
+  $("auditRows").replaceChildren(
+    ...ar
+      .filter((x) => x.status !== "Đạt")
+      .map((x) => {
+        let b = document.createElement("button");
+        b.className = "small";
+        b.type = "button";
+        b.textContent = "Câu " + x.id + " · " + x.status + " · " + x.reason;
+        b.onclick = () => all("#linesBox textarea")[x.id - 1]?.focus();
+        return b;
+      }),
+  );
   $("docs").innerHTML = fileLinks(cur?.draft);
   $("downloads").innerHTML =
     fileLinks(cur?.files) +
@@ -471,6 +740,7 @@ function modelMenu(ids) {
 function writerChanged() {
   if (lastWriter) keys["w" + lastWriter] = val("writer_key");
   lastWriter = val("writer");
+  vis("geminiAuto", lastWriter === "gemini");
   $("writer_key").value = keys["w" + lastWriter] || "";
   let w = data.writers[lastWriter];
   $("model").value = w.models[0];
@@ -492,6 +762,16 @@ function writerChanged() {
   );
   setmode(false);
 }
+let wholeTake = "",
+  wholeSrt = "",
+  citEngine = "";
+const ticket = { ref: 0, music: 0, take: 0, take_srt: 0 };
+function listen(id, token) {
+  let el = $(id);
+  if (token) el.src = "/audio/" + encodeURIComponent(token);
+  else el.removeAttribute("src");
+  vis(id, Boolean(token));
+}
 function voiceInfo() {
   let mode = val("voice_provider"),
     label = data.voices[mode].name;
@@ -507,6 +787,15 @@ function voiceInfo() {
   )
     who = $("speaker").selectedOptions[0]?.textContent;
   put("voiceName", who || label);
+  put(
+    "presetInfo",
+    mode === "vieneu_clone"
+      ? "Tạo giọng riêng từ bản thu được phép sử dụng."
+      : data.voice_details?.[val("voice_model")]?.[who] || "",
+  );
+  all("[data-voice-mode]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.voiceMode === mode)),
+  );
   put("voiceService", label + " · " + val("voice_model"));
   put("quickResult", "");
   describeProfile();
@@ -541,7 +830,22 @@ function voiceChanged(restoreModel, speaker) {
   let k = lastVoice,
     d = data.voices[k];
   opts("voice_model", Object.keys(d.models), restoreModel);
-  vis("refBox", ["local", "vieneu_tts"].includes(k));
+  vis("refBox", ["local", "vieneu_clone"].includes(k));
+  vis("cpuBox", ["vieneu_tts", "vieneu_clone"].includes(k));
+  vis("citConnect", k === "cit_tts");
+  vis("fullTake", k === "external");
+  vis("sampleBtn", k !== "external");
+  vis("quickSample", k !== "external");
+  vis("revoice", k !== "external");
+  put(
+    "cloneHelp",
+    k === "vieneu_clone"
+      ? "VieNeu nhận mẫu 3–15 giây. Lời mẫu có thể để trống."
+      : "OmniVoice cần nhập đúng lời trong bản ghi.",
+  );
+  if (k !== "cit_tts") citEngine = "";
+  if (k === "external" && !restoreModel)
+    $("speed").value = $("tempo").value = "1";
   vis("piperBox", k == "piper_tts");
   vis("regionBox", k == "azure_tts");
   vis("voiceKeyBox", d.key);
@@ -584,16 +888,16 @@ function optionsChanged() {
   ranges();
 }
 const ids =
-    "title genre style characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model vision_model worker_count ai_rpm tts_rpm retries".split(
+    "title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model vision_model worker_count ai_rpm tts_rpm retries".split(
       " ",
     ),
   flags =
-    "strict intro outro zoom metadata vision economy grounded search_names".split(
+    "strict intro outro zoom metadata vision economy grounded search_names ai_audit".split(
       " ",
     );
 function settings() {
   let k = val("voice_provider"),
-    v = ["api", "elevenlabs_tts"].includes(k)
+    v = ["api", "elevenlabs_tts", "cit_tts"].includes(k)
       ? val("voice_id").trim()
       : val("speaker");
   let s = {
@@ -604,7 +908,11 @@ function settings() {
     voice: v,
     series: !!val("series"),
     duration: val("durMode") === "auto" ? 0 : +val("duration"),
-    export_srt: val("extra") ? [val("extra")] : [],
+    export_srt: val("extra") ? val("extra").split(",") : [],
+    translation_writer: val("writer"),
+    take: k === "external" ? wholeTake : "",
+    take_srt: k === "external" ? wholeSrt : "",
+    cit_identity: k === "cit_tts" ? citEngine : "",
     music,
     ref,
   };
@@ -614,7 +922,9 @@ function settings() {
 }
 function applyDefaultVoice(dv) {
   if (!dv || !dv.ref) return;
+  ++ticket.ref;
   ref = dv.ref;
+  listen("refPreview", ref);
   $("reference_text").value = dv.reference_text || "";
   $("consent").checked = !!dv.consent;
   put("refState", dv.message || "Đang dùng giọng mẫu mặc định.");
@@ -622,6 +932,23 @@ function applyDefaultVoice(dv) {
   vis("clearDefaultVoice", true);
 }
 function loadSettings(s) {
+  ++ticket.take;
+  ++ticket.take_srt;
+  wholeTake = s.take || "";
+  wholeSrt = s.take_srt || "";
+  citEngine = s.cit_identity || "";
+  $("take").value = $("take_srt").value = "";
+  put("takeState", wholeTake ? "Đang dùng bản thu đã lưu." : "");
+  put("take_srtState", wholeSrt ? "Đang dùng SRT của bản thu." : "");
+  listen("takePreview", wholeTake);
+  if (s.writer === "manual" && data.writers[s.translation_writer]) {
+    $("writer").value = s.translation_writer;
+    writerChanged();
+  }
+  $("name_map").value = s.name_map || "";
+  $("dialogue_lang").value = s.dialogue_lang || "auto";
+  $("ai_audit").checked = s.ai_audit !== false;
+  $("cit_threads").value = s.cit_threads || "0";
   $("profile").value = "";
   if (!ref && data?.defaults?.default_voice)
     applyDefaultVoice(data.defaults.default_voice);
@@ -647,7 +974,8 @@ function loadSettings(s) {
   for (let id of flags) if (s[id] !== undefined) $(id).checked = s[id];
   $("series").value = s.series ? "1" : "";
   $("tempo").value = val("speed");
-  $("extra").value = s.export_srt?.[0] || "";
+  $("extra").value = s.export_srt?.join(",") || "";
+  if (!$("extra").value) $("extra").value = s.export_srt?.[0] || "";
   $("durMode").value = s.duration ? "manual" : "auto";
   $("duration").value = s.duration || 6;
   setRatio(s.ratio || "16:9");
@@ -671,7 +999,7 @@ function payload() {
 }
 
 async function ingest(files) {
-  if (!files.length || !leave()) return;
+  if (!files.length || !(await leave())) return;
   let vids = files.filter((f) => !f.name.toLowerCase().endsWith(".srt")),
     subs = files.filter((f) => f.name.toLowerCase().endsWith(".srt"));
   if (vids.length + queue.length > 20) throw Error("Một lượt tối đa 20 phim.");
@@ -723,6 +1051,7 @@ function setBusy(id) {
   for (let key of [
     "profile",
     "resumeJob",
+    "resumeLatest",
     "switchLocal",
     "setupPiper",
     "loadBoard",
@@ -760,7 +1089,23 @@ async function watch(id) {
           const logHtml = logs.length
             ? `<details class="logBox" data-idx="${idx}" ${openAttr} style="margin:6px 0 10px"><summary style="cursor:pointer;font-size:12px;color:#555">Log chi tiết (${logs.length} dòng) · <button type="button" class="copyLogBtn" data-idx="${idx}" style="font-size:11px;padding:1px 6px">Sao chép log</button></summary><pre style="max-height:190px;overflow:auto;background:#111;color:#e5e7eb;padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.4;white-space:pre-wrap;margin:6px 0 0">${esc(logs.join("\n"))}</pre></details>`
             : "";
-          return `<div class="jobTitle ${r.ok === false ? "bad" : ""}"><strong>${esc(r.name)}</strong><span>${esc(r.message)} · ${r.percent}%</span></div><progress max="100" value="${r.percent}"></progress>${logHtml}`;
+          const elapsedTxt = r.elapsed_sec != null
+            ? "Đã chạy " + fmtDuration(r.elapsed_sec) : "";
+          const active = r.ok == null && !j.done;
+          const phase = active && r.eta_phase ? esc(r.eta_phase) : "";
+          let etaTxt = "";
+          if (active && r.wait_sec > 0) {
+            etaTxt = "Đang chờ API · còn <strong>" + fmtDuration(r.wait_sec) + "</strong>";
+          } else if (active && r.eta_state === "overdue") {
+            etaTxt = "Lượt này lâu hơn dự kiến · " + fmtDuration(r.idle_sec) + " từ mốc gần nhất";
+          } else if (active && r.eta_sec > 0) {
+            etaTxt = (r.eta_state === "measured" ? "Còn khoảng " : "Dự trù ban đầu ") +
+              "<strong>" + fmtDuration(r.eta_sec) + "</strong> · xong khoảng " + fmtClock(r.eta_sec);
+          }
+          const etaBar = elapsedTxt || etaTxt || phase
+            ? '<div class="etaBar"><span>' + elapsedTxt + '</span><strong>' + phase +
+              '</strong><span>' + etaTxt + '</span></div>' : "";
+          return `<div class="jobTitle ${r.ok === false ? "bad" : ""}"><strong>${esc(r.name)}</strong><span>${esc(r.message)} · ${r.percent}%</span></div><progress max="100" value="${r.percent}"></progress>${etaBar}${logHtml}`;
         })
         .join("");
       $("progress")
@@ -831,10 +1176,14 @@ async function watch(id) {
     toast(j.message || row.message);
     if (j.action == "voice" || j.action == "revoice")
       $("timeline").scrollIntoView({ block: "start" });
-    if (j.action == "script") $("written").scrollIntoView({ block: "nearest" });
+    if (["script", "review_saved"].includes(j.action))
+      $("written").scrollIntoView({ block: "nearest" });
     if (d.film) {
       movie(cur.files.find((x) => x.name === d.film).url, d.hint);
       $("outputs").scrollIntoView({ block: "nearest" });
+    }
+    if (["auto", "script", "voice", "revoice", "cut"].includes(j.action)) {
+      showDoneModal(j, row, d);
     }
   } finally {
     setBusy("");
@@ -850,9 +1199,17 @@ async function run(action, resuming = false, board = null) {
     action == "auto" &&
     !resuming &&
     queue.some((x) => x.draft?.length) &&
-    !confirm(
-      "Chạy tự động sẽ viết lại kịch bản. Dùng Xuất MP4 nếu muốn giữ lời đang có. Viết lại?",
-    )
+    !(await askConfirm({
+      title: "Viết lại kịch bản & dựng mới",
+      tag: "Xác nhận",
+      confirmText: "Viết lại từ đầu",
+      message:
+        "Chạy tự động sẽ viết lại toàn bộ kịch bản mới. Nếu muốn giữ lời hiện có, hãy hủy và bấm Xuất MP4.",
+      details: [
+        ["Số phim", `${queue.length} phim`],
+        ["Dự án", cur?.name || "—"],
+      ],
+    }))
   )
     return;
   if (action == "auto" || action == "script") {
@@ -874,9 +1231,34 @@ async function run(action, resuming = false, board = null) {
       !board &&
       !resuming &&
       cur.imported &&
-      !confirm(
-        "Viết lại từ lời nhập tay sẽ bỏ mốc JSON. Để giữ mốc, bấm Hủy rồi chọn Tạo giọng và timeline. Tiếp tục viết lại?",
-      )
+      !(await askConfirm({
+        title: "Bỏ mốc JSON hiện tại?",
+        tag: "Lưu ý",
+        confirmText: "Tiếp tục viết lại",
+        message:
+          "Viết lại từ lời nhập tay sẽ bỏ các mốc thời gian JSON đã nhập. Để giữ mốc, hãy hủy và chọn Tạo giọng và timeline.",
+        details: [["Dự án", cur?.name || "—"]],
+      }))
+    )
+      return;
+  }
+  if (action === "review_saved") {
+    s.writer = val("writer");
+    if (!s.writer_key && !data.writers[s.writer]?.configured) {
+      location.hash = "ai";
+      throw Error("Kết nối AI để duyệt bản đã lưu.");
+    }
+    if (
+      !(await askConfirm({
+        title: "Duyệt kịch bản đã lưu",
+        confirmText: "Duyệt từng câu",
+        message:
+          "AI sẽ dùng dữ liệu cảnh đã có để rà và sửa lời. Bản cũ được sao lưu. Sau khi duyệt, cần tạo lại timeline. Dịch vụ có thể tính phí.",
+        details: [
+          ["Số đoạn", String(cur.lines?.length || 0)],
+          ["Dịch vụ", data.writers[s.writer]?.name || s.writer],
+        ],
+      }))
     )
       return;
   }
@@ -960,13 +1342,46 @@ async function sound(btn) {
   });
 }
 async function setAudio(file, k) {
-  if (k == "ref") ref = "";
-  else music = "";
+  const n = ++ticket[k];
+  if (k === "ref") {
+    ref = "";
+    $("consent").checked = false;
+    $("reference_text").value = "";
+    listen("refPreview", "");
+  }
+  if (k === "music") music = "";
+  if (k === "take") {
+    wholeTake = "";
+    listen("takePreview", "");
+    ++ticket.take_srt;
+    wholeSrt = "";
+    $("take_srt").value = "";
+    put("take_srtState", "");
+  }
+  if (k === "take_srt") wholeSrt = "";
   put(k + "State", file ? "Đang nạp…" : "");
   if (!file) return;
-  let r = await upload("/api/audio?kind=" + k, file);
-  if (k == "ref") ref = r.file;
-  else music = r.file;
+  let kind =
+    k === "ref" && val("voice_provider") === "vieneu_clone" ? "clone" : k;
+  let r;
+  try {
+    r = await upload("/api/audio?kind=" + kind, file);
+  } catch (e) {
+    if (ticket[k] === n) put(k + "State", e.message);
+    throw e;
+  }
+  if (ticket[k] !== n) return;
+  if (k === "ref") {
+    ref = r.file;
+    listen("refPreview", ref);
+    $("reference_text").value = r.transcript || "";
+  }
+  if (k === "music") music = r.file;
+  if (k === "take") {
+    wholeTake = r.file;
+    listen("takePreview", wholeTake);
+  }
+  if (k === "take_srt") wholeSrt = r.file;
   put(k + "State", r.message);
 }
 function describeProfile() {
@@ -1009,7 +1424,16 @@ function describeProfile() {
       ? " VAIS chạy trên PC."
       : " Tải VAIS một lần để dùng ngoại tuyến.";
   else if (v === "edge_tts") info += " Edge cần mạng.";
-  else if (!["local", "api"].includes(v))
+  else if (
+    ![
+      "local",
+      "api",
+      "vieneu_clone",
+      "vieneu_tts",
+      "external",
+      "cit_tts",
+    ].includes(v)
+  )
     info += " Giọng API có thể tính phí theo lượt dùng.";
   put("profileInfo", info);
   vis("setupPiper", piper && !data.piper);
@@ -1022,6 +1446,29 @@ function usePiper() {
 function applyProfile() {
   let k = val("profile");
   if (!k) return;
+  if (k === "offline" || k === "native") {
+    if (k === "native") {
+      $("writer").value = "gemini";
+      writerChanged();
+      $("model").value = "auto";
+    }
+    setmode(k === "offline");
+    $("worker_count").value = "1";
+    $("grounded").checked = true;
+    $("vision").checked = k === "native";
+    $("ai_audit").checked = k === "native";
+    $("language").value = "vi";
+    const prof =
+      data.genre_voices[val("genre")] || data.genre_voices.movie_review;
+    $("speed").value = $("tempo").value = prof.speed;
+    $("pause").value = prof.pause_ms;
+    $("voice_provider").value = "vieneu_tts";
+    voiceChanged("VieNeu-TTS v3 Turbo", prof.cit_voice);
+    optionsChanged();
+    describeProfile();
+    toast("Đã chọn giọng " + prof.cit_voice);
+    return;
+  }
   const local = k === "manual" || k === "ollama";
   const lean = local || k === "save";
   if (k !== "manual") {
@@ -1029,8 +1476,8 @@ function applyProfile() {
       k === "pro" ? "openai" : k === "ollama" ? "ollama" : "gemini";
     writerChanged();
     $("model").value = {
-      speed: "gemini-3.5-flash-lite",
-      edge: "gemini-3.5-flash-lite",
+      speed: "auto",
+      edge: "auto",
       save: "gemini-3.5-flash-lite",
       full: "auto",
       ollama: "qwen3:8b",
@@ -1078,7 +1525,9 @@ function renderRescue() {
   put("rescueTitle", cur.name + " · Đã tạm dừng");
   const advice = voice
     ? "Đã có kịch bản. Giữ nguyên giọng để dùng lại câu đã đọc, hoặc đổi sang Piper để đọc lại toàn bài."
-    : "Có thể đổi dịch vụ viết. Khi tiếp tục, ứng dụng dùng lại các kết quả đã lưu nếu dữ liệu và model khớp.";
+    : val("writer")==="gemini"
+      ? "Tiếp tục với Auto giữ phần đã lưu nếu dữ liệu khớp và ưu tiên phiên bản Gemini mới nhất cho phần còn lại. Chi phí tùy model."
+      : "Có thể đổi dịch vụ viết. Khi tiếp tục, ứng dụng dùng lại các kết quả đã lưu nếu dữ liệu và model khớp.";
   put(
     "rescueInfo",
     r.message +
@@ -1096,7 +1545,36 @@ function renderRescue() {
         ? "Tiếp tục với lời đã lưu"
         : "Tiếp tục viết",
   );
+  vis("resumeLatest", !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
   vis("switchLocal", voice && val("voice_provider") !== "piper_tts");
+  const logBox = $("rescueLogBox");
+  const logPre = $("rescueLogPre");
+  const logCnt = $("rescueLogCount");
+  const showLogs = (lines) => {
+    const arr = Array.isArray(lines) ? lines : [];
+    if (!arr.length) {
+      logBox.hidden = true;
+      return;
+    }
+    logBox.hidden = false;
+    logCnt.textContent = String(arr.length);
+    logPre.textContent = arr.join("\n");
+    $("copyRescueLog").onclick = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      navigator.clipboard?.writeText(arr.join("\n"));
+      toast("Đã sao chép log trước khi tạm dừng.");
+    };
+  };
+  const cachedLogs = (r.logs && r.logs.length ? r.logs : cur.last_logs) || [];
+  if (cachedLogs.length) {
+    showLogs(cachedLogs);
+  } else {
+    logBox.hidden = true;
+    request(`/api/project/${cur.id}/logs?limit=150`)
+      .then((res) => showLogs(res.logs || []))
+      .catch(() => {});
+  }
 }
 async function downloadPiper(btn) {
   await test(btn, "piper", (r) => {
@@ -1108,11 +1586,72 @@ async function downloadPiper(btn) {
   });
 }
 function bind() {
+  all("[data-voice-mode]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        $("voice_provider").value = b.dataset.voiceMode;
+        $("voice_provider").onchange();
+      }),
+  );
+  for (let [genre, p] of Object.entries(data.genre_voices)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = (data.genres[genre] || genre) + " · " + p.cit_voice;
+    b.onclick = () => {
+      $("genre").value = genre;
+      $("language").value = "vi";
+      $("speed").value = $("tempo").value = p.speed;
+      $("pause").value = p.pause_ms;
+      $("voice_provider").value = "vieneu_tts";
+      voiceChanged("VieNeu-TTS v3 Turbo", p.cit_voice);
+      all("#voiceStyles button").forEach((el) =>
+        el.setAttribute("aria-pressed", String(b === el)),
+      );
+      put("v7tone", p.tone + " · " + p.speed + "× · " + p.pause_ms + " ms");
+      $("sample").value = data.genre_samples[genre];
+      put(
+        "genreName",
+        "Mẫu " + (data.genres[genre] || genre) + " · " + p.cit_voice,
+      );
+      $("genreAudio").src = "/web/mau_" + genre + ".mp3";
+    };
+    $("voiceStyles").append(b);
+  }
+  click("clearTakeSrt", () => {
+    $("take_srt").value = "";
+    return setAudio(null, "take_srt");
+  });
+  click("fetchCIT", async () => {
+    put("citStatus", "Đang đọc danh sách…");
+    const r = await request("/api/cit/voices");
+    if (val("voice_provider") !== "cit_tts") return;
+    if (!r.ok || !r.voices?.length) {
+      put(
+        "citStatus",
+        "Chưa kết nối được. Kiểm tra CIT trên PC hoặc chọn VieNeu chạy trực tiếp.",
+      );
+      return;
+    }
+    citEngine = r.engine || "";
+    const voices = r.voices.map((v) => [
+      v.id,
+      v.id + (v.cloned ? " · clone" : "") + " · " + v.label,
+    ]);
+    opts("speaker", voices, val("voice_id") || val("speaker"));
+    $("speaker").onchange();
+    put("citStatus", citEngine + " · " + voices.length + " giọng");
+  });
   $("source_audio").onchange = describeProfile;
   $("grounded").onchange = describeProfile;
   $("profile").onchange = applyProfile;
   click("setupPiper", () => downloadPiper("setupPiper"));
   click("resumeJob", () => run(cur.recovery.action, true));
+  click("resumeLatest", () => {
+    $("model").value = "auto";
+    $("vision_model").value = "";
+    put("testResult", "");
+    return run(cur.recovery.action, true);
+  });
   click("switchLocal", () => {
     $("profile").value = "";
     usePiper();
@@ -1170,7 +1709,7 @@ function bind() {
       e.target.value = "";
       await ingest(fs);
     });
-  for (let k of ["music", "ref"])
+  for (let k of ["music", "ref", "take", "take_srt"])
     $(k).onchange = attempt((e) => setAudio(e.target.files[0], k));
   click("saveProject", saveCurrentProject);
   click("loadBoard", () => {
@@ -1194,7 +1733,17 @@ function bind() {
       throw Error("Bảng dựng thiếu danh sách scenes.");
     if (
       cur.draft?.length &&
-      !confirm("Thay lời và mốc của dự án bằng bảng dựng này?")
+      !(await askConfirm({
+        title: "Thay bằng bảng dựng JSON mới",
+        tag: "Xác nhận",
+        confirmText: "Thay thế bảng dựng",
+        message:
+          "Lời dẫn và mốc thời gian hiện tại của dự án sẽ được thay bằng dữ liệu từ tệp JSON vừa chọn.",
+        details: [
+          ["Dự án", cur?.name || "—"],
+          ["Số cảnh mới", `${board.scenes.length} cảnh`],
+        ],
+      }))
     )
       return;
     const oldMode = manual,
@@ -1218,13 +1767,25 @@ function bind() {
       if (!cur) return;
       if (inFlight || uploading)
         throw Error("Hãy đợi tác vụ đang chạy hoàn tất.");
-      if (!confirm(`Xóa vĩnh viễn dự án "${cur.name}" và toàn bộ tệp đã tạo?`))
+      if (
+        !(await askConfirm({
+          title: "Xóa vĩnh viễn dự án",
+          tag: "Cảnh báo",
+          danger: true,
+          confirmText: "Xóa vĩnh viễn",
+          message: `Bạn có chắc muốn xóa dự án "${cur.name}" và toàn bộ tệp video, SRT, kịch bản đã tạo?`,
+          details: [
+            ["Dự án", cur.name],
+            ["Trạng thái", cur.stage || "Đã lưu"],
+          ],
+        }))
+      )
         return;
       await deleteProjectById(cur.id);
     }),
   );
   click("new", async () => {
-    if (!leave()) return;
+    if (!(await leave())) return;
     music = "";
     $("music").value = "";
     put("musicState", "");
@@ -1256,7 +1817,15 @@ function bind() {
   $("writer").onchange = writerChanged;
   $("voice_provider").onchange = () => {
     voiceChanged();
-    if (["piper_tts", "edge_tts", "azure_tts"].includes(val("voice_provider")))
+    if (
+      [
+        "piper_tts",
+        "edge_tts",
+        "azure_tts",
+        "vieneu_tts",
+        "vieneu_clone",
+      ].includes(val("voice_provider"))
+    )
       $("language").value = "vi";
   };
   $("language").onchange = () => {
@@ -1288,7 +1857,9 @@ function bind() {
   }
   if ($("textPreviewCopy")) {
     $("textPreviewCopy").onclick = async () => {
-      await navigator.clipboard.writeText($("textPreviewBody").textContent || "");
+      await navigator.clipboard.writeText(
+        $("textPreviewBody").textContent || "",
+      );
       toast("Đã chép nội dung.");
     };
   }
@@ -1296,16 +1867,37 @@ function bind() {
     $("viewSrtBtn").onclick = () => {
       if (!cur) return toast("Hãy chọn dự án trước.");
       const allFiles = [...(cur.files || []), ...(cur.draft || [])];
-      const srtFile = allFiles.find((f) => f.name.toLowerCase().endsWith(".srt"));
+      const srtFile = allFiles.find((f) =>
+        f.name.toLowerCase().endsWith(".srt"),
+      );
       if (srtFile) return openTextPreview(srtFile.url, srtFile.name);
-      openTextPreview(`/api/project/${cur.id}/file/input.srt`, "input.srt");
+      openTextPreview(`/media/${cur.id}/input.srt`, "input.srt");
     };
   }
+  if ($("refreshDeps")) $("refreshDeps").onclick = () => refreshSysDeps();
+  if ($("installMissingDeps"))
+    $("installMissingDeps").onclick = () => runSysInstall("missing");
+  if ($("updateAllDeps"))
+    $("updateAllDeps").onclick = () => runSysInstall("all");
+  if ($("bannerInstallMissing")) {
+    $("bannerInstallMissing").onclick = () => {
+      location.hash = "ai";
+      setTimeout(() => {
+        $("sysDepsCard")?.scrollIntoView({ block: "center" });
+        runSysInstall("missing");
+      }, 120);
+    };
+  }
+  refreshSysDeps();
   if ($("approveAll")) {
     $("approveAll").onclick = async () => {
       if (!cur) return;
       try {
-        const j = await request(`/api/project/${cur.id}/approve-all`, {}, "POST");
+        const j = await request(
+          `/api/project/${cur.id}/approve-all`,
+          {},
+          "POST",
+        );
         await openProject(cur.id);
         toast(j.message || "Đã duyệt tất cả cảnh.");
       } catch (err) {
@@ -1330,11 +1922,14 @@ function bind() {
       fd.append("file", f);
       try {
         toast("Đang nạp & căn chỉnh tốc độ giọng...");
-        const r = await fetch(`/api/project/${cur.id}/segment-voice?sid=${encodeURIComponent(sid)}`, {
-          method: "POST",
-          headers: { "x-studio": "4" },
-          body: fd,
-        });
+        const r = await fetch(
+          `/api/project/${cur.id}/segment-voice?sid=${encodeURIComponent(sid)}`,
+          {
+            method: "POST",
+            headers: { "x-studio": "4" },
+            body: fd,
+          },
+        );
         const j = await r.json();
         if (!r.ok) throw Error(j.detail || "Lỗi tải file giọng.");
         await openProject(cur.id);
@@ -1364,6 +1959,15 @@ function bind() {
   );
   for (let id of ["model", "writer_key", "vision_model", "vision"])
     $(id).oninput = () => put("testResult", "");
+  for (const id of ["speed","pause","language","tempo"])
+    $(id).addEventListener("input", () => queueMicrotask(estimate));
+  click("preferLatest", () => {
+    $("model").value = "auto";
+    $("vision_model").value = "";
+    $("model").dispatchEvent(new Event("change"));
+    put("testResult", "Đã chọn Auto cho Gemini. Khi chạy, Studio kiểm tra model theo từng khóa.");
+    toast("Đã ưu tiên phiên bản Gemini mới nhất");
+  });
   click("fetchModels", () =>
     test("fetchModels", "models", (r) => {
       const selected = val("model");
@@ -1404,6 +2008,8 @@ function bind() {
   click("saveDefaultVoice", async () => {
     const r = await request("/api/default-voice", {
       ref,
+      voice_provider: val("voice_provider"),
+      voice_model: val("voice_model"),
       reference_text: val("reference_text"),
       consent: $("consent").checked,
     });

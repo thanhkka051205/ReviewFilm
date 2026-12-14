@@ -1,6 +1,7 @@
 """Local Review Studio UI with cancellable jobs and project-scoped media."""
 
 from __future__ import annotations
+import sys
 import studio_quota as quota
 import argparse, json, os, secrets, shutil, socket, threading, time, traceback, re, webbrowser, zipfile, base64
 from studio_log import log_event, recent_logs, reset_job_sink, set_job_sink
@@ -83,7 +84,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "writer model vision vision_model search_names cit_base_url cit_api_key genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "writer model vision vision_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads cit_identity take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -138,7 +139,12 @@ def folder(pid):
 
 
 def state(p):
-    return read(p / "state.json")
+    data = read(p / "state.json")
+    if data:
+        for key in ("settings", "recovery"):
+            if isinstance(data.get(key), dict):
+                data[key].pop("cit_api_key", None)
+    return data
 
 
 def update(p, **kw):
@@ -229,7 +235,8 @@ def load_default_voice():
         token = str(data.get("ref") or "").strip()
         ref_text = str(data.get("reference_text") or "").strip()
         consent = bool(data.get("consent"))
-        if not token or not ref_text or not consent:
+        clone = data.get("voice_provider") == "vieneu_clone"
+        if not token or (not ref_text and not clone) or not consent:
             return None
         if not audio_file(token):
             return None
@@ -238,7 +245,8 @@ def load_default_voice():
             "reference_text": ref_text,
             "consent": True,
             "message": str(data.get("message") or "").strip(),
-            "voice_provider": "local",
+            "voice_provider": "vieneu_clone" if clone else "local",
+            "voice_model": data.get("voice_model"),
         }
     except Exception:
         return None
@@ -268,14 +276,18 @@ def defaults():
 
     selected = public_model("LLM_MODEL", models[0])
     dv = load_default_voice()
-    mode = "local" if dv else os.getenv("OMNIVOICE_MODE", "edge_tts")
+    mode = dv["voice_provider"] if dv else os.getenv("OMNIVOICE_MODE", "edge_tts")
     if mode not in VOICES:
         mode = "edge_tts"
     table = VOICES[mode][2]
     var = {"gemini_tts": "GEMINI_TTS", "openai_tts": "OPENAI_TTS", "elevenlabs_tts": "ELEVENLABS"}.get(mode, "")
     model = os.getenv(var + "_MODEL") if var else None
+    if dv:
+        model = dv.get("voice_model")
     model = model if model in table else next(iter(table))
     name = os.getenv(var + "_VOICE" if var else "EDGE_TTS_VOICE")
+    if mode in ("vieneu_tts", "cit_tts"):
+        name = os.getenv("VIENEU_TTS_VOICE" if mode == "vieneu_tts" else "CIT_TTS_VOICE", "Thiện Minh")
     return dict(
         writer=writer_kind,
         model=selected,
@@ -414,9 +426,11 @@ def srt(pid: str, file: UploadFile = File(...)):
             tmp.unlink(missing_ok=True)
             raise ValueError("Không thấy mốc hợp lệ. Dùng SRT mã hóa UTF-8.")
         tmp.replace(p / "input.srt")
+        cur_draft = [x for x in (state(p).get("draft") or []) if x.get("name") != "input.srt"]
         return update(
             p,
             subs=file.filename,
+            draft=[*cur_draft, *saved(p, [p / "input.srt"])],
             recovery=None,
             completed=None,
             source_changed=bool(
@@ -428,6 +442,22 @@ def srt(pid: str, file: UploadFile = File(...)):
 @app.post("/api/audio")
 def upload_audio(file: UploadFile = File(...), kind: str = "ref"):
     ext = Path(file.filename or "").suffix.lower()
+    if kind == "take_srt":
+        from script_generator import parse_srt_file
+
+        content = file.file.read(4000001)
+        if ext != ".srt" or len(content) > 4000000:
+            raise ValueError("Chọn SRT lời kể dưới 4 MB.")
+        path = storage() / (uuid4().hex + ".srt")
+        try:
+            path.write_bytes(content)
+            cues = parse_srt_file(path)
+            if not cues:
+                raise ValueError("SRT thiếu mốc thời gian.")
+            return dict(file=path.name, message=f"{file.filename} · {len(cues)} mốc")
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
     if ext not in (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".webm", ".aac"):
         raise ValueError("Chọn WAV, MP3, M4A, AAC, OGG, FLAC hoặc WebM.")
     path = storage() / (uuid4().hex + ext)
@@ -436,6 +466,12 @@ def upload_audio(file: UploadFile = File(...), kind: str = "ref"):
         if not any(x["codec_type"] == "audio" for x in _probe_streams(path, None)):
             raise ValueError("Không có âm thanh.")
         transcript = ""
+        if kind == "clone":
+            from tts_omnivoice import _reference_stats
+
+            sec, *_ = _reference_stats(path)
+            if not 2.8 <= sec <= 15.01:
+                raise ValueError("Chọn mẫu 3–15 giây, tốt nhất 3–8 giây giọng rõ.")
         if kind == "ref":
             from tts_omnivoice import _reference_stats
 
@@ -449,7 +485,7 @@ def upload_audio(file: UploadFile = File(...), kind: str = "ref"):
         return {
             "file": path.name,
             "transcript": transcript,
-            "message": voice_report(path).replace("**", "") if kind == "ref" else file.filename,
+            "message": voice_report(path).replace("**", "") if kind in ("ref", "clone") else file.filename,
         }
     except Exception:
         path.unlink(missing_ok=True)
@@ -466,9 +502,10 @@ async def save_default_voice(req: Request):
     if not path:
         raise ValueError("Hãy tải lên hoặc thu âm giọng mẫu trước.")
     ref_text = str(body.get("reference_text") or "").strip()
-    if not ref_text:
+    clone = body.get("voice_provider") == "vieneu_clone"
+    if not clone and not ref_text:
         raise ValueError("Hãy nhập hoặc lấy nguyên văn lời trong bản thu trước khi lưu mặc định.")
-    if not bool(body.get("consent")):
+    if body.get("consent") is not True:
         raise ValueError("Hãy tích xác nhận quyền dùng giọng này trước khi lưu mặc định.")
     msg = voice_report(path).replace("**", "")
     payload = {
@@ -476,7 +513,8 @@ async def save_default_voice(req: Request):
         "reference_text": ref_text,
         "consent": True,
         "message": msg,
-        "voice_provider": "local",
+        "voice_provider": "vieneu_clone" if clone else "local",
+        "voice_model": body.get("voice_model"),
         "updated": time.time(),
     }
     write_json(default_voice_path(), payload)
@@ -505,7 +543,11 @@ def check_service(kind, s):
     if kind == "piper":
         return piper_install()
     if kind == "sample":
-        return sample(s, storage(), audio_file(s.get("ref")) if s.get("voice_provider") in ("local", "vieneu_tts") else None)
+        return sample(
+            s,
+            storage(),
+            audio_file(s.get("ref")) if s.get("voice_provider") in ("local", "vieneu_clone") else None,
+        )
     if kind == "transcribe_ref":
         path = audio_file(s.get("ref"))
         if not path:
@@ -527,7 +569,12 @@ def check_service(kind, s):
 
 def config(p, s, needs_voice=True):
     d = state(p)
-    ref = audio_file(s.get("ref")) if needs_voice and s.get("voice_provider") in ("local", "vieneu_tts") else None
+    mode = s.get("voice_provider")
+    ref = (
+        audio_file(s.get("take" if mode == "external" else "ref"))
+        if needs_voice and mode in ("local", "vieneu_clone", "external")
+        else None
+    )
     vc = (
         voice(s, ref)
         if needs_voice
@@ -537,6 +584,11 @@ def config(p, s, needs_voice=True):
             sentence_pause_ms=int(s.get("pause", 80)),
         )
     )
+    if needs_voice and mode == "external" and s.get("take_srt"):
+        token = str(s["take_srt"])
+        if not re.fullmatch(r"[a-f0-9]{32}[.]srt", token) or not (storage() / token).is_file():
+            raise ValueError("Nạp lại SRT của bản thu.")
+        vc.external_srt = str(storage() / token)
     key = s.get("ratio", "16:9")
     side = int(s.get("resize", 720))
     if side not in (360, 540, 720, 1080, 1440, 2160):
@@ -559,6 +611,9 @@ def config(p, s, needs_voice=True):
         name, _, role = line.replace("|", ":", 1).partition(":")
         if name.strip():
             roster.append(dict(name=name.strip()[:100], role=role.strip()[:300]))
+    from script_quality import lexicon
+
+    roster.extend(lexicon(s.get("name_map", ""))[0])
     duration = int(float(s.get("duration", 0) or 0) * 60)
     lang = s.get("language", "vi")
     bg = audio_file(s.get("music"))
@@ -575,6 +630,8 @@ def config(p, s, needs_voice=True):
         target_duration_sec=duration or d["target"],
         source_srt=p / "input.srt" if d["subs"] else None,
         character_roster=roster,
+        ai_audit=s.get("ai_audit") is True,
+        dialogue_lang=s.get("dialogue_lang") or "auto",
         story_context=str(s.get("story_context") or "").strip(),
         story_url=str(s.get("story_url") or "").strip(),
         grounded=bool(s.get("grounded")) and s.get("writer") != "manual",
@@ -625,12 +682,14 @@ def project(p):
             review=prose(sc),
             imported=bool(sc.notes.get("imported")),
             missing=sc.notes.get("incomplete_vision", []),
+            audit_rows=sc.notes.get("audit", []),
+            cast=sc.notes.get("cast", []),
             gaps=sc.notes.get("gaps", []),
         )
         report = p / "Loi_doc_du_kien_C_Kiem_tra.txt"
         if report.exists():
             d["report"] = report.read_text(encoding="utf-8")
-    if (p / "timeline.json").exists() and data:
+    if (p / "timeline.json").exists() and data and d.get("spans"):
         project = Timeline.load(p / "timeline.json")
         evidence = read(p / "scene_evidence.json", {})
         d["source_kind"] = sc.notes.get("source_kind", "")
@@ -651,6 +710,12 @@ def project(p):
             for c, seg, span in zip(project.cuts, project.script.segments, d.get("spans", []))
         ]
         d["candidates"] = [asdict(x) for x in project.candidates]
+    existing_names = {x.get("name") for x in (d.get("draft") or [])}
+    extra_srts = [
+        p / fn for fn in ("source_accurate.srt", "input.srt") if (p / fn).is_file() and fn not in existing_names
+    ]
+    if extra_srts:
+        d["draft"] = [*(d.get("draft") or []), *saved(p, extra_srts)]
     return d
 
 
@@ -693,6 +758,9 @@ def delete_project(pid: str):
 
 
 def manual_script(cfg, text):
+    from script_quality import canonical
+
+    text = canonical(text, cfg.character_roster)
     lines = [
         v
         for line in text.splitlines()
@@ -732,6 +800,13 @@ def manual_script(cfg, text):
 
 def draft(p, sc):
     docs = deliver_documents(p / "Loi_doc_du_kien.txt", sc, read(p / "scene_evidence.json", {}))
+    from script_generator import export_detailed_script_txt
+
+    docs.append(export_detailed_script_txt(sc, p / "kich_ban_chi_tiet.txt"))
+    for srt_name in ("source_accurate.srt", "input.srt"):
+        sp_file = p / srt_name
+        if sp_file.is_file() and sp_file not in docs:
+            docs.append(sp_file)
     write_json(p / "script.json", sc.to_dict())
     update(p, draft=saved(p, docs), stage="Có kịch bản", spans=[], files=[], combined=[])
 
@@ -820,7 +895,7 @@ def new_script(p, s, cfg, cb, stop, context):
         if draft_track and not cfg.source_srt:
             from script_generator import embedded_subtitles
 
-            transcript = embedded_subtitles(cfg.input_video, p, stop)
+            transcript = embedded_subtitles(cfg.input_video, p, stop, cfg.dialogue_lang)
             source_kind = "Phụ đề nhúng" if transcript else "Chỉ hình ảnh · nguồn đã lồng tiếng"
             if not transcript and not cfg.llm.enable_vision:
                 raise ValueError(
@@ -832,6 +907,8 @@ def new_script(p, s, cfg, cb, stop, context):
             transcript, source_kind = load_source_dialogue(cfg, stop)
         if not transcript and not cfg.llm.enable_vision:
             raise ValueError("Không có thoại để viết. Tải SRT cùng tập hoặc bật model đọc ảnh.")
+        if cfg.llm.enable_vision:
+            quota.units("vision", 0, len(clips))
         cb(0.16, f"{source_kind} · Đọc hình từ {len(clips)} cảnh")
         visuals = analyze_clips_with_vision(
             cfg.input_video,
@@ -844,6 +921,7 @@ def new_script(p, s, cfg, cb, stop, context):
             require_all=cfg.grounded,
         )
         check_cancelled(stop)
+        quota.units("context", 0, 1)
         cb(0.27, "Đối chiếu phụ đề và viết lời dẫn")
         from tempfile import TemporaryDirectory
 
@@ -906,7 +984,7 @@ def bundle(p, files):
 def single(p, s, action, cb, stop, context=""):
     check_cancelled(stop)
     d = state(p)
-    cfg = config(p, s, action not in ("script", "frame", "lines"))
+    cfg = config(p, s, action not in ("script", "review_saved", "frame", "lines", "extract_srt"))
     if d.get("source_changed") and action not in ("frame", "auto", "script"):
         raise ValueError("Bạn vừa thay SRT. Hãy tạo lại kịch bản để đối chiếu với phụ đề mới.")
     if context:
@@ -930,6 +1008,7 @@ def single(p, s, action, cb, stop, context=""):
             cfg.input_video,
             p,
             whisper_model=cfg.whisper_model,
+            language=None if cfg.dialogue_lang == "auto" else cfg.dialogue_lang,
             llm_cfg=cfg.llm,
             progress_cb=cb,
             cancel_event=stop,
@@ -975,17 +1054,55 @@ def single(p, s, action, cb, stop, context=""):
         sc = ReviewScript.from_dict(read(p / "script.json"))
         if sc.language != cfg.script_language:
             raise ValueError("Ngôn ngữ đã đổi. Hãy viết lại lời hoặc chọn ngôn ngữ cũ.")
+    if action == "auto" and any(x.get("status") == "Chờ duyệt" for x in sc.notes.get("audit", [])):
+        raise ValueError(
+            "Bản nháp đã lưu. Có câu chưa được AI xác nhận. Mở Lời bình để duyệt hoặc sửa rồi bấm Tạo giọng."
+        )
+    if action == "review_saved":
+        if not cfg.llm.api_key or s.get("writer") == "manual":
+            raise ValueError("Chọn AI biên tập và kiểm tra kết nối trước khi duyệt.")
+        from script_generator import _critic_and_rewrite_segments
+
+        shots = {int(k): v for k, v in read(p / "scene_evidence.json", {}).items()}
+        if not shots or any(k not in shots for seg in sc.segments for k in seg.clip_indices):
+            raise ValueError("Bản lưu thiếu dữ liệu hình và thoại. Hãy dùng Viết kịch bản để phân tích lại.")
+        cfg.grounded = bool(sc.notes.get("grounded"))
+        if cfg.character_roster:
+            sc.notes["roster"] = cfg.character_roster
+        else:
+            cfg.character_roster = sc.notes.get("roster", [])
+        cb(0.12, "Đối chiếu bản đã lưu với hình và thoại")
+        prior = (p / "script.json").read_bytes()
+        sc.notes["checks"] = [a for a in sc.notes.get("checks", []) if " cần duyệt · " not in a]
+        _critic_and_rewrite_segments(cfg, sc.segments, shots, cancel_event=stop, notes=sc.notes)
+        check_cancelled(stop)
+        for seg in sc.segments:
+            if seg.editorial.get("original") != seg.narration_text:
+                seg.editorial.pop("parts", None)
+                seg.editorial.pop("pivot", None)
+                seg.editorial["original"] = seg.narration_text
+                seg.estimated_duration_sec = round(len(seg.narration_text.split()) / 3.8, 3)
+        archive = p / "lich_su"
+        archive.mkdir(exist_ok=True)
+        (archive / (uuid4().hex + ".json")).write_bytes(prior)
+        draft(p, sc)
+        return dict(hint="Đã rà lại bản lưu. Xem các câu đã sửa hoặc chờ duyệt trước khi tạo giọng.")
     if action == "lines":
+        from script_quality import canonical
+
         lines = s.get("lines", [])
         if len(lines) != len(sc.segments):
             raise ValueError("Số đoạn đã thay đổi. Tải lại dự án.")
         for seg, line in zip(sc.segments, lines):
-            t = _sanitize_for_tts_and_platform(line, sc.language)
+            t = _sanitize_for_tts_and_platform(canonical(line, cfg.character_roster), sc.language)
             if not t:
                 raise ValueError("Không để trống đoạn lời.")
             if seg.narration_text != t:
                 seg.narration_text = t
                 seg.editorial = {}
+                for item in sc.notes.get("audit", []):
+                    if item["id"] == seg.segment_id:
+                        item.update(status="Đã sửa tay", after=t, reason="Đã sửa sau lần duyệt AI.")
         draft(p, sc)
     if action in ("script", "lines"):
         return {
@@ -993,6 +1110,7 @@ def single(p, s, action, cb, stop, context=""):
             + (" Đã giữ mốc nguồn. Bấm Tạo giọng để căn lại theo âm thanh." if sc.notes.get("imported") else "")
         }
     if action in ("voice", "auto"):
+        quota.units("speech", 0, len(sc.segments))
         initial = cfg.omnivoice.mode
         options = [initial]
         if initial in (
@@ -1037,7 +1155,16 @@ def single(p, s, action, cb, stop, context=""):
         tl = Timeline.load(p / "timeline.json")
         validate_project(cfg, tl, sc)
     if action == "revoice":
-        changed = change_sentence(sc, tl, int(s["sid"]), s["line"])
+        if cfg.omnivoice.mode == "external":
+            raise ValueError("Dùng nút tải bản thu riêng hoặc thay cả bài.")
+        sid = int(s["sid"])
+        old = tl.script.segments[tl.position(sid)].narration_text
+        changed = sc if s["line"].strip() == old else change_sentence(sc, tl, sid, s["line"])
+        changed.notes.setdefault("takes", {})[str(sid)] = uuid4().hex
+        if s["line"].strip() != old:
+            for row in changed.notes.get("audit", []):
+                if row["id"] == tl.cuts[tl.position(sid)].parent_id:
+                    row.update(status="Đã sửa tay", reason="Đã thay câu trên timeline.", after=s["line"].strip())
         tl = layout(cfg, changed, cb, stop)
         draft(p, changed)
         update(p, spans=output_spans(cfg, tl), stage="Đã sửa giọng")
@@ -1061,11 +1188,16 @@ def single(p, s, action, cb, stop, context=""):
         }
     if action not in ("auto", "export"):
         raise ValueError("Tác vụ chưa được hỗ trợ.")
+    if cfg.subtitles.extra_langs and s.get("writer") == "manual" and s.get("translation_writer"):
+        cfg.llm = writer(dict(s, writer=s["translation_writer"]))
+    quota.units("render", 0, len(tl.cuts), span=3)
     cb(0.72, "Dựng hình, âm thanh và SRT")
     film, tracks = export_timeline(
         cfg, tl, lambda x, msg: cb(0.72 + 0.25 * x, msg), allow_draft=not s.get("strict", False), cancel_event=stop
     )
-    txt_script = p / "kich_ban_chi_tiet.txt"
+    from script_generator import export_detailed_script_txt
+
+    txt_script = export_detailed_script_txt(tl.script, p / "kich_ban_chi_tiet.txt", tl, output_spans(cfg, tl))
     files = [
         film,
         *(v for k, v in tracks.items() if not k.startswith("_")),
@@ -1086,19 +1218,30 @@ def single(p, s, action, cb, stop, context=""):
         except Exception:
             warn.append("Chưa tạo đủ ảnh bìa hoặc mô tả.")
     isdraft = any(not c.approved and not c.match.startswith("AI ·") for c in tl.cuts)
-    update(p, files=bundle(p, files), stage="Đã xuất nháp" if isdraft else "Đã xuất", combined=[])
+    measured = get_video_duration(film)
+    update(p, files=bundle(p, files), stage="Đã xuất nháp" if isdraft else "Đã xuất", combined=[], render_seconds=measured)
     return {
         "film": film.name,
         "srt": tracks[cfg.subtitles.primary_lang].name,
         "draft": isdraft,
-        "hint": f"Đã xuất {get_video_duration(film):.2f} giây. "
+        "hint": f"Đã xuất {measured:.2f} giây. "
         + ("Còn cảnh cần duyệt. " if isdraft else "")
         + " ".join(warn),
     }
 
 
 def result(j):
-    return {k: v for k, v in j.items() if k != "stop"}
+    data = {k: v for k, v in j.items() if k not in ("stop", "rows")}
+    data["rows"] = []
+    for original in j["rows"]:
+        row = original.copy()
+        clock = row.pop("_clock", None)
+        if clock and row.get("ok") is None and not j.get("done"):
+            row.update(clock.snapshot())
+        if "logs" in row:
+            row["logs"] = list(row["logs"])
+        data["rows"].append(row)
+    return data
 
 
 def work(j, s):
@@ -1130,15 +1273,20 @@ def work(j, s):
                 pass
 
         last_cb_msg = [None]
+        from studio_eta import JobClock
+
+        clock = row["_clock"] = JobClock(j["action"], s, state(p))
         sink_tok = set_job_sink(push_log)
 
         def cb(n, m):
             check_cancelled(j["stop"])
+            if j["action"] in ("extract_srt", "audit"):
+                clock.units("other", round(100 * n), 100)
             if row.get("ok") is None:
-                row.update(percent=round(100 * n), message=m)
+                row.update(message=m, **clock.snapshot())
             if m and m != last_cb_msg[0]:
                 last_cb_msg[0] = m
-                log_event(f"{row.get('name', pid)}", f"{round(100 * n)}% · {m}")
+                log_event(f"{row.get('name', pid)}", f"{row.get('percent', 0)}% · {m}")
 
         try:
             cb(0.01, "Chuẩn bị")
@@ -1167,6 +1315,11 @@ def work(j, s):
                 with quota.session(
                     opts, p / "_ai_cache", j["stop"], lambda text: row.update(message=text), blocked
                 ) as runtime:
+                    runtime.meter = clock
+                    previous = before.get("settings") or {}
+                    if (opts.get("resume") and before.get("recovery")
+                        and previous.get("writer") == opts.get("writer") == "gemini"):
+                        runtime.prior_models = (previous.get("model"), previous.get("vision_model") or previous.get("model"))
                     ans = single(p, opts, j["action"], cb, j["stop"], context)
                     if opts.get("voice_provider") != s.get("voice_provider"):
                         ans["effective_voice"] = {
@@ -1180,6 +1333,7 @@ def work(j, s):
                             p,
                             settings=public(opts),
                             recovery=None,
+                            last_logs=list(logs_buf[-150:]),
                             completed=dict(group=active_group, answer=ans) if j["action"] == "auto" else None,
                         )
             if series:
@@ -1196,6 +1350,8 @@ def work(j, s):
                 ok=True,
                 message=ans["hint"].rstrip() + f" · Xử lý {elapsed:.1f} giây",
                 elapsed=elapsed,
+                elapsed_sec=elapsed,
+                eta_sec=0,
                 data=ans,
             )
         except (quota.QuotaStop, quota.ScriptPause) as exc:
@@ -1212,8 +1368,11 @@ def work(j, s):
                     wait=exc.wait,
                     at=time.time(),
                     stage=exc.stage,
+                    logs=list(logs_buf[-150:]),
                 )
-                update(p, recovery=recovery, settings=public(opts), completed=None)
+                update(
+                    p, recovery=recovery, last_logs=list(logs_buf[-150:]), settings=public(opts), completed=None
+                )
             row.update(ok=False, quota=isinstance(exc, quota.QuotaStop), recoverable=True, message=str(exc))
         except Exception as exc:
             if (
@@ -1236,14 +1395,21 @@ def work(j, s):
                     wait=0,
                     at=time.time(),
                     stage="Giọng đọc",
+                    logs=list(logs_buf[-150:]),
                 )
-                update(p, recovery=recovery, settings=public(opts), completed=None)
+                update(
+                    p, recovery=recovery, last_logs=list(logs_buf[-150:]), settings=public(opts), completed=None
+                )
                 row.update(ok=False, recoverable=True, message=message)
             else:
                 tb = traceback.format_exc()
                 log_event(f"{row.get('name', pid)}", f"LỖI ({type(exc).__name__}): {exc}\n{tb}", level="ERROR")
+                update(p, last_logs=list(logs_buf[-150:]))
                 row.update(ok=False, message="Đã dừng." if j["stop"].is_set() else safe_error(exc))
         finally:
+            if row.get("ok") is not True:
+                row.update(elapsed_sec=round(time.monotonic()-started, 1), eta_sec=None)
+            row.pop("_clock", None)
             reset_job_sink(sink_tok)
 
     try:
@@ -1288,6 +1454,7 @@ def run(action: str, s: dict):
     if action not in (
         "script",
         "lines",
+        "review_saved",
         "voice",
         "export",
         "auto",
@@ -1301,6 +1468,8 @@ def run(action: str, s: dict):
         raise ValueError("Chọn tác vụ hợp lệ.")
     if not isinstance(ids, list) or not 1 <= len(ids) <= 20 or len(set(ids)) != len(ids):
         raise ValueError("Chọn từ 1 đến 20 phim khác nhau.")
+    if len(ids) > 1 and s.get("voice_provider") == "external":
+        raise ValueError("Mỗi bản thu chỉ ghép với một tập. Chọn riêng tập tương ứng.")
     if len(ids) > 1 and (action != "auto" or s.get("writer") == "manual"):
         raise ValueError("Chọn AI viết kịch bản khi chạy nhiều phim.")
     for key, default, maximum in (
@@ -1343,6 +1512,7 @@ def run(action: str, s: dict):
             action=action,
             ids=ids,
             series=series,
+            started_at=time.time(),
             stop=threading.Event(),
             rows=rows,
             done=False,
@@ -1351,12 +1521,13 @@ def run(action: str, s: dict):
     return {"id": jid}
 
 
-
 @app.get("/api/cit/voices")
-def get_cit_voices(base_url: str = "http://127.0.0.1:8001", api_key: str = ""):
+def get_cit_voices():
     from tts_omnivoice import list_cit_voices
 
-    return list_cit_voices(base_url=base_url, api_key=api_key or None)
+    return list_cit_voices(
+        os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001"), os.getenv("CIT_TTS_API_KEY") or None
+    )
 
 
 @app.post("/api/project/{pid}/approve-all")
@@ -1367,46 +1538,81 @@ def approve_all_cuts(pid: str):
     if not tl_path.is_file():
         raise HTTPException(400, "Chưa có Timeline để duyệt cảnh.")
     from dataclasses import replace
+
     tl = Timeline.load(tl_path)
-    tl.cuts = [replace(c, approved=True, match=(c.match if c.match.startswith("AI ·") else "Đã duyệt")) for c in tl.cuts]
+    tl.cuts = [
+        replace(c, approved=True, match=(c.match if c.match.startswith("AI ·") else "Đã duyệt")) for c in tl.cuts
+    ]
     tl.save(tl_path)
     return {"message": f"Đã duyệt toàn bộ {len(tl.cuts)} cảnh.", "count": len(tl.cuts)}
 
 
 @app.post("/api/project/{pid}/segment-voice")
-async def upload_segment_voice(pid: str, sid: int, file: UploadFile = File(...)):
-    """Upload/update an external voice file for one segment and auto-retime it to fit the frame span 100%."""
-    p = folder(pid)
-    tl_path = p / "timeline.json"
-    if not tl_path.is_file():
-        raise HTTPException(400, "Hãy chạy Tạo giọng / Timeline trước khi cập nhật file giọng từng đoạn.")
-    tl = Timeline.load(tl_path)
-    idx = tl.position(int(sid))
-    seg = tl.script.segments[idx]
-    cut = tl.cuts[idx]
-    ext = Path(file.filename or "voice.wav").suffix.lower()
-    if ext not in (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac"):
-        raise HTTPException(400, "Định dạng âm thanh chưa hỗ trợ.")
-    aud_dir = p / "timeline_audio"
-    aud_dir.mkdir(parents=True, exist_ok=True)
-    raw_up = aud_dir / f"upload_seg_{seg.segment_id:03d}{ext}"
-    norm_wav = aud_dir / f"custom_seg_{seg.segment_id:03d}.wav"
-    with raw_up.open("wb") as fh:
-        shutil.copyfileobj(file.file, fh)
-    from tts_omnivoice import _read_audio, retime_segment_audio
+def upload_segment_voice(pid: str, sid: int, file: UploadFile = File(...)):
+    from tempfile import TemporaryDirectory
+    import soundfile as sf
+    import numpy as np
+    from tts_omnivoice import _read_audio
+    from studio_voice7 import pace
 
-    _, raw_dur = _read_audio(raw_up, norm_wav, None)
-    seg.audio_path = str(norm_wav)
-    seg.actual_audio_sec = float(raw_dur)
-    clip_span = max(0.4, cut.source_out - cut.source_in)
-    if abs(raw_dur - clip_span) > 0.04:
-        retime_segment_audio(seg, clip_span)
-    tl.save(tl_path)
-    return {
-        "message": f"Đã cập nhật & căn chỉnh giọng đoạn {seg.segment_id} ({seg.actual_audio_sec:.2f}s khớp khung {clip_span:.2f}s).",
-        "duration": seg.actual_audio_sec,
-        "clip_span": clip_span,
-    }
+    p = folder(pid)
+    with mutex:
+        if pid in locked:
+            raise HTTPException(409, "Dự án đang chạy. Hãy đợi tác vụ kết thúc.")
+        locked.add(pid)
+    try:
+        path = p / "timeline.json"
+        if not path.is_file() or not state(p).get("spans"):
+            raise HTTPException(400, "Tạo timeline trước khi thay bản thu.")
+        tl = Timeline.load(path)
+        try:
+            idx = tl.position(sid)
+        except (StopIteration, IndexError, ValueError):
+            raise HTTPException(400, "Không tìm được câu cần thay.")
+        seg = tl.script.segments[idx]
+        target = round(24000 * seg.actual_audio_sec)
+        folder_audio = p / "timeline_audio"
+        folder_audio.mkdir(exist_ok=True)
+        ext = Path(file.filename or "").suffix.lower()
+        if ext not in (".wav", ".mp3", ".aac", ".m4a", ".ogg", ".webm", ".flac"):
+            raise ValueError("Định dạng âm thanh chưa hỗ trợ.")
+        with TemporaryDirectory(dir=folder_audio) as tmp:
+            raw = Path(tmp) / ("take" + ext)
+            copy_file(file, raw)
+            if raw.stat().st_size > 50000000:
+                raise ValueError("Chọn một câu dưới 50 MB.")
+            data, _ = _read_audio(raw, Path(tmp) / "mono.wav", None)
+            data = pace(data)
+            if len(data) < 4800:
+                raise ValueError("Bản thu quá ngắn.")
+            gap = min(round(seg.pause_ms * 24), max(0, target - 6000))
+            budget = target - gap
+            if len(data) > budget * 1.35 or len(data) < budget * 0.75:
+                raise ValueError(
+                    f"Bản thu dài {len(data) / 24000:.2f}s, cần gần {budget / 24000:.2f}s để giữ giọng tự nhiên. Đã giữ bản cũ."
+                )
+            tmp_in = Path(tmp) / "trim.wav"
+            sf.write(tmp_in, data, 24000)
+            if abs(len(data) - budget) > 180:
+                data, _ = _read_audio(tmp_in, Path(tmp) / "paced.wav", None, tempo=len(data) / budget)
+            if len(data) > target + 960:
+                raise ValueError("Không thể căn hết lời, đã giữ bản cũ.")
+            end = min(len(data), target)
+            final = folder_audio / f"custom_{sid}_{uuid4().hex}.wav"
+            sf.write(final, np.pad(data[:target], (0, max(0, target - len(data)))), 24000)
+            seg.audio_path = str(final)
+            seg.editorial["uploaded"] = True
+            seg.sub_timings = [dict(text=seg.narration_text, start_offset=0, end_offset=end / 24000)]
+            tl.save(path)
+            update(p, files=[], combined=[], completed=None, stage="Đã thay giọng · cần xuất lại")
+        return dict(
+            duration=target / 24000,
+            clip_span=target / 24000,
+            message=f"Đã thay câu {sid} · giữ mốc {target / 24000:.3f}s. Hãy nghe lại và xuất video.",
+        )
+    finally:
+        with mutex:
+            locked.discard(pid)
 
 
 @app.get("/api/job/{jid}")
@@ -1414,6 +1620,243 @@ def get_job(jid: str):
     if jid not in jobs:
         raise HTTPException(404, "Không còn tiến trình. Mở lại dự án.")
     return result(jobs[jid])
+
+
+@app.get("/api/project/{pid}/logs")
+def get_project_logs(pid: str, limit: int = 200):
+    p = folder(pid)
+    detail_log = p / "render_detail.log"
+    if detail_log.is_file():
+        lines = detail_log.read_text(encoding="utf-8", errors="replace").splitlines()
+        return {"logs": lines[-min(400, max(20, limit)) :]}
+    return {"logs": (state(p).get("last_logs") or [])[-min(400, max(20, limit)) :]}
+
+
+_install_jobs: dict[str, dict] = {}
+_install_lock = threading.Lock()
+
+
+def _pkg_version(name: str) -> str:
+    try:
+        from importlib.metadata import version
+
+        return version(name)
+    except Exception:
+        return ""
+
+
+def _inspect_system_deps() -> dict:
+    import shutil
+
+    ff_ok = bool(shutil.which("ffmpeg") and shutil.which("ffprobe"))
+    ff_ver = ""
+    if ff_ok:
+        try:
+            out_v = subprocess.run(["ffmpeg", "-version"], capture_output=True, text=True, timeout=5)
+            first = (out_v.stdout or "").splitlines()[:1]
+            if first:
+                ff_ver = first[0].split("Copyright")[0].replace("ffmpeg version", "").strip()[:36]
+        except Exception:
+            ff_ver = "OK"
+
+    genai_v = _pkg_version("google-genai")
+    whisper_v = _pkg_version("faster-whisper")
+    edge_v = _pkg_version("edge-tts")
+    vieneu_v = _pkg_version("vieneu")
+    piper_pkg_v = _pkg_version("piper-tts")
+    piper_model_ok = catalog()["piper"]
+    omni_v = _pkg_version("omnivoice")
+    torch_v = _pkg_version("torch")
+    cit_res = get_cit_voices()
+
+    items = [
+        {
+            "id": "core",
+            "name": "Gói nền tảng (Gemini, Whisper, Edge TTS)",
+            "installed": bool(genai_v and whisper_v and edge_v),
+            "version": ", ".join(
+                x
+                for x in (
+                    genai_v and f"genai {genai_v}",
+                    whisper_v and f"whisper {whisper_v}",
+                    edge_v and f"edge {edge_v}",
+                )
+                if x
+            ),
+            "detail": "Thư viện AI viết kịch bản, nhận dạng thoại Whisper và đọc Edge TTS.",
+            "can_install": True,
+            "can_update": True,
+        },
+        {
+            "id": "ffmpeg",
+            "name": "FFmpeg & FFprobe",
+            "installed": ff_ok,
+            "version": ff_ver,
+            "detail": "Bắt buộc để cắt ghép video, trộn nhạc nền và căn chỉnh âm thanh.",
+            "can_install": True,
+            "can_update": True,
+        },
+        {
+            "id": "vieneu",
+            "name": "VieNeu-TTS v3 Turbo (48kHz Offline)",
+            "installed": bool(vieneu_v),
+            "version": vieneu_v,
+            "detail": "Giọng đọc tiếng Việt 48kHz chạy trực tiếp trên máy không cần mở app ngoài.",
+            "can_install": True,
+            "can_update": True,
+        },
+        {
+            "id": "piper",
+            "name": "Piper VAIS (Offline nhẹ)",
+            "installed": bool(piper_pkg_v and piper_model_ok),
+            "version": piper_pkg_v + (" + model VAIS" if piper_model_ok else " (thiếu model)"),
+            "detail": "Giọng Việt offline siêu nhẹ, không phụ thuộc mạng hay GPU.",
+            "can_install": True,
+            "can_update": True,
+        },
+        {
+            "id": "omnivoice",
+            "name": "OmniVoice Clone (Nhân bản giọng)",
+            "installed": bool(omni_v and torch_v),
+            "version": ", ".join(
+                x for x in (omni_v and f"omnivoice {omni_v}", torch_v and f"torch {torch_v}") if x
+            ),
+            "detail": "Clone giọng từ file thu âm mẫu 3–10 giây (cần PyTorch & transformers mới).",
+            "can_install": True,
+            "can_update": True,
+        },
+        {
+            "id": "cit_tts",
+            "name": "CIT Voice Studio API (127.0.0.1:8001)",
+            "installed": bool(cit_res.get("ok")),
+            "version": f"{len(cit_res.get('voices') or [])} giọng" if cit_res.get("ok") else "Chưa kết nối",
+            "detail": "Mở app desktop CIT Voice Studio để dùng trực tiếp (hoặc dùng VieNeu-TTS thay thế).",
+            "can_install": False,
+            "can_update": False,
+        },
+    ]
+    missing_count = sum(1 for x in items if x["can_install"] and not x["installed"])
+    return {"items": items, "missing_count": missing_count}
+
+
+@app.get("/api/system/deps")
+def get_system_deps():
+    return _inspect_system_deps()
+
+
+@app.post("/api/system/install")
+async def start_system_install(req: Request):
+    body = await req.json()
+    target = str((body or {}).get("target") or "missing").strip()
+    if target not in ("missing", "all", "core", "ffmpeg", "vieneu", "piper", "omnivoice"):
+        raise HTTPException(400, "Mục cài đặt không hợp lệ.")
+    jid = uuid4().hex
+    with _install_lock:
+        if any(not job["done"] for job in _install_jobs.values()):
+            raise HTTPException(409, "Đang cài một gói. Đợi tác vụ hoàn tất trước khi cài tiếp.")
+        for k in list(_install_jobs):
+            if len(_install_jobs) > 20 and _install_jobs[k]["done"]:
+                del _install_jobs[k]
+        job = _install_jobs[jid] = {
+            "id": jid,
+            "target": target,
+            "done": False,
+            "ok": None,
+            "logs": [],
+            "message": "Đang chuẩn bị...",
+        }
+
+    def append_log(msg: str):
+        job["logs"].append(msg)
+        if len(job["logs"]) > 300:
+            del job["logs"][: len(job["logs"]) - 300]
+
+    def run_pip(args: list[str], label: str) -> bool:
+        append_log(f"==> {label}...")
+        job["message"] = label
+        cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *args]
+        proc = subprocess.Popen(
+            cmd,
+            cwd=BASE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            sline = line.rstrip()
+            if sline:
+                append_log(sline)
+        rc = proc.wait()
+        if rc != 0:
+            append_log(f"[LỖI] {label} thất bại (mã {rc}).")
+            return False
+        append_log(f"[OK] {label} hoàn tất.")
+        return True
+
+    def worker():
+        try:
+            deps = _inspect_system_deps()
+            missing_ids = {x["id"] for x in deps["items"] if x["can_install"] and not x["installed"]}
+            targets = (
+                list(missing_ids)
+                if target == "missing"
+                else (["core", "ffmpeg", "vieneu", "piper", "omnivoice"] if target == "all" else [target])
+            )
+            if not targets:
+                append_log("Tất cả thành phần cần thiết đã được cài đặt đầy đủ.")
+                job.update(done=True, ok=True, message="Đã cài đủ toàn bộ thành phần.")
+                return
+            ok_all = True
+            for t in targets:
+                if t == "core":
+                    ok_all &= run_pip(
+                        ["--upgrade", "-r", str(BASE / "requirements.txt")], "Cài đặt / Cập nhật gói nền tảng"
+                    )
+                elif t == "ffmpeg":
+                    ok_all &= run_pip(
+                        ["--upgrade", "--only-binary=:all:", "ffmpeg-binaries==1.1.0"], "Cài đặt FFmpeg & FFprobe"
+                    )
+                elif t == "vieneu":
+                    ok_all &= run_pip(
+                        ["--force-reinstall", "--no-deps", str(BASE / "vendor" / "vieneu-3.3.0-py3-none-any.whl")],
+                        "Cài lại bản VieNeu kèm Studio",
+                    ) and run_pip(["-r", str(BASE / "requirements.txt")], "Kiểm tra thư viện của VieNeu")
+                elif t == "piper":
+                    ok_all &= run_pip(["--upgrade", "piper-tts>=1.3,<2"], "Cài đặt / Cập nhật piper-tts")
+                    append_log("==> Tải model giọng Việt Piper VAIS...")
+                    job["message"] = "Đang tải model Piper VAIS..."
+                    try:
+                        res = piper_install()
+                        append_log(f"[OK] {res.get('message', 'Piper VAIS sẵn sàng.')}")
+                    except Exception as exc:
+                        ok_all = False
+                        append_log(f"[LỖI] Không tải được model Piper VAIS: {exc}")
+                elif t == "omnivoice":
+                    ok_all &= run_pip(
+                        ["--upgrade", "omnivoice", "transformers>=5.27.0", "kernels>=0.19.1"],
+                        "Cài đặt / Cập nhật OmniVoice Clone",
+                    )
+            job["done"] = True
+            job["ok"] = bool(ok_all)
+            job["message"] = (
+                "Cài đặt / cập nhật hoàn tất!" if ok_all else "Một số mục chưa cài xong. Xem log chi tiết."
+            )
+        except Exception as exc:
+            append_log(f"[LỖI] {exc}")
+            job.update(done=True, ok=False, message=str(exc))
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"id": jid}
+
+
+@app.get("/api/system/install/{jid}")
+def get_system_install(jid: str):
+    if jid not in _install_jobs:
+        raise HTTPException(404, "Không thấy tiến trình cài đặt.")
+    return _install_jobs[jid]
 
 
 @app.get("/api/logs")

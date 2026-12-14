@@ -75,42 +75,15 @@ PIPER_SHA = [
 ]
 PIPER_DIR = Path.home() / ".piper" / "models"
 PIPER_LOCK = threading.Lock()
-CIT_VOICES = [
-    "Thiện Minh",
-    "Hải Đăng",
-    "Minh Đức",
-    "Adam bựa",
-    "Trúc Ly",
-    "Mai Anh",
-    "Thùy Dung",
-    "Ngọc Huyền",
-    "Bảo Ngọc",
-    "Quốc Bảo",
-    "Gia Huy",
-    "Hoàng Nam",
-    "Khánh Linh",
-    "Minh Anh",
-    "Thanh Tùng",
-    "Tuấn Kiệt",
-    "Phương Thảo",
-    "Hồng Nhung",
-    "Văn Sơn",
-    "Đức Mạnh",
-]
+from config import GENRE_VOICE_PROFILES
+import studio_voice7 as v7
+
+CIT_VOICES = ["Thiện Minh"] + [name for name in v7.CATALOG[v7.TURBO] if name != "Thiện Minh"]
 VOICES = {
-    "cit_tts": (
-        "CIT Voice Studio (48kHz · Miễn phí)",
-        "",
-        {
-            "VieNeu-TTS-v3-Turbo (48kHz)": CIT_VOICES,
-            "VieNeu-TTS-v3-Turbo-d3 (Blaze AI)": CIT_VOICES,
-        },
-    ),
-    "vieneu_tts": (
-        "VieNeu-TTS v3 Turbo (Offline ONNX)",
-        "",
-        {"VieNeu-TTS v3 Turbo": CIT_VOICES},
-    ),
+    "vieneu_tts": ("VieNeu · CPU miễn phí", "", {v7.TURBO: CIT_VOICES, v7.NANO: list(v7.CATALOG[v7.NANO])}),
+    "vieneu_clone": ("VieNeu · nhân bản CPU", "", {k: ["Giọng mẫu cá nhân"] for k in v7.CATALOG}),
+    "cit_tts": ("CIT Voice Studio · trên PC", "", {"Theo model đang mở": CIT_VOICES}),
+    "external": ("Bản thu ngoài · cả bài", "", {"Theo SRT hoặc Whisper": ["Lời đã thu"]}),
     "edge_tts": (
         "Microsoft Edge",
         "",
@@ -164,6 +137,17 @@ VOICES = {
 
 def catalog():
     return {
+        "voice_details": v7.CATALOG,
+        "genre_samples": v7.SAMPLES,
+        "genre_voices": {
+            k: {
+                **v,
+                "cit_voice": {"mystery": "Quang Sơn", "comedy": "Quỳnh Anh", "movie_review": "Minh Triết"}.get(
+                    k, v["cit_voice"]
+                ),
+            }
+            for k, v in GENRE_VOICE_PROFILES.items()
+        },
         "writers": {
             k: dict(name=n, models=m, configured=bool(os.getenv(e)) or k == "ollama")
             for k, (n, e, u, m) in WRITERS.items()
@@ -242,10 +226,18 @@ def voice(s, ref=None):
         raise ValueError("Chọn dịch vụ giọng đọc.")
     models = VOICES[mode][2]
     mod = s.get("voice_model") or next(iter(models))
+    if mode == "cit_tts" and str(mod).startswith("VieNeu-"):
+        mod = next(iter(models))
     if mod not in models:
         raise ValueError("Model giọng đọc không thuộc dịch vụ đang chọn.")
     v = str(s.get("voice") or next(iter(models[mod]), "")).strip()
     k = voice_key(s, mode)
+    if mode == "vieneu_tts" and v not in models[mod]:
+        raise ValueError("Giọng không có trong model này. Hãy chọn lại đúng giọng.")
+    if mode == "vieneu_clone" and (s.get("consent") is not True or not ref):
+        raise ValueError("Cần mẫu giọng và xác nhận quyền sử dụng giọng này.")
+    if mode == "external" and not ref:
+        raise ValueError("Tải lên bản thu lời kể cả bài trước.")
     if not v and mode == "elevenlabs_tts":
         v = os.getenv("ELEVENLABS_VOICE_ID", "")
     if mode == "piper_tts" and v != PIPER:
@@ -256,14 +248,14 @@ def voice(s, ref=None):
         raise ValueError("Hãy tải giọng mẫu, nhập đúng lời trong bản thu và xác nhận quyền dùng giọng.")
     fields = dict(
         mode=mode,
-        speed=float(s.get("speed", 1.08)),
+        speed=float(s.get("speed", 1 if mode == "external" else 1.08)),
         sentence_pause_ms=int(s.get("pause", 80)),
         voice_direction=str(s.get("direction", ""))[:300],
         api_key=k if mode in ("api", "azure_tts") else None,
         gemini_api_key=None,
         openai_tts_key=None,
         elevenlabs_api_key=None,
-        ref_audio=str(ref) if ref and mode == "local" else None,
+        ref_audio=str(ref) if ref and mode in ("local", "external", "vieneu_clone") else None,
         ref_text=s.get("reference_text") if mode == "local" else None,
         voice_prompt_cache=None,
     )
@@ -279,18 +271,17 @@ def voice(s, ref=None):
         fields.update(azure_voice=v, azure_region=str(s.get("region", "southeastasia")).strip().lower())
     if mode == "piper_tts":
         fields.update(piper_model=PIPER)
+    from script_quality import lexicon
+
+    names, spoken = lexicon(s.get("name_map", ""))
+    fields["pronunciation"] = spoken
+    fields["aliases"] = {r["aliases"]: r["name"] for r in names if r["aliases"]}
+    if mode in v7.FITTED:
+        fields["sentence_pause_ms"] = max(500, min(1000, int(s.get("pause") or 500)))
     if mode == "cit_tts":
-        fields.update(
-            cit_voice_id=v or "Thiện Minh",
-            cit_base_url=str(s.get("cit_base_url") or os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001")).strip(),
-            cit_api_key=str(s.get("cit_api_key") or os.getenv("CIT_TTS_API_KEY", "")).strip() or None,
-        )
-    if mode == "vieneu_tts":
-        fields.update(
-            vieneu_voice_id=v or "Thiện Minh",
-            ref_audio=str(ref) if ref else None,
-            ref_text=s.get("reference_text") if ref else None,
-        )
+        fields.update(cit_voice_id=v or "Thiện Minh", cit_identity=str(s.get("cit_identity", ""))[:160])
+    if mode in v7.NATIVE:
+        fields.update(vieneu_voice_id=v, cit_model=mod, cit_threads=int(s.get("cit_threads") or 0))
     if mode == "api":
         fields.update(voice_name=v or None)
     return OmniVoiceConfig(**fields)
@@ -298,6 +289,19 @@ def voice(s, ref=None):
 
 def require_voice(cfg):
     mode = cfg.mode
+    if mode in v7.NATIVE:
+        from importlib.util import find_spec
+
+        if not find_spec("vieneu"):
+            raise ValueError("Chạy setup_cit_vieneu.bat trước khi dùng VieNeu.")
+    if mode == "cit_tts" and cfg.cit_identity:
+        from tts_omnivoice import list_cit_voices
+
+        r = list_cit_voices(cfg.cit_base_url, cfg.cit_api_key)
+        if r.get("ok") and (
+            r.get("engine") != cfg.cit_identity or cfg.cit_voice_id not in {v["id"] for v in r["voices"]}
+        ):
+            raise ValueError("Giọng hoặc model đã đổi trong CIT. Hãy nạp lại danh sách.")
     if mode == "piper_tts" and not catalog()["piper"]:
         raise ValueError("Mở Giọng đọc và tải dữ liệu Piper trước.")
     if mode == "local":
@@ -461,40 +465,28 @@ def discover(s, which):
         if not cfg.api_key and s["writer"] != "openrouter":
             raise ValueError("Hãy nhập khóa trước khi nạp model.")
         google = cfg.provider == "gemini"
-        headers = (
-            ({"x-goog-api-key": cfg.api_key} if google else {"Authorization": "Bearer " + cfg.api_key})
-            if cfg.api_key
-            else {}
-        )
-        r = requests.get(
-            cfg.base_url.rstrip("/") + "/models",
-            headers=headers,
-            params={"pageSize": 1000} if google else None,
-            timeout=(8, 18),
-        )
-        r.raise_for_status()
-        data = r.json()
         if google:
-            ids = [
-                it["name"].removeprefix("models/")
-                for it in data["models"]
-                if "generateContent" in it.get("supportedGenerationMethods", [])
-            ]
-        else:
-            ids = [it["id"] for it in data["data"]]
-        filtered = [
-            x
-            for x in sorted(set(ids), key=gemini_model_sort_key if google else (lambda x: x))
-            if not google or x.startswith(("gemini-", "gemma-"))
-            if not re.search(GEMINI_EXCLUDE_RE, x.lower())
-        ]
-        if google:
-            gemini_only = [x for x in filtered if x.startswith("gemini-")]
-            if gemini_only:
-                filtered = gemini_only
+            from config import discover_gemini_models, split_api_keys
+
+            ids = set()
+            failures = 0
+            keys = list(dict.fromkeys(split_api_keys(cfg.api_key)))
+            for key in keys:
+                try:
+                    ids.update(discover_gemini_models(key, base_url=cfg.base_url, refresh=True, strict=True))
+                except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+                    failures += 1
+            if not ids:
+                raise ValueError("Không nạp được model Gemini. Kiểm tra khóa, quyền API hoặc kết nối.")
+            filtered = sorted(ids, key=gemini_model_sort_key)
             items = [["auto", "auto (Tự chọn model khả dụng)"]] + [[x, x] for x in filtered]
-        else:
-            items = [[x, x] for x in filtered]
+            note = f" · {failures} khóa chưa đọc được danh sách" if failures else ""
+            return {"items": items, "message": f"Đã nạp {len(filtered)} model · Ưu tiên {filtered[0]} trong Auto{note}."}
+        headers = {"Authorization": "Bearer " + cfg.api_key} if cfg.api_key else {}
+        r = requests.get(cfg.base_url.rstrip("/") + "/models", headers=headers, params=None, timeout=(8, 18))
+        r.raise_for_status()
+        ids = [it["id"] for it in r.json()["data"]]
+        items = [[x, x] for x in sorted(set(ids)) if not re.search(GEMINI_EXCLUDE_RE, x.lower())]
     if not items:
         raise ValueError("Không tìm thấy mục phù hợp trong tài khoản.")
     return {"items": items, "message": f"Đã nạp {len(items)} lựa chọn. Chạy thử để kiểm tra khả năng sử dụng."}
@@ -503,6 +495,8 @@ def discover(s, which):
 def sample(s, folder, ref=None):
     cfg = voice(s, ref)
     require_voice(cfg)
+    if cfg.mode == "external":
+        raise ValueError("Nghe thử bằng trình phát trong khung bản thu ngoài.")
     phrase = (s.get("sample") or "").strip()
     if not 1 <= len(phrase) <= 1000:
         raise ValueError("Nhập câu thử dài 1–1000 ký tự.")
