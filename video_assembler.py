@@ -310,6 +310,7 @@ def _detect_hw_encoder() -> str:
         _HW_ENCODER_CACHE = found
         try:
             from studio_log import log_event
+
             log_event("Dựng hình", f"Bộ mã hóa video: {found or 'libx264 (CPU)'}")
         except Exception:
             pass
@@ -347,6 +348,34 @@ def _run_ffmpeg(cmd: List[str], cancel_event: Optional[threading.Event] = None) 
     try:
         run_cancellable_subprocess(cmd, cancel_event=cancel_event, text=True)
     except subprocess.CalledProcessError as exc:
+        global _HW_ENCODER_CACHE
+        if "-c:v" in cmd:
+            at = cmd.index("-c:v")
+            if cmd[at + 1] in ("h264_nvenc", "h264_qsv", "h264_amf") and "-c:a" in cmd[at:]:
+                check_cancelled(cancel_event)
+                end = cmd.index("-c:a", at)
+                with _HW_ENCODER_LOCK:
+                    _HW_ENCODER_CACHE = ""
+                from studio_log import log_event
+
+                log_event(
+                    "Dựng hình", "Bộ mã hóa GPU bị lỗi. Chuyển sang libx264 và thử lại đoạn này.", level="WARN"
+                )
+                return _run_ffmpeg(
+                    [
+                        *cmd[:at],
+                        "-c:v",
+                        "libx264",
+                        "-threads",
+                        "2",
+                        "-preset",
+                        "ultrafast",
+                        "-crf",
+                        "18",
+                        *cmd[end:],
+                    ],
+                    cancel_event,
+                )
         raise RuntimeError(f"FFmpeg lỗi: {(exc.stderr or '')[-1600:]}") from exc
 
 
@@ -688,6 +717,8 @@ def _concat_parts(
     durations: List[float],
     output: Path,
     cancel_event: Optional[threading.Event],
+    *,
+    picture_only=False,
 ) -> None:
     if len(paths) == 1:
         shutil.copyfile(paths[0], output)
@@ -711,6 +742,7 @@ def _concat_parts(
             "0",
             "-i",
             str(concat_list),
+            *(["-copyts", "-map", "0:v:0", "-an", "-avoid_negative_ts", "disabled"] if picture_only else []),
             "-c",
             "copy",
             str(output),
@@ -763,7 +795,9 @@ def _concat_with_xfade(
         elapsed += durations[idx] - overlap
         prev_v, prev_a = out_v, out_a
     frames = round(elapsed * fps)
-    filters.append(f"[{prev_v}]tpad=stop_mode=clone:stop=2,trim=end_frame={frames},setsar=1,format=yuv420p[vgroup]")
+    filters.append(
+        f"[{prev_v}]tpad=stop_mode=clone:stop=2,trim=end_frame={frames},setsar=1,format=yuv420p[vgroup]"
+    )
     cmd.extend(
         [
             "-filter_complex",
@@ -852,7 +886,13 @@ def assemble_final_video(
         if not prepared_parts:
             raise ValueError("Timeline không có đoạn để ghép.")
         prepared_paths, durations = zip(*prepared_parts)
-        _concat_parts(list(prepared_paths), list(durations), body_video, cancel_event)
+        _concat_parts(
+            list(prepared_paths),
+            list(durations),
+            body_video,
+            cancel_event,
+            picture_only=not cfg.video.orig_audio_volume and not intro_offset and not outro_duration,
+        )
         cut_body_duration = sum(durations)
     else:
         slices = plan_segment_clip_slices(
@@ -866,7 +906,9 @@ def assemble_final_video(
         )
         clips_dir = work_dir / "clips"
         clips_dir.mkdir(parents=True, exist_ok=True)
-        has_audio = any(stream["codec_type"] == "audio" for stream in _probe_streams(cfg.input_video, cancel_event))
+        has_audio = any(
+            stream["codec_type"] == "audio" for stream in _probe_streams(cfg.input_video, cancel_event)
+        )
 
         group_size = 12
         fades = [
@@ -875,6 +917,7 @@ def assemble_final_video(
             else 0.0
             for idx, (_, dur) in enumerate(slices)
         ]
+
         def _cut_one(item):
             idx, ((clip, duration), overlap) = item
             check_cancelled(cancel_event)
@@ -906,6 +949,7 @@ def assemble_final_video(
 
         body_video = work_dir / "body_video.mp4"
         if any(fades):
+
             def _xfade_one(start: int):
                 end = min(start + group_size, len(slices))
                 group = clips_dir / f"group_{start:04d}.mp4"
@@ -999,7 +1043,20 @@ def assemble_final_video(
         else "[1:a]aresample=48000:async=1:first_pts=0,"
     )
 
-    if has_bgm:
+    if not cfg.video.orig_audio_volume and not has_bgm:
+        # No source samples or AAC priming offsets enter the voice-only mix.
+        fc_parts = [
+            voice_prefix + "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[aout]"
+        ]
+    elif not cfg.video.orig_audio_volume:
+        fc_parts = [
+            f"{voice_prefix}asplit=2[voice_a][v_key]",
+            f"[2:a]volume={cfg.video.bgm_volume},afade=t=in:d=1.5[bgm_raw]",
+            "[bgm_raw][v_key]sidechaincompress=threshold=0.02:ratio=9:attack=200:release=500[bgm_duck]",
+            "[voice_a][bgm_duck]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
+            "loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000,aformat=channel_layouts=stereo[aout]",
+        ]
+    elif has_bgm:
         fc_parts = [
             f"[0:a]volume={cfg.video.orig_audio_volume}[orig_raw]",
             f"{voice_prefix}asplit=3[voice_a][v_key1][v_key2]",
@@ -1034,9 +1091,7 @@ def assemble_final_video(
     cmd.extend(["-map", video_map, "-map", "[aout]"])
 
     cmd.extend(
-        ["-c:v", "copy"]
-        if copy_picture
-        else _video_encode_args(threads="0", bitrate=cfg.video.video_bitrate)
+        ["-c:v", "copy"] if copy_picture else _video_encode_args(threads="0", bitrate=cfg.video.video_bitrate)
     )
     cmd.extend(["-c:a", "aac", "-b:a", cfg.video.audio_bitrate])
 

@@ -1223,3 +1223,69 @@ li {
     padding: 12px;
   }
 }
+
+.boardRow {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #ddd9fb;
+  background: #f7f6ff;
+  border-radius: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.boardRow .hint {
+  margin: 0;
+  flex: 1 1 180px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.boardRow button {
+  color: #4b33b5;
+  background: white;
+  max-width: 100%;
+  white-space: normal;
+}
+.clonePanel {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: #f7f6ff;
+  border: 1px solid #dfdaf7;
+  border-radius: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  margin-block: 10px;
+}
+.clonePanel .pair {
+  align-items: end;
+}
+.clonePanel input,
+.clonePanel select,
+.clonePanel button {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+#cloneResult:empty {
+  display: none;
+}
+#cloneResult {
+  display: grid;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#cloneResult audio {
+  max-width: 100%;
+}
+#cloneResult small {
+  color: var(--gray);
+}
+#cloneForecast {
+  border-radius: 10px;
+  background: white;
+  padding: 12px;
+  line-height: 1.6;
+}

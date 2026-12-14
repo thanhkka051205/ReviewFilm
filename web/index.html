@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 5</title>
+    <title>Review Studio 6.1</title>
     <link rel="stylesheet" href="/web/studio.css" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>5</b></a
+          Studio <b>6.1</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -203,6 +203,14 @@
                       </option>
                     </select></label
                   >
+                  <label class="tick"
+                    ><input id="search_names" type="checkbox" />Tra tên nhân vật
+                    theo tiêu đề với Gemini</label
+                  >
+                  <p class="hint">
+                    Tùy chọn này gửi tên phim để tra cứu. Chỉ dùng kết quả làm
+                    tham khảo. Với Tiên Nghịch, chọn HH3D / Donghua.
+                  </p>
                   <p class="hint" id="sourceInfo">
                     Ưu tiên SRT cùng tập, phụ đề nhúng, rồi đến Whisper. Đọc chữ
                     trên khung hình trước khi cắt.
@@ -250,9 +258,15 @@
                   <div class="pair">
                     <label
                       >Nếu thiếu phụ đề<select id="whisper">
-                        <option value="large-v3-turbo" selected>Large v3 Turbo · nhanh x8, chính xác tốt (khuyên dùng)</option>
-                        <option value="large-v3">Large v3 · chính xác nhất, chậm nhất</option>
-                        <option value="medium">Medium · cân bằng tốc độ / chất lượng</option>
+                        <option value="large-v3-turbo" selected>
+                          Large v3 Turbo · nhanh x8, chính xác tốt (khuyên dùng)
+                        </option>
+                        <option value="large-v3">
+                          Large v3 · chính xác nhất, chậm nhất
+                        </option>
+                        <option value="medium">
+                          Medium · cân bằng tốc độ / chất lượng
+                        </option>
                       </select></label
                     ><label
                       >Trailer và phần giới thiệu<select id="skip">
@@ -272,6 +286,21 @@
                     tải model ở lần chạy đầu.
                   </p>
                 </details>
+              </div>
+              <div class="boardRow">
+                <button id="loadBoard" class="small">
+                  <i data-i="folder"></i>Nhập bảng dựng JSON
+                </button>
+                <input
+                  hidden
+                  type="file"
+                  id="boardFile"
+                  accept=".json,application/json"
+                />
+                <p class="hint" id="boardInfo">
+                  Có sẵn lời và mốc nguồn? Nhập bảng của đúng bản phim rồi tạo
+                  giọng, không cần khóa AI.
+                </p>
               </div>
               <div id="manualBox" hidden>
                 <label
@@ -332,6 +361,10 @@
                     Đọc lại lời đã sửa
                   </button>
                 </div>
+                <p id="cloneRetakeHint" class="hint" hidden>
+                  Vẫn có thể thu lại khi giữ nguyên lời. Trên CPU, câu này dùng
+                  12 bước. Các câu khác giữ bản thu đã lưu.
+                </p>
                 <label>Đổi cảnh nguồn<select id="candidate"></select></label>
                 <div class="pair">
                   <label
@@ -663,21 +696,101 @@
                 </div>
                 <p id="refState" class="hint"></p>
                 <div class="between">
-                  <label for="reference_text">Nguyên văn lời trong bản thu</label>
-                  <button type="button" id="transcribeRef" class="small">Lấy text tự động</button>
+                  <label for="reference_text"
+                    >Nguyên văn lời trong bản thu</label
+                  >
+                  <button type="button" id="transcribeRef" class="small">
+                    Nhận dạng bằng Whisper
+                  </button>
                 </div>
-                <textarea rows="2" id="reference_text"></textarea><label class="check"
+                <textarea rows="2" id="reference_text"></textarea
+                ><label class="check"
                   ><input type="checkbox" id="consent" />Tôi có quyền dùng giọng
                   này.</label
                 >
                 <div class="row">
-                  <button type="button" id="saveDefaultVoice" class="small">Lưu giọng mẫu làm mặc định</button>
-                  <button type="button" id="clearDefaultVoice" class="small" hidden>Xóa mặc định</button>
+                  <button type="button" id="saveDefaultVoice" class="small">
+                    Lưu giọng mẫu làm mặc định
+                  </button>
+                  <button
+                    type="button"
+                    id="clearDefaultVoice"
+                    class="small"
+                    hidden
+                  >
+                    Xóa mặc định
+                  </button>
                 </div>
                 <p id="defaultVoiceState" class="hint"></p>
+                <section class="clonePanel" aria-label="Tốc độ nhân bản">
+                  <strong>Hiệu năng giọng cá nhân</strong>
+                  <div class="pair">
+                    <label
+                      >Chạy trên<select id="clone_device">
+                        <option value="default">Theo cấu hình máy</option>
+                        <option value="cpu">Chỉ CPU</option>
+                        <option value="auto">Tự chọn GPU / CPU</option>
+                      </select></label
+                    >
+                    <label
+                      >Luồng CPU<input
+                        type="number"
+                        min="0"
+                        max="32"
+                        step="1"
+                        value="0"
+                        id="cpu_threads"
+                    /></label>
+                  </div>
+                  <label
+                    >Chế độ trên CPU<select id="clone_preset">
+                      <option value="fast">Nhanh · 8 bước</option>
+                      <option value="turbo">
+                        Turbo · 6 bước, nên nghe thử
+                      </option>
+                      <option value="standard">
+                        Tiêu chuẩn · 12 bước như V6
+                      </option>
+                    </select></label
+                  >
+                  <p class="hint" id="cloneHint"></p>
+                  <p class="hint">
+                    Để 0 cho máy chọn số luồng. Dùng bản thu sạch 4–6 giây, trọn
+                    câu. Nếu nghe thiếu chữ, thử chế độ Tiêu chuẩn và giảm tốc
+                    độ đọc.
+                  </p>
+                  <button id="cloneBench" class="primary" type="button">
+                    Đo tốc độ và nghe thử
+                  </button>
+                  <p class="hint">
+                    Đo hai câu tiếng Việt bằng giọng đã chọn. Lần đầu máy cần
+                    tải model. Hai ô bên dưới chỉ dùng để tính thử.
+                  </p>
+                  <div class="pair">
+                    <label
+                      >Phút lời đọc dự kiến<input
+                        id="benchMinutes"
+                        type="number"
+                        value="7.5"
+                        min="0.1"
+                        max="600"
+                        step="0.1"
+                    /></label>
+                    <label
+                      >Tổng phút xử lý mong muốn<input
+                        id="benchBudget"
+                        type="number"
+                        value="10"
+                        min="0.1"
+                        max="1440"
+                        step="0.1"
+                    /></label>
+                  </div>
+                  <div id="cloneResult" aria-live="polite"></div>
+                </section>
                 <p class="hint">
-                  Chạy setup_clone.bat trước lần nhân bản đầu tiên. Bản ghi xử
-                  lý trên PC.
+                  CPU dùng setup_clone_cpu.bat. GPU dùng setup_clone.bat. Bản
+                  ghi xử lý trên PC.
                 </p>
               </div>
               <div class="pair">
@@ -810,7 +923,9 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 placeholder="Để trống để dùng model viết"
             /></label>
             <p class="hint">
-              Chọn <b>auto</b> (hoặc bất kỳ model Gemini nào): khi render gặp 429/hết hạn mức sẽ tự động chuyển lần lượt qua tất cả model từ mới nhất đến cũ nhất.
+              Chọn <b>auto</b> (hoặc bất kỳ model Gemini nào): khi render gặp
+              429/hết hạn mức sẽ tự động chuyển lần lượt qua tất cả model từ mới
+              nhất đến cũ nhất.
             </p>
             <button id="connect" class="primary">
               <i data-i="plug"></i>Kiểm tra kết nối

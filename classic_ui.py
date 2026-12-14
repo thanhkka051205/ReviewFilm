@@ -79,7 +79,8 @@ CANCEL_EVENT = threading.Event()
 CONTENT_TYPE_CHOICES = [
     ("Tự nhận diện theo phim", "movie_review"),
     ("Ngôn tình · Tình cảm", "romance"),
-    ("Anime & hoạt hình", "anime_recap"),
+    ("Anime Nhật Bản", "anime_recap"),
+    ("HH3D / Donghua", "donghua_3d"),
     ("Kiếm hiệp", "wuxia"),
     ("Hành động & võ thuật", "action"),
     ("Phim ngắn nhiều tập", "short_drama"),

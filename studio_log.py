@@ -7,6 +7,7 @@ from contextvars import ContextVar
 from datetime import datetime
 from pathlib import Path
 import sys
+import re
 import threading
 
 _LOG_LOCK = threading.Lock()
@@ -28,6 +29,10 @@ def log_event(stage: str, message: str, level: str = "INFO") -> str:
     ts = datetime.now().strftime("%H:%M:%S")
     clean_stage = (stage or "Studio").strip()
     clean_msg = str(message or "").strip()
+    clean_msg = re.sub(
+        r"(?i)([?&](?:key|api[_-]?key|token)=|bearer\s+|x-goog-api-key:\s*)[^\s&]+", r"\1***", clean_msg
+    )
+    clean_msg = re.sub(r"(?:AIza|AQ\.|sk-)[A-Za-z0-9_.-]{10,}", "***", clean_msg)
     line = f"[{ts}] [{level}] [{clean_stage}] {clean_msg}"
     with _LOG_LOCK:
         _RECENT_LOGS.append(line)

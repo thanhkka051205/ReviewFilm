@@ -12,9 +12,14 @@ set "HAS_CUDA=0"
 nvidia-smi >nul 2>&1
 if %errorlevel%==0 (
     set "HAS_CUDA=1"
-    echo Phat hien GPU NVIDIA! Dang cai PyTorch ho tro CUDA cu124 de tang toc toi da...
-    ".venv\Scripts\python.exe" -m pip install --upgrade torch torchaudio --index-url https://download.pytorch.org/whl/cu124
-    if errorlevel 1 echo Canh bao: Khong cai duoc PyTorch CUDA, thu cai ban mac dinh...
+    ".venv\Scripts\python.exe" -c "import torch,torchaudio,sys;sys.exit(0 if torch.cuda.is_available() else 1)" >nul 2>&1
+    if errorlevel 1 (
+        if not defined TORCH_CUDA_INDEX set "TORCH_CUDA_INDEX=https://download.pytorch.org/whl/cu124"
+        call :install_cuda
+        if errorlevel 1 echo Khong co bo CUDA tuong thich. Se kiem tra lai sau khi cai OmniVoice.
+    ) else (
+        echo Da co PyTorch dung duoc CUDA. Giu nguyen cai dat.
+    )
 ) else (
     echo Khong thay nvidia-smi, cai dat PyTorch theo cau hinh mac dinh...
 )
@@ -34,13 +39,14 @@ if %errorlevel%==0 (
 if errorlevel 1 goto failed
 
 if "%HAS_CUDA%"=="1" (
-    echo Thu cai them FlashInfer tang toc GPU NVIDIA (tuy chon)...
+    echo Thu cai them FlashInfer tang toc GPU NVIDIA - tuy chon...
     ".venv\Scripts\python.exe" -m pip install flashinfer-python
-    if errorlevel 1 echo FlashInfer tuy chon chua tuong thich tren may nay, van chay tot bang PyTorch CUDA.
+    if errorlevel 1 echo Bo qua FlashInfer. Xem dong CUDA o buoc kiem tra tiep theo.
 )
 
 ".venv\Scripts\python.exe" -c "import torch,torchaudio; from omnivoice import OmniVoice,VoiceClonePrompt; print('CUDA:',torch.cuda.is_available(), '| Device:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
 if errorlevel 1 goto failed
+".venv\Scripts\python.exe" -c "import torch;print('Dang dung CPU. Neu co GPU, kiem tra driver va ban PyTorch CUDA.' if not torch.cuda.is_available() else 'CUDA OK')"
 echo Da cai thu vien clone. Model se tai khi tao mau dau tien.
 pause
 exit /b 0
@@ -48,3 +54,7 @@ exit /b 0
 echo Kiem tra ket noi, phien ban Python va cap torch/torchaudio tuong thich.
 pause
 exit /b 1
+
+:install_cuda
+".venv\Scripts\python.exe" -m pip install --upgrade torch torchaudio --index-url "%TORCH_CUDA_INDEX%"
+exit /b %errorlevel%

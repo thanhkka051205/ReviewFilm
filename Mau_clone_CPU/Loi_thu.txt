@@ -1,0 +1,5 @@
+Vừa nghe đến cái tên ấy, mọi người trên khán đài lập tức quay lại. Thế nhưng Vương Lâm vẫn đứng yên giữa sân, ánh mắt hướng về phía đối thủ.
+
+Hai tệp WAV do OmniVoice tạo từ cùng một đoạn VAIS tổng hợp dài 4,747 giây ở đầu tệp Mau_172/Tien_Nghich_172_VAIS.m4a. Tốc độ đọc 1,08×. Cả hai dùng 8 luồng CPU. Khoảng nghỉ 0,2 giây nằm giữa hai câu.
+
+fast.wav dùng 8 bước. turbo.wav dùng 6 bước. Hãy nghe kỹ “khán đài”, “Vương Lâm” và “ánh mắt”. Kết quả thay đổi theo mẫu và theo lần tạo.

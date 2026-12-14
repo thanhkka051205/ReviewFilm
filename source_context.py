@@ -101,7 +101,9 @@ def article(url):
             except BaseException:
                 sock.close()
                 raise
-            conn.request("GET", target, headers={"Accept": "text/html, text/plain", "User-Agent": "ReviewStudio/5"})
+            conn.request(
+                "GET", target, headers={"Accept": "text/html, text/plain", "User-Agent": "ReviewStudio/5"}
+            )
             res = conn.getresponse()
             if res.status in (301, 302, 303, 307, 308):
                 url = urljoin(url, res.getheader("Location") or "")
@@ -173,6 +175,19 @@ def evidence_anchor(item, quote_text, lo, end):
     return None
 
 
+def references(clip):
+    """One-based IDs for a local cue. Never let an ID point into a different shot."""
+    dialogue = clip.get("dialogue_context") or ""
+    lines = [line.strip() for _, _, line in _timed_line.findall(dialogue)] or [dialogue]
+    visual = [s.strip() for s in _frame.split(clip.get("visual_description") or "")[::2] if s.strip()]
+    return {
+        f"{prefix}{i}": v
+        for prefix, items in (("D", lines), ("V", visual))
+        for i, v in enumerate(items, 1)
+        if v and not v.startswith("[NO_VISUAL]")
+    }
+
+
 def validate_rows(rows, group):
     """A citation has to exist in this shot's timed lines or its visual record, never in the synopsis."""
     available = {s["clip_index"]: s for s in group}
@@ -182,6 +197,10 @@ def validate_rows(rows, group):
             raise ValueError("Mỗi câu cần gắn đúng một mã cảnh.")
         clip = available[int(ids[0])]
         quote_text = row.get("evidence")
+        if not quote_text and isinstance(row.get("evidence_id"), str):
+            source = references(clip).get(row["evidence_id"].strip().upper(), "")
+            if source:
+                quote_text = row["evidence"] = " ".join(source.split()[:12])[:330]
         text = str(row["narration_text"]).strip()
         cid = clip["clip_index"]
         if not isinstance(quote_text, str) or not quote_text.strip():

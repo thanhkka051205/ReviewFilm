@@ -11,7 +11,7 @@ ANIME_SOURCE = Path(__file__).with_name("Prompt_rieng_Anime_v2.txt")
 
 GUIDE = SOURCE.read_text(encoding="utf-8-sig").split("PHỤ LỤC •", 1)[0].strip()
 ANIME_GUIDE = ANIME_SOURCE.read_text(encoding="utf-8-sig").strip() if ANIME_SOURCE.is_file() else ""
-PROMPT_VERSION = "studio-5v2-" + hashlib.sha256((GUIDE + ANIME_GUIDE).encode()).hexdigest()[:16]
+PROMPT_VERSION = "studio-6v2-" + hashlib.sha256((GUIDE + ANIME_GUIDE).encode()).hexdigest()[:16]
 
 GENRES = {
     "romance": "Ngôn tình",
@@ -49,27 +49,34 @@ def section(a, b, text=None):
     return src.split(a, 1)[1].split(b, 1)[0].strip()
 
 
+# Keep the supplied guides intact on disk. Send only the rules for this operation.
+intro = """Chỉ mở một lần, ngay khi gặp hành động, lời từ chối hoặc yêu cầu đầu tiên có căn cứ.
+Câu đầu nêu ai làm gì với ai. Câu sau theo sát phản ứng hay trở ngại vừa xuất hiện.
+Nhắc lại tập trước đúng một lần nếu cần. Không kể trước kết quả. Giữ câu hỏi trung tâm xuyên suốt."""
 if "4. NĂM CÁCH KỂ VÀ CHỌN HÌNH" in GUIDE:
-    intro = section("3. MỞ THẲNG VÀO CHUYỆN", "4. NĂM CÁCH KỂ VÀ CHỌN HÌNH")
-    _genre_block = section("4. NĂM CÁCH KỂ VÀ CHỌN HÌNH", "5. VIẾT LỜI VÀ DỰNG CÙNG NHAU")
-    sections = re.split(r"(?m)^0[1-5] • ", _genre_block)[1:]
-    if len(sections) != 5:
-        raise ValueError("Cần giữ năm tiêu đề thể loại trong tệp prompt v2.")
-    PROFILES = dict(zip(["romance", "anime_recap", "wuxia", "action", "donghua_3d"], [t.strip() for t in sections]))
-    EVIDENCE = "1. ĐỌC NGUỒN TRƯỚC KHI VIẾT\n" + section("1. ĐỌC NGUỒN TRƯỚC KHI VIẾT", "3. MỞ THẲNG VÀO CHUYỆN")
-    WRITING = "5. VIẾT LỜI VÀ DỰNG CÙNG NHAU\n" + section("5. VIẾT LỜI VÀ DỰNG CÙNG NHAU", "CẮT HÌNH VÀ XỬ LÝ TIẾNG")
-    EDITING = "CẮT HÌNH VÀ XỬ LÝ TIẾNG\n" + section("CẮT HÌNH VÀ XỬ LÝ TIẾNG", "6. TRẢ KẾT QUẢ")
+    block = section("4. NĂM CÁCH KỂ VÀ CHỌN HÌNH", "5. VIẾT LỜI VÀ DỰNG CÙNG NHAU")
+    profiles = re.split(r"(?m)^0[1-5] • ", block)[1:]
 else:
-    intro = section("BƯỚC 2.", "01 •")
-    sections = re.split(r"(?m)^0[1-4] • ", section("BƯỚC 2.", "BƯỚC 3."))[1:]
-    if len(sections) != 4:
-        raise ValueError("Cần giữ bốn tiêu đề thể loại trong tệp prompt.")
-    PROFILES = dict(zip(["romance", "anime_recap", "wuxia", "action"], [t.strip() for t in sections]))
-    PROFILES["donghua_3d"] = PROFILES["wuxia"]
-    EVIDENCE = "BƯỚC 1. " + section("BƯỚC 1.", "BƯỚC 2.")
-    WRITING = "BƯỚC 3. " + section("BƯỚC 3.", "BƯỚC 4.")
-    EDITING = "BƯỚC 4. " + section("BƯỚC 4.", "ĐẦU RA THEO THỨ TỰ")
-
+    profiles = re.split(r"(?m)^0[1-4] • ", section("BƯỚC 2.", "BƯỚC 3."))[1:]
+    profiles.append("HOẠT HÌNH 3D TRUNG QUỐC\nChỉ gọi tên chiêu thức có căn cứ.")
+PROFILES = dict(zip(GENRES, [p.strip() for p in profiles]))
+if "4. XỬ LÝ ANIME NHẬT BẢN" in ANIME_GUIDE:
+    PROFILES["anime_recap"] = "ANIME NHẬT BẢN\n" + section(
+        "4. XỬ LÝ ANIME NHẬT BẢN", "BA PHÉP THỬ RIÊNG CHO ANIME", ANIME_GUIDE
+    )
+PROFILES["donghua_3d"] = re.sub(
+    "Kiểm tra âm gần nhau, chẳng hạn .*?ví dụ phiên âm.", "Kiểm tra âm gần nhau.", PROFILES["donghua_3d"]
+)
+EVIDENCE = """Đối chiếu giờ phim, ảnh, lời thoại, phụ đề. Chữ trên màn hình có thể là suy nghĩ, tin nhắn,
+lời dẫn cũ hoặc bảng thông tin. Xác định người nói, người nghe và ai biết điều gì tại mốc này.
+Tên thật chỉ xuất hiện sau lúc được tiết lộ. Không gán hành động cho người chỉ đang nghe.
+Phân biệt ký ức, giả định, tua lại và hiện tại. Kể hành động được chiếu lặp đúng một lần."""
+WRITING = """Ưu tiên lời gián tiếp. Giữ người đưa ra yêu cầu, lý do bị từ chối, lựa chọn và hệ quả.
+Dẫn câu kế từ chi tiết vừa đổi nghĩa hoặc câu hỏi vừa được trả lời. Câu ngắn ở chỗ gấp, chậm ở lời quyết định.
+Khi đối đáp bị cắt, không ghép lời hai người thành một. Không tạo thêm câu thoại, lời chào hoặc tiêu đề."""
+EDITING = """Đặt từ khóa làm đổi nghĩa vào lúc thấy hành động. Giữ đúng đối tượng và phản ứng.
+Dùng mốc thời gian tuyệt đối của nguồn, không lấy thời gian lời đọc làm mốc phim.
+Không dùng hình minh họa để khẳng định việc chưa thấy. Đánh dấu khi cần kiểm tra."""
 STYLE = {
     "romance": "Nhịp chậm ở khoảnh khắc nhận ra ý nghĩa của một vật hoặc thói quen. Đặt nét hài nhỏ đúng lúc.",
     "anime_recap": "Mở thẳng vào xung đột ngay 2-3 giây đầu, kể tự nhiên như kể cho bạn bè, nhịp nhanh gọn, nối nhân quả rõ ràng và giữ đúng tên/xưng hô.",
@@ -90,9 +97,6 @@ def genre_prompt(kind):
         )
     else:
         parts.append("Tự xác định thể loại từ bằng chứng và điều chỉnh theo từng đoạn phim lai.")
-    if kind == "anime_recap" and ANIME_GUIDE and "4. XỬ LÝ ANIME NHẬT BẢN" in ANIME_GUIDE:
-        anime_sec = section("4. XỬ LÝ ANIME NHẬT BẢN", "5. VIẾT LỜI VÀ DỰNG CÙNG NHAU", ANIME_GUIDE)
-        return "\n".join(parts + [anime_sec + "\n" + STYLE["anime_recap"]])
     return "\n".join(parts + [PROFILES[k] + "\n" + STYLE[k] for k in keys])
 
 
@@ -131,12 +135,14 @@ Một câu gắn một cảnh. Mỗi cảnh được chọn tối đa một lầ
 thường 10–22 tiếng, không quá max_words của cảnh, kể cả khi giới hạn chỉ là vài tiếng. Dùng động từ cụ thể, giữ đúng đối tượng bị tác động, nêu hệ quả khi có.
 Khi nhân vật kể hay đe dọa, ghi rõ đó là lời của ai nếu biết, đừng khẳng định lời ấy là sự thật.
 Tránh câu triết lý vô căn cứ, câu bỏ lửng, phỏng đoán về thân thế, tu vi hay cảm xúc khó thấy.
-Nếu chưa xác định được tên, dùng một đặc điểm nhận diện xuyên suốt. Không tự đặt tên, chiêu thức hay tôn hiệu.
+Nếu chưa xác định được tên, dùng một đặc điểm nhận diện xuyên suốt. Không tự đặt tên, chiêu thức hay tôn hiệu. Khi dùng tên đã biết, kiểm tra đúng người và thời điểm lộ danh tính.
 Kể nối tiếp như người chứng kiến. Không đọc mốc thời gian, không trích thoại dài hay liệt kê khung hình.
 Chỉ lấy chi tiết đã chắc khi lời nghe và chữ trên ảnh khác nhau. Không dùng cảnh được đánh dấu [CONFLICT].
 Trong mỗi segment, clip_indices chỉ chứa một số nguyên. Bắt buộc thêm trường evidence là một cụm từ liên tiếp
 chép nguyên văn 4–12 từ gốc trong visual_description hoặc dialogue_context của chính mã đó, không dịch,
 không đặt thêm ký hiệu. Nếu dữ kiện ngắn hơn thì chép nguyên cụm. Không đưa giờ vào evidence. Không tạo parts. Không nối cảnh khác vào câu.
+Nếu khó chép nguyên văn, thay evidence bằng evidence_id có sẵn của chính cảnh (D là thoại, V là hình).
+Không tự tạo mã. Bỏ cả hai trường khi không có căn cứ sẽ khiến câu bị từ chối.
 Trước khi trả kết quả tự kiểm tra từng câu với evidence và bỏ suy diễn. Có thể bỏ cảnh trống, cảnh lặp.
 """
 
@@ -153,7 +159,10 @@ def writer_prompt(cfg):
 
 def match_prompt(kind):
     return (
-        genre_prompt(kind) + "\n" + EDITING + "\nChỉ thực hiện nhiệm vụ ghép hình với lời. Không viết lại lời đọc. "
+        genre_prompt(kind)
+        + "\n"
+        + EDITING
+        + "\nChỉ thực hiện nhiệm vụ ghép hình với lời. Không viết lại lời đọc. "
     )
 
 

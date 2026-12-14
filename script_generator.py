@@ -39,7 +39,9 @@ SLOW_OPENING_FILLER_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
-FOREIGN_SCRIPT_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f\u0400-\u04ff]+")
+FOREIGN_SCRIPT_RE = re.compile(
+    r"[\u4e00-\u9fff\u3400-\u4dbf\u3040-\u30ff\uac00-\ud7af\u0e00-\u0e7f\u0400-\u04ff]+"
+)
 
 
 def _detect_transcript_language(transcript: Optional[List[dict]]) -> str:
@@ -284,7 +286,6 @@ def transcribe_video_whisper(
         quota.warn("Thiếu thư viện Whisper. Hãy kiểm tra cài đặt hoặc tải SRT.")
         return []
 
-    model = None
     try:
         cmd = [
             "ffmpeg",
@@ -319,7 +320,9 @@ def transcribe_video_whisper(
         check_cancelled(cancel_event)
 
         def decode(device):
-            engine = WhisperModel(model_size, device=device, compute_type="int8", cpu_threads=max(4, min(16, os.cpu_count() or 4)))
+            engine = WhisperModel(
+                model_size, device=device, compute_type="int8", cpu_threads=max(4, min(16, os.cpu_count() or 4))
+            )
             output, _ = engine.transcribe(audio_np, vad_filter=True, beam_size=1, condition_on_previous_text=False)
             for s in output:
                 check_cancelled(cancel_event)
@@ -373,7 +376,7 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
                 client = genai.Client(
                     api_key=keys[0], http_options={"timeout": 25000, "retry_options": {"attempts": 1}}
                 )
-                for cand_model in build_gemini_model_candidates(llm_cfg.model, keys[0])[:4]:
+                for cand_model in build_gemini_model_candidates(llm_cfg.model, keys[0])[:1]:
                     try:
                         resp = client.models.generate_content(
                             model=cand_model,
@@ -460,7 +463,7 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
         active_key = quota.current_key(llm_cfg.api_key)
         active_model = quota.current_model(llm_cfg.model)
         client = genai.Client(
-            api_key=active_key, http_options={"timeout": 150000, "retry_options": {"attempts": 1}}
+            api_key=active_key, http_options={"timeout": 60000, "retry_options": {"attempts": 1}}
         )
         resp = gemini_generate_with_fallback(
             client,
@@ -478,7 +481,7 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
     client = OpenAI(
         api_key=llm_cfg.api_key,
         base_url=llm_cfg.base_url,
-        timeout=180 if "127.0.0.1" in str(llm_cfg.base_url) else 120,
+        timeout=150 if any(h in str(llm_cfg.base_url) for h in ("127.0.0.1", "localhost")) else 65,
         max_retries=0,
     )
     sampling = (
@@ -521,7 +524,9 @@ def _summarize_long_transcript(
                 json.dumps({"movie": movie_title, "lines": lines}, ensure_ascii=False),
             )
             if res.get("summary"):
-                summaries.append(f"[{chunk[0]['start']:.0f}–{chunk[-1]['end']:.0f}s] {str(res['summary']).strip()}")
+                summaries.append(
+                    f"[{chunk[0]['start']:.0f}–{chunk[-1]['end']:.0f}s] {str(res['summary']).strip()}"
+                )
                 continue
         except (quota.QuotaStop, RenderCancelledError):
             raise
@@ -779,12 +784,19 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             else []
         )
 
-    size = 14
-    for i in range(0, len(all_clips), size):
+    size = 7 if cfg.grounded else 14
+    pending = [(pos, all_clips[pos : pos + size], 0) for pos in range(0, len(all_clips), size)]
+    transport_failures = 0
+    while pending:
         check_cancelled(cancel_event)
-        group = all_clips[i : i + size]
+        i, group, depth = pending.pop(0)
         seconds = sum(c["playback_duration_sec"] for c in group)
         budget = max(4, round(target_words * seconds / total))
+        if cfg.grounded:
+            budget = min(budget, sum(c.get("max_words", 27) for c in group))
+            from source_context import references
+
+            group = [dict(c, evidence_ids=list(references(c))) for c in group]
         request = {
             **payload,
             "available_clips": group,
@@ -795,7 +807,7 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             "story_memory": dict(context),
             "first_block": not i and series.get("episode", 1) == 1,
             "last_episode": series.get("episode", 1) == series.get("total", 1),
-            "last_block": i + size >= len(all_clips),
+            "last_block": i + len(group) >= len(all_clips),
         }
         prompt = system_prompt + (
             f" Chỉ viết phần ứng với available_clips hiện tại, dự kiến {budget} tiếng. Chỉ mở chuyện ở phần đầu, "
@@ -805,11 +817,41 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
         )
         if cfg.grounded:
             prompt += "\n" + GROUNDED_RULES
+            if cfg.script_language == "vi":
+                prompt += " narration_text chỉ chứa tiếng Việt dễ đọc. Phiên âm tên theo tác phẩm. Giữ chữ nguồn chỉ trong evidence."
+
         allowed = {c["clip_index"] for c in group}
+        block = f"{min(allowed)}–{max(allowed)}"
+        quota.progress(f"Viết cảnh {block} · Đã ghép {len(out)} câu")
+        split_key = [
+            cfg.llm.provider,
+            cfg.llm.base_url,
+            cfg.llm.model,
+            cfg.llm.temperature,
+            prompt,
+            json.dumps(request, ensure_ascii=False),
+        ]
+        split = len(group) > 1 and bool(quota.cache("shrink6", split_key, lambda: None))
         for attempt in range(2):
+            if split:
+                break
+            check_cancelled(cancel_event)
+            body = json.dumps(request, ensure_ascii=False)
             try:
-                response = _call_llm_json(cfg.llm, prompt, json.dumps(request, ensure_ascii=False))
+                response = _call_llm_json(cfg.llm, prompt, body)
+                transport_failures = 0
+                if not isinstance(response, dict) or not isinstance(response.get("segments"), list):
+                    raise ValueError("Cần danh sách segments.")
                 rows = response["segments"]
+                for row in rows:
+                    if not isinstance(row, dict) or not isinstance(row.get("narration_text"), str):
+                        raise ValueError("Thiếu lời dẫn narration_text.")
+                    if "clip_indices" not in row and "clip_index" in row:
+                        row["clip_indices"] = [row["clip_index"]]
+                    if not isinstance(row.get("clip_indices"), list) or any(
+                        not str(x).isdecimal() for x in row["clip_indices"]
+                    ):
+                        raise ValueError("clip_indices phải là danh sách mã cảnh số nguyên.")
                 ids = [int(n) for row in rows for n in row["clip_indices"]]
                 if (
                     not rows
@@ -824,16 +866,48 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
                 if cfg.grounded:
                     from source_context import validate_rows
 
+                    for row in rows:
+                        row["narration_text"] = _sanitize_for_tts_and_platform(
+                            row["narration_text"], cfg.script_language
+                        )
                     validate_rows(rows, group)
                     if len(group) >= 4 and len(ids) < len(group) // 2:
                         raise ValueError("Thiếu mạch truyện ở giữa. Chọn đủ các sự kiện có căn cứ.")
                 break
-            except (KeyError, TypeError, ValueError) as exc:
-                if attempt:
-                    raise ValueError(f"Chưa thể xác thực cảnh từ {min(allowed)} đến {max(allowed)}. {exc}") from exc
-                request["repair"] = "Viết lại JSON theo thứ tự, không lặp mã. Sửa lỗi sau. " + str(exc)[:250]
+            except (quota.QuotaStop, RenderCancelledError, quota.ScriptPause):
+                raise
+            except Exception as exc:
+                quota.invalidate("ai", [*split_key[:-1], body])
+                if quota.retryable(exc):
+                    transport_failures += 1
+                    reason = "Mất kết nối, quá thời gian hoặc JSON bị ngắt"
+                    if transport_failures >= 2:
+                        raise quota.ScriptPause("Viết lời", f"{reason} ở cảnh {block}.") from exc
+                    if len(group) == 1 and not attempt:
+                        quota.progress(f"Thử lại cảnh {block} một lần")
+                        continue
+                elif isinstance(exc, (KeyError, TypeError, ValueError)):
+                    reason = str(exc)[:250]
+                    if not attempt:
+                        request["repair"] = "Viết lại JSON theo thứ tự, không lặp mã. Sửa lỗi sau. " + reason
+                        continue
+                else:
+                    raise
+                if len(group) <= 1 or depth >= 3:
+                    raise quota.ScriptPause("Viết lời", f"Cảnh {block} chưa đạt. {reason}.") from exc
+                split = True
+                quota.cache("shrink6", split_key, lambda: True)
+                break
+        if split:
+            middle = len(group) // 2
+            pending[:0] = [(i, group[:middle], depth + 1), (i + middle, group[middle:], depth + 1)]
+            quota.progress(f"Tách nhóm {block} để xử lý từng phần")
+            continue
         source_lines = [
-            part for c in group for part in [c.get("visual_description", ""), c.get("dialogue_context", "")] if part
+            part
+            for c in group
+            for part in [c.get("visual_description", ""), c.get("dialogue_context", "")]
+            if part
         ]
         proof = (
             " ".join(source_lines)
@@ -852,7 +926,7 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             context["open_threads"] = strings(response["open_threads"])
         context["last_clip"] = ids[-1]
         notes["blocks"].append({"first_clip": ids[0], "last_clip": ids[-1], "genre": genre})
-        for person in response.get("cast") or []:
+        for person in response["cast"] if isinstance(response.get("cast"), list) else []:
             name = str(person.get("name") or "").strip() if isinstance(person, dict) else ""
             if (
                 name
@@ -1033,7 +1107,13 @@ def generate_review_script(
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     if not transcript and not visual_descriptions:
         raise ValueError("Chưa có dữ kiện phim. Kiểm tra SRT, Whisper hoặc bật model đọc hình.")
-    zones = _story_bounds(cfg, clips, transcript or [], visual_descriptions or {})
+    # Display-only missing markers are not image evidence.
+    visual_descriptions = {
+        k: v
+        for k, v in (visual_descriptions or {}).items()
+        if isinstance(v, str) and v.strip() and not v.startswith("[NO_VISUAL]")
+    }
+    zones = _story_bounds(cfg, clips, transcript or [], visual_descriptions)
     (cfg.output_dir / "skip.json").write_text(json.dumps(zones), encoding="utf-8")
     if zones:
         transcript = [t for t in transcript if not any(t["start"] < b and t["end"] > a for a, b in zones)]
@@ -1080,11 +1160,19 @@ def generate_review_script(
     )
     eff_speed = max(0.75, min(1.6, float(cfg.omnivoice.speed or 1.12)))
     lore_context = ""
-    if getattr(cfg.llm, "enable_web_search", True) or not cfg.character_roster:
-        lore_context = search_movie_lore(cfg.movie_title, cfg.llm)
+    if cfg.llm.enable_web_search:
+        lore_context = quota.cache(
+            "lore",
+            [cfg.movie_title, cfg.llm.provider, cfg.llm.model],
+            lambda: search_movie_lore(cfg.movie_title, cfg.llm),
+        )
+        if not lore_context:
+            quota.warn("Tra tên chưa có kết quả. Chỉ dùng thông tin của tập đang dựng.")
 
     long_plot_summary = (
-        "" if cfg.grounded else _summarize_long_transcript(transcript or [], cfg.movie_title, cfg.llm, cancel_event)
+        ""
+        if cfg.grounded
+        else _summarize_long_transcript(transcript or [], cfg.movie_title, cfg.llm, cancel_event)
     )
     conflicts = []
     if cfg.grounded:
@@ -1095,7 +1183,9 @@ def generate_review_script(
             if c["clip_index"] not in conflicts and (c["dialogue_context"] or c["visual_description"])
         ]
         if not clip_summaries:
-            raise ValueError("Chưa có cảnh đủ căn cứ. Kiểm tra thoại, SRT và khung hình cùng tập.")
+            raise quota.ScriptPause(
+                "Đọc hình", "Không còn cảnh có căn cứ sau khi đối chiếu. Kiểm tra SRT đúng tập và lệch thời gian."
+            )
     body_sec = review_body_duration(cfg)
     words_per_sec = (
         (4.2 if cfg.omnivoice.mode == "piper_tts" else 3.5) if cfg.script_language == "vi" else 2.9
@@ -1103,10 +1193,14 @@ def generate_review_script(
     if cfg.duration_mode == "auto":
         # Let sparse scenes breathe. Dialogue-heavy stories have room for more detail.
         observed = sum(bool(c["dialogue_context"]) for c in clip_summaries) / len(clip_summaries)
-        density = sum(min(1, len(c["dialogue_context"].split()) / 55) for c in clip_summaries) / len(clip_summaries)
+        density = sum(min(1, len(c["dialogue_context"].split()) / 55) for c in clip_summaries) / len(
+            clip_summaries
+        )
         body_sec *= 0.945 + 0.06 * observed + 0.05 * density
     target_words = round(body_sec * words_per_sec)
-    system_prompt = writer_prompt(cfg) + OUTPUT_RULES
+    system_prompt = writer_prompt(cfg) + (
+        OUTPUT_RULES.split("Nếu một câu cần đổi góc")[0] if cfg.grounded else OUTPUT_RULES
+    )
     available_voices = list(cfg.omnivoice.voices.keys()) or ["default"]
 
     voice_instruction = (
@@ -1147,19 +1241,33 @@ def generate_review_script(
         ],
     }
     if cfg.grounded:
-        payload["instructions"][0] = (
-            "Kể theo thứ tự cảnh, kết nối bằng chi tiết đã xác nhận. Không kể sự kiện ở ngoài những cảnh được gán."
-        )
-        payload["instructions"][4] = (
-            "Ngân sách từ chỉ là dự trù. Mỗi câu không vượt max_words của cảnh, một mã cảnh, có evidence nguyên văn."
-        )
-        payload["instructions"][-1] = (
-            "Trả JSON gồm genre, question, checks, open_threads, cast và segments. Từng segment có clip_indices, narration_text, evidence, visible, people, pivot, pause_ms, emotion_tag và consequence."
-        )
+        payload["instructions"] = [
+            "Kể theo trình tự. Chỉ dùng hình, thoại và phụ đề đã xác nhận trong đúng mã cảnh. Không phỏng đoán danh tính từ tiêu đề.",
+            "Mỗi cảnh chọn tối đa một lần. Một câu một mã, ngắn hơn hoặc bằng max_words. Giữ lời dẫn và trích nguồn ở hai trường riêng.",
+            "evidence là cụm trích nguyên văn. Hoặc dùng evidence_id. D1 là lượt thoại đầu, V1 là mô tả ảnh đầu, đánh số lại từ 1 ở mỗi cảnh.",
+            "Giữ chi tiết quyết định, bỏ đoạn trùng và quảng cáo. Không đọc lời dẫn cũ như lời nhân vật.",
+            'Dạng JSON {"genre":"","question":"","checks":[],"open_threads":[],"cast":[],"segments":[{"clip_indices":[1],"narration_text":"...","evidence":"...","visible":"","pivot":"","pause_ms":100}]}. Thay mã mẫu bằng mã thực của nhóm.',
+            voice_instruction,
+        ]
     raw_segments = _write_blocks(cfg, system_prompt, payload, target_words, cancel_event)
     notes = json.loads((cfg.output_dir / "story_notes.json").read_text(encoding="utf-8"))
     if cfg.grounded:
         notes["grounded"] = True
+        notes["scene_count"] = len(clip_map)
+        missing = [k for k, c in clip_map.items() if not c["visual_description"]]
+        gaps = [k for k in missing if not clip_map[k]["dialogue_context"]]
+        notes["incomplete_vision"] = missing
+        notes["gaps"] = gaps
+        if missing:
+            notes["checks"].append(
+                "Chưa đối chiếu hình ở cảnh " + ", ".join(map(str, missing)) + ". Chỉ dùng thoại nếu có."
+            )
+        if gaps:
+            warning = (
+                "Đã bỏ qua cảnh thiếu cả hình lẫn thoại " + ", ".join(map(str, gaps)) + ". Cần duyệt mạch kể."
+            )
+            notes["checks"].append(warning)
+            quota.warn(warning)
         notes["conflicts"] = conflicts
         if conflicts:
             warning = "Đã bỏ qua cảnh có xung đột giữa chữ trên hình và lời thoại · " + ", ".join(
@@ -1167,8 +1275,10 @@ def generate_review_script(
             )
             notes["checks"].append(warning)
             quota.warn(warning)
-    if cfg.script_language == "vi" and any(
-        FOREIGN_SCRIPT_RE.search(str(s.get("narration_text", ""))) for s in raw_segments
+    if (
+        not cfg.grounded
+        and cfg.script_language == "vi"
+        and any(FOREIGN_SCRIPT_RE.search(str(s.get("narration_text", ""))) for s in raw_segments)
     ):
         fix_prompt = json.dumps(
             {
@@ -1249,10 +1359,12 @@ def generate_review_script(
                 cancel_event,
             )
             _audit_and_refine_segments(cfg, group, clip_map, lore_context, cancel_event)
-        elif (lore_context or cfg.character_roster or cfg.story_context) and any(
-            GENERIC_FORBIDDEN_RE.search(s.narration_text) for s in group
-        ):
-            _audit_and_refine_segments(cfg, group, clip_map, lore_context or cfg.story_context, cancel_event)
+        elif any(GENERIC_FORBIDDEN_RE.search(s.narration_text) for s in group):
+            notes["checks"].append(
+                "Đối chiếu danh tính ở đoạn "
+                + ", ".join(str(s.segment_id) for s in group if GENERIC_FORBIDDEN_RE.search(s.narration_text))
+                + ". Giữ mô tả khi chưa rõ tên."
+            )
     if not cfg.grounded:
         segments = _deduplicate_adjacent_sentences(segments)
     for seg in segments:
@@ -1318,7 +1430,13 @@ def _cues_from_word_segments(segments) -> List[dict]:
             candidate = (" ".join([*buf, token])).strip()
             too_long = len(candidate) > 44 or len(buf) >= 11 or (w_end - cue_start) > 4.5
             if buf and too_long:
-                cues.append({"start": round(cue_start, 3), "end": round(max(cue_start + 0.25, cue_end), 3), "text": " ".join(buf)})
+                cues.append(
+                    {
+                        "start": round(cue_start, 3),
+                        "end": round(max(cue_start + 0.25, cue_end), 3),
+                        "text": " ".join(buf),
+                    }
+                )
                 buf = [token]
                 cue_start = w_start
                 cue_end = w_end
@@ -1326,11 +1444,23 @@ def _cues_from_word_segments(segments) -> List[dict]:
                 buf.append(token)
                 cue_end = max(cue_end, w_end)
             if token.endswith((".", "!", "?", "…")) and len(buf) >= 2:
-                cues.append({"start": round(cue_start, 3), "end": round(max(cue_start + 0.25, cue_end), 3), "text": " ".join(buf)})
+                cues.append(
+                    {
+                        "start": round(cue_start, 3),
+                        "end": round(max(cue_start + 0.25, cue_end), 3),
+                        "text": " ".join(buf),
+                    }
+                )
                 buf = []
                 cue_start = None
         if buf and cue_start is not None:
-            cues.append({"start": round(cue_start, 3), "end": round(max(cue_start + 0.25, cue_end), 3), "text": " ".join(buf)})
+            cues.append(
+                {
+                    "start": round(cue_start, 3),
+                    "end": round(max(cue_start + 0.25, cue_end), 3),
+                    "text": " ".join(buf),
+                }
+            )
 
     # Ensure strictly non-overlapping increasing timestamps
     cleaned: List[dict] = []
@@ -1344,7 +1474,6 @@ def _cues_from_word_segments(segments) -> List[dict]:
         cleaned.append({"start": round(start, 3), "end": round(end, 3), "text": txt})
         last_end = end
     return cleaned
-
 
 
 def _extract_hardsub_ocr_cues(
@@ -1364,7 +1493,16 @@ def _extract_hardsub_ocr_cues(
     from config import extract_json_object, gemini_generate_with_fallback, chat_json, run_cancellable_subprocess
 
     probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)],
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(video_path),
+        ],
         capture_output=True,
         text=True,
         timeout=15,
@@ -1443,7 +1581,9 @@ def _extract_hardsub_ocr_cues(
 
                 active_key = quota.current_key(llm_cfg.api_key)
                 active_model = quota.current_model(llm_cfg.vision_model or llm_cfg.model)
-                client = genai.Client(api_key=active_key, http_options={"timeout": 120000, "retry_options": {"attempts": 1}})
+                client = genai.Client(
+                    api_key=active_key, http_options={"timeout": 120000, "retry_options": {"attempts": 1}}
+                )
                 parts: list = [prompt]
                 for idx, (ts, p_img) in enumerate(chunk):
                     parts.append(f"frame_{idx} ({ts:.2f}s)")
@@ -1463,7 +1603,9 @@ def _extract_hardsub_ocr_cues(
             for idx, (ts, p_img) in enumerate(chunk):
                 content.append({"type": "text", "text": f"frame_{idx} ({ts:.2f}s)"})
                 b64 = base64.b64encode(p_img.read_bytes()).decode("ascii")
-                content.append({"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}", "detail": "auto"}})
+                content.append(
+                    {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}", "detail": "auto"}}
+                )
             resp = chat_json(
                 client,
                 model=model_name,
@@ -1642,7 +1784,9 @@ def extract_accurate_source_srt(
             progress_cb(0.45, f"Nhận dạng thoại chính xác theo từng từ (Whisper {chosen_model})")
 
         def run_whisper(device: str, model_name: str):
-            engine = WhisperModel(model_name, device=device, compute_type="int8", cpu_threads=max(4, min(16, os.cpu_count() or 4)))
+            engine = WhisperModel(
+                model_name, device=device, compute_type="int8", cpu_threads=max(4, min(16, os.cpu_count() or 4))
+            )
             kwargs = {
                 "vad_filter": True,
                 "vad_parameters": {"min_silence_duration_ms": 300, "speech_pad_ms": 150},

@@ -112,12 +112,18 @@ def _narration_signature(cfg: ReviewConfig, script: ReviewScript) -> str:
             review_intro_duration(cfg),
             cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0,
             cfg.video.fps,
-            cfg.omnivoice.model_dump(
-                mode="json", exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
-            ),
+            cfg.omnivoice.model_dump(mode="json", exclude=cfg.omnivoice.cache_exclusions()),
             stamps,
             [
-                (s.segment_id, s.clip_indices, s.narration_text, s.voice_id, s.emotion_tag, s.pause_ms, s.editorial)
+                (
+                    s.segment_id,
+                    s.clip_indices,
+                    s.narration_text,
+                    s.voice_id,
+                    s.emotion_tag,
+                    s.pause_ms,
+                    s.editorial,
+                )
                 for s in script.segments
             ],
         ]
@@ -242,10 +248,15 @@ def _match_sentences(
             for row in response.get("matches", []):
                 if isinstance(row, dict) and type(row.get("id")) is int and row["id"] in valid:
                     matches[row["id"]] = row
-        except (quota.QuotaStop, RenderCancelledError):
+        except RenderCancelledError:
             raise
-        except Exception:
+        except quota.QuotaStop:
+            quota.warn("Hết hạn mức khi ghép câu. Giữ giọng đã tạo và đánh dấu các cảnh còn lại để duyệt.")
+            break
+        except Exception as exc:
             quota.warn("Chưa đối chiếu hết câu với hình. Cần duyệt lại các mốc gợi ý.")
+            if quota.retryable(exc):
+                break
             continue
     return matches
 
@@ -269,6 +280,59 @@ def suggested_cut(
         round(start + length, 3),
         label,
     )
+
+
+def fit_clone_rows(cfg, groups, cancel_event=None):
+    """Small per-row corrections for imported boards in Auto mode only.
+    Keep raw audio and never extend the source interval or cut off the last syllable."""
+    if cfg.duration_mode != "auto" or cfg.omnivoice.mode != "local":
+        return 0.0
+    from tts_omnivoice import _read_audio
+    from tempfile import TemporaryDirectory
+    import studio_quota as quota
+    import numpy as np
+
+    saved = 0.0
+    for parent, lines, clips in groups:
+        if len(clips) != 1 or not lines:
+            continue
+        check_cancelled(cancel_event)
+        old = sum(line.actual_audio_sec for line in lines)
+        capacity = clips[0].duration
+        if capacity <= 0 or capacity >= old * 0.875:
+            continue
+        ratio = max(1.025, 0.893 * old / capacity)
+        problem = (
+            f"Lời ở dòng {parent.segment_id} vượt khoảng hình trong bảng. Tăng tốc đọc hoặc rút gọn dòng này."
+        )
+        if ratio > 1.10:
+            raise ValueError(problem)
+        with TemporaryDirectory(dir=Path(lines[0].audio_path).parent) as temp:
+            ready = []
+            for n, line in enumerate(lines):
+                check_cancelled(cancel_event)
+                source = Path(line.audio_path)
+                pending = Path(temp) / f"fit_{n}.wav"
+                result, new_duration = _read_audio(source, pending, cancel_event, tempo=ratio)
+                if not len(result) or not np.isfinite(result).all() or not np.any(np.abs(result) >= 1 / 32768):
+                    raise ValueError(problem)
+                ready.append((line, pending, source.with_suffix(".fit.wav"), new_duration))
+            actual = sum(r[3] for r in ready)
+            if actual * 0.87 > capacity:
+                raise ValueError(problem)
+            for line, pending, target, duration in ready:
+                pending.replace(target)
+                factor = duration / line.actual_audio_sec
+                line.sub_timings = [
+                    {**cue, "start_offset": cue["start_offset"] * factor, "end_offset": cue["end_offset"] * factor}
+                    for cue in line.sub_timings
+                ]
+                line.audio_path = str(target)
+                line.actual_audio_sec = duration
+                line.editorial["clone_tempo"] = round(ratio, 4)
+            saved += old - actual
+            quota.progress(f"OmniVoice · dòng {parent.segment_id} · căn nhịp {ratio:.3f}× để giữ đúng mốc hình.")
+    return saved
 
 
 def prepare_timeline(
@@ -345,8 +409,20 @@ def prepare_timeline(
         output_name_prefix=f"{narration_signature}_",
     )
     check_cancelled(cancel_event)
-    suggestions = _match_sentences(
-        cfg.model_copy(update={"content_type": original.content_type}), groups, evidence, progress
+    if original.notes.get("imported"):
+        adjusted = fit_clone_rows(cfg, groups, cancel_event)
+        if adjusted:
+            narration.target_duration_sec = round(
+                sum(line.actual_audio_sec for line in segments)
+                + review_intro_duration(cfg)
+                + (cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0)
+            )
+    suggestions = (
+        {}
+        if original.notes.get("imported")
+        else _match_sentences(
+            cfg.model_copy(update={"content_type": original.content_type}), groups, evidence, progress
+        )
     )
     saved = {}
     if existing and existing.source_signature == source_signature:
@@ -365,6 +441,8 @@ def prepare_timeline(
     for parent, sentences, options in groups:
         allowed = {clip.index: clip for clip in options}
         fallback = _fallback_ranges(sentences, options)
+        # Respect the imported source interval, even when a row holds several sentences.
+        total_voice = sum(s.actual_audio_sec for s in sentences)
         for sentence, (default_clip, default_start) in zip(sentences, fallback):
             check_cancelled(cancel_event)
             proposal = suggestions.get(sentence.segment_id, {})
@@ -396,6 +474,8 @@ def prepare_timeline(
             if not cut:
                 length = sentence.actual_audio_sec
                 wanted = min(length * cfg.video.speed_factor, cfg.clips.max_clip_sec)
+                if original.notes.get("imported"):
+                    wanted = min(wanted, default_clip.duration * length / total_voice)
                 for option, prefer, ai in choices:
                     lo = max(last_end, option.start)
                     size = min(wanted, option.end - lo)
@@ -412,7 +492,14 @@ def prepare_timeline(
                             at = max(lo, min(anchor - size * 0.43, option.end - size))
                     if not legal(at, at + size):
                         continue
-                    label = "AI · " + reason if ai and at - 0.05 <= prefer <= at + size + 0.05 else "Cần duyệt cảnh"
+                    label = (
+                        "AI · " + reason if ai and at - 0.05 <= prefer <= at + size + 0.05 else "Cần duyệt cảnh"
+                    )
+                    if original.notes.get("gaps"):
+                        label = "Cần duyệt mạch phim vì có cảnh thiếu cả hình và thoại"
+                    if original.notes.get("imported"):
+                        ref = evidence.get(str(option.index), {})
+                        label = "Cần duyệt " + ref.get("board_code", "") + " · " + ref.get("board_check", "")
                     if unsupported:
                         label = "Cần kiểm tra lời · " + reason
                     cut = TimelineCut(
@@ -425,6 +512,10 @@ def prepare_timeline(
                     )
                     break
                 if cut is None:
+                    if original.notes.get("imported"):
+                        raise ValueError(
+                            f"Lời ở dòng {parent.segment_id} vượt khoảng hình trong bảng. Tăng tốc đọc hoặc rút gọn dòng này."
+                        )
                     if cfg.grounded and original.notes.get("grounded"):
                         raise ValueError(
                             f"Câu {sentence.segment_id} dài hơn cảnh đã xác minh. Rút gọn lời hoặc tăng nhẹ tốc độ đọc để giữ đúng hình."
@@ -554,7 +645,12 @@ def verify_narration(cfg, timeline, progress=None):
         changes = audio_differences(seg.narration_text, " ".join(heard))
         if changes:
             differences.append(
-                [seg.segment_id, seg.narration_text, " ".join(heard), " · ".join(a + " → " + b for a, b in changes)]
+                [
+                    seg.segment_id,
+                    seg.narration_text,
+                    " ".join(heard),
+                    " · ".join(a + " → " + b for a, b in changes),
+                ]
             )
     (cfg.output_dir / "speech_check.json").write_text(
         json.dumps(differences, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -749,7 +845,10 @@ def export_timeline(
         )
     if pending and not allow_draft:
         raise ValueError(
-            "Cần kiểm tra và lưu cảnh cho câu " + ", ".join(pending[:12]) + ("…" if len(pending) > 12 else "") + "."
+            "Cần kiểm tra và lưu cảnh cho câu "
+            + ", ".join(pending[:12])
+            + ("…" if len(pending) > 12 else "")
+            + "."
         )
     durations = [end - start for start, end in output_spans(cfg, timeline)]
     for cut, duration in zip(timeline.cuts, durations):
@@ -801,7 +900,9 @@ def export_timeline(
         float(t["duration"]) for t in _probe_streams(output, cancel_event) if t["codec_type"] in ("video", "audio")
     ]
     limit = math.floor(min(tracks) * 1000) / 1000
-    line_width = get_aspect_subtitle_profile(cfg.video.width, cfg.video.height, cfg.subtitles)["max_chars_per_line"]
+    line_width = get_aspect_subtitle_profile(cfg.video.width, cfg.video.height, cfg.subtitles)[
+        "max_chars_per_line"
+    ]
     for lang, src in list(subtitles.items()):
         if lang.startswith("_"):
             continue

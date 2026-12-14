@@ -150,8 +150,7 @@ def discover_gemini_models(
             discovered = [
                 x
                 for x in sorted(set(ids), key=gemini_model_sort_key)
-                if x.startswith(("gemini-", "gemma-"))
-                and not re.search(GEMINI_EXCLUDE_RE, x.lower())
+                if x.startswith(("gemini-", "gemma-")) and not re.search(GEMINI_EXCLUDE_RE, x.lower())
             ]
     except Exception:
         discovered = []
@@ -169,8 +168,11 @@ _VERIFIED_CACHE: Dict[str, tuple[float, List[str]]] = {}
 _DEAD_MODELS: Dict[tuple[str, str], tuple[float, str]] = {}
 
 
-def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0) -> None:
+def mark_gemini_model_dead(
+    api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0
+) -> None:
     import hashlib
+
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     if not clean:
@@ -187,6 +189,7 @@ def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "un
 
 def is_gemini_model_dead(api_key: Optional[str], model: str) -> Optional[str]:
     import hashlib
+
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     now = time.monotonic()
@@ -519,6 +522,8 @@ class OmniVoiceConfig(BaseModel):
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
+    clone_preset: Literal["turbo", "fast", "standard"] = "fast"
+    cpu_threads: int = Field(default=0, ge=0, le=32)
     num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
     speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
@@ -530,6 +535,12 @@ class OmniVoiceConfig(BaseModel):
     ref_text: Optional[str] = Field(default=os.getenv("OMNIVOICE_REF_TEXT") or None)
     voice_prompt_cache: Optional[str] = Field(default=os.getenv("OMNIVOICE_PROMPT_CACHE") or None)
     instruct: Optional[str] = Field(default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, young adult")
+
+    def cache_exclusions(self):
+        fields = {"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
+        if self.mode != "local":
+            fields.update({"cpu_threads", "clone_preset"})
+        return fields
 
     # Multi-voice registry (voice_id -> VoiceProfile)
     voices: Dict[str, VoiceProfile] = Field(default_factory=dict)

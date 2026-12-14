@@ -50,7 +50,7 @@ def extract_clip_keyframes(
             "-frames:v",
             "1",
             "-vf",
-            "scale=512:-2",
+            "scale=896:-2",
             "-q:v",
             "5",
             str(out_jpg),
@@ -73,6 +73,8 @@ def _vision_prompt(language: str, batch=()) -> str:
             'Return only JSON {"descriptions":{"1":"<color>"}}. If you cannot see an image, return UNKNOWN.'
         )
     return (
+        f"Expected clip IDs: {[i for i, _ in batch]}. Describe every ID separately. Keep each observation under 32 words. "
+        "Distinguish narrator captions from character dialogue. Do not treat reviews as direct quotations. "
         "Use the supplied integer clip_index as the JSON key, never the timestamp. "
         'For every image, transcribe the exact legible burned-in dialogue after "SUB". '
         "Ignore watermarks, links and channel logos. Do not supply missing text. "
@@ -90,40 +92,90 @@ def _vision_prompt(language: str, batch=()) -> str:
     )
 
 
+MISSING = "[NO_VISUAL] Khung hình chưa đọc được."
+
+
 def _extract_descriptions(data, batch):
+    """Never map by response position. Timestamps must refer to a unique requested frame."""
     allowed = {i for i, _ in batch}
-    if isinstance(data, list):
-        rows = data
-    else:
-        rows = None
-        for key in ("descriptions", "clips", "scenes", "results"):
-            if key in data:
-                rows = data[key]
-                break
-        if rows is None:
-            rows = data
+    frames = {}
+    for i, paths in batch:
+        for p in paths:
+            m = re.fullmatch(r"(\d+(?:\.\d+)?)s", p.stem.split("_")[-1])
+            if m:
+                frames.setdefault(float(m[1]), set()).add(i)
+    rows = data
+    if isinstance(data, dict):
+        rows = next((data[k] for k in ("descriptions", "clips", "scenes", "results") if k in data), data)
+    keys = ("clip_index", "clip_id", "scene_id", "id", "index")
+
+    def ident(row):
+        return next((row[k] for k in keys if k in row), None)
+
+    if isinstance(rows, dict) and ident(rows) is not None:
+        rows = [rows]
     if isinstance(rows, list):
-        rows = {
-            str(r.get("clip_index", r.get("id", r.get("index")))): r.get("description", r.get("text"))
-            for r in rows
-            if isinstance(r, dict)
-        }
-    if not isinstance(rows, dict):
+        entries = [(ident(row), row) for row in rows if isinstance(row, dict)]
+    elif isinstance(rows, dict):
+        entries = list(rows.items())
+    else:
         return {}
+
+    def flatten(value):
+        if isinstance(value, list):
+            return " ".join(filter(None, (flatten(v) for v in value)))
+        if isinstance(value, dict):
+            s = next(
+                (
+                    flatten(value[k])
+                    for k in (
+                        "description",
+                        "visual_description",
+                        "visual",
+                        "observations",
+                        "text",
+                        "action",
+                        "color",
+                    )
+                    if value.get(k)
+                ),
+                "",
+            )
+            sub = value.get("subtitle")
+            if sub and isinstance(sub, str):
+                s += " SUB " + sub
+            ts = value.get("timestamp")
+            if ts and s and re.fullmatch(r"\d+(\.\d+)?s?", str(ts)):
+                s = str(ts).rstrip("s") + "s " + s
+            return s.strip()
+        return value.strip() if isinstance(value, str) else ""
+
     result = {}
-    for key, val in rows.items():
-        if isinstance(val, list):
-            val = " ".join(str(v) for v in val if v)
-        elif isinstance(val, dict):
-            val = " ".join(str(v) for v in val.values() if v)
-        if not isinstance(val, str) or not val.strip() or val.strip().lower() in {"unknown", "n/a", "none", "null"}:
+    for key, val in entries:
+        text = flatten(val)
+        if not text or text.casefold() in {"unknown", "n/a", "none", "null", "...", "không rõ"}:
             continue
         k = str(key).strip()
-        m = re.fullmatch(r"(?:clip(?:_index)?[\s:_-]*)?(\d+)", k, re.I)
+        m = re.fullmatch(r"(?:(?:clip(?:_index|_id)?|scene|c|cảnh)[\s:_-]*)?(\d+)", k, re.I)
+        ts = re.fullmatch(r"(\d+(?:\.\d+)?)s", k, re.I)
         if m and int(m[1]) in allowed:
-            result[int(m[1])] = val.strip()
-        elif len(batch) == 1 and len(rows) == 1 and re.fullmatch(r"\d+(?:\.\d+)?s|color|description", k, re.I):
-            result[batch[0][0]] = val.strip()
+            index = int(m[1])
+            if isinstance(val, dict) and ident(val) is not None and str(ident(val)) != k:
+                continue
+        elif ts:
+            matches = frames.get(float(ts[1]), set())
+            if len(matches) == 1:
+                index = next(iter(matches))
+                text = k + " " + text
+            elif len(batch) == 1 and not frames:
+                index = batch[0][0]
+            else:
+                continue
+        elif len(batch) == 1 and len(entries) == 1 and k.lower() in {"color", "description", "visual"}:
+            index = batch[0][0]
+        else:
+            continue
+        result[index] = (result.get(index, "") + " " + text).strip()
     return result
 
 
@@ -134,6 +186,13 @@ def _clip_label(index, lines):
     )
 
 
+def _parse_visual_json(raw, batch):
+    stripped = (raw or "").strip()
+    if stripped.startswith("["):
+        return _extract_descriptions(json.loads(stripped), batch)
+    return _extract_descriptions(extract_json_object(stripped), batch)
+
+
 def _describe_batch_openai(
     llm_cfg: LLMConfig,
     batch: List[tuple[int, List[Path]]],
@@ -142,7 +201,7 @@ def _describe_batch_openai(
 ) -> Dict[int, str]:
     from openai import OpenAI
 
-    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=120, max_retries=0)
+    client = OpenAI(api_key=llm_cfg.api_key, base_url=llm_cfg.base_url, timeout=55, max_retries=0)
     model_name = llm_cfg.vision_model or llm_cfg.model
 
     content: list[dict] = [
@@ -174,8 +233,7 @@ def _describe_batch_openai(
         response_format={"type": "json_object"},
         messages=[{"role": "user", "content": content}],  # type: ignore[arg-type]
     )
-    data = extract_json_object(resp.choices[0].message.content)
-    return _extract_descriptions(data, batch)
+    return _parse_visual_json(resp.choices[0].message.content, batch)
 
 
 def _describe_batch_gemini(
@@ -188,9 +246,7 @@ def _describe_batch_gemini(
     from google.genai import types
 
     active_key = quota.current_key(llm_cfg.api_key)
-    client = genai.Client(
-        api_key=active_key, http_options={"timeout": 150000, "retry_options": {"attempts": 1}}
-    )
+    client = genai.Client(api_key=active_key, http_options={"timeout": 45000, "retry_options": {"attempts": 1}})
     model_name = quota.current_model(llm_cfg.vision_model or llm_cfg.model)
 
     parts: list = [_vision_prompt(language, batch)]
@@ -209,8 +265,7 @@ def _describe_batch_gemini(
             response_mime_type="application/json",
         ),
     )
-    data = extract_json_object(resp.text)
-    return _extract_descriptions(data, batch)
+    return _parse_visual_json(resp.text, batch)
 
 
 def analyze_clips_with_vision(
@@ -219,7 +274,7 @@ def analyze_clips_with_vision(
     llm_cfg: LLMConfig,
     frames_dir: Path,
     language: str = "vi",
-    batch_size: int = 12,
+    batch_size: int = 4,
     *,
     transcript=None,
     require_all=False,
@@ -231,154 +286,114 @@ def analyze_clips_with_vision(
 
     descriptions = {}
     model = llm_cfg.vision_model or llm_cfg.model
-    # Only decode the current group. A blocked service must not cost a full film of decoding.
+    send = _describe_batch_gemini if llm_cfg.provider == "gemini" else _describe_batch_openai
     stamp = video_path.stat()
-    groups = [(i, clips[i : i + batch_size]) for i in range(0, len(clips), batch_size)]
-
-    def _run_group(item):
-        i, group = item
-        check_cancelled(cancel_event)
-        lines = {
-            c.index: [
-                f"{t['start']:.2f}–{t['end']:.2f}s {t['text']}"
-                for t in (transcript or [])
-                if t["end"] > c.start and t["start"] < c.end
-            ]
-            for c in group
-        }
-        signature = [
-            lines,
-            stamp.st_size,
-            stamp.st_mtime_ns,
-            language,
-            llm_cfg.provider,
-            llm_cfg.base_url,
-            model,
-            _vision_prompt(language),
-            FRAME_RATIOS,
-            [(c.index, c.start, c.end) for c in group],
+    identity = [
+        stamp.st_size,
+        stamp.st_mtime_ns,
+        video_path.name,
+        language,
+        llm_cfg.provider,
+        llm_cfg.base_url,
+        model,
+        _vision_prompt(language),
+        FRAME_RATIOS,
+        896,
+    ]
+    lines = {
+        c.index: [
+            f"{t['start']:.2f}–{t['end']:.2f}s {t['text']}"
+            for t in (transcript or [])
+            if t["end"] > c.start and t["start"] < c.end and str(t["text"]).strip()
         ]
+        for c in clips
+    }
+    signatures = {c.index: [identity, c.index, c.start, c.end, lines[c.index]] for c in clips}
+    todo = []
+    for c in clips:
+        cached = quota.cache("frame6", signatures[c.index], lambda: None, reuse=True)
+        if isinstance(cached, str) and cached.strip() and cached != MISSING:
+            descriptions[c.index] = cached
+        else:
+            todo.append(c)
+    size = max(1, min(4, batch_size))
+    failures = 0
+    exhausted = None
 
-        def describe():
-            with ThreadPoolExecutor(max_workers=min(6, len(group))) as pool:
-                images = list(
-                    pool.map(lambda c: extract_clip_keyframes(video_path, c, frames_dir, cancel_event), group)
-                )
-            batch = [(c.index, paths) for c, paths in zip(group, images) if paths]
-            check_cancelled(cancel_event)
-            if not batch:
-                raise ValueError("Không trích được khung hình. Kiểm tra FFmpeg và tệp phim.")
-            send = _describe_batch_gemini if llm_cfg.provider == "gemini" else _describe_batch_openai
+    def request(pairs, retry=False):
+        nonlocal failures, exhausted
+        if not pairs or exhausted or failures >= 2:
+            return
+        check_cancelled(cancel_event)
+        ids = [idx for idx, _ in pairs]
+        label = ", ".join(map(str, ids))
 
-            def ask(selected):
-                def _call():
-                    res = (
-                        send(llm_cfg, selected, language, lines)
-                        if transcript
-                        else send(llm_cfg, selected, language)
-                    )
-                    if not res:
-                        raise ValueError("empty vision descriptions")
-                    return res
+        def call():
+            res = (
+                send(llm_cfg, pairs, language, {idx: lines[idx] for idx in ids})
+                if transcript
+                else send(llm_cfg, pairs, language)
+            )
+            if not res and len(pairs) == 1 and not retry and not lines[ids[0]]:
+                raise ValueError("empty vision descriptions")
+            return res or {}
 
-                return quota.ai_call(
-                    llm_cfg,
-                    f"Đọc hình {i + 1}–{i + len(group)}",
-                    _call,
-                    model,
-                )
-
-            try:
-                out = ask(batch)
-            except RenderCancelledError:
+        try:
+            response = quota.ai_call(llm_cfg, ("Đọc lại cảnh " if retry else "Đọc hình ") + label, call, model)
+        except RenderCancelledError:
+            raise
+        except quota.QuotaStop as exc:
+            exhausted = exc
+            return
+        except Exception as exc:
+            if not quota.retryable(exc) and not isinstance(exc, json.JSONDecodeError):
                 raise
-            except quota.QuotaStop as qexc:
-                if not transcript and len(groups) == 1 and not descriptions:
-                    raise
-                try:
-                    from studio_log import log_event
-                    log_event("Đọc hình", f"Chạm hạn mức ({qexc.reason}), dùng thoại/mô tả dự phòng để không dừng render.", level="WARN")
-                except Exception:
-                    pass
-                out = {}
-            except Exception:
-                if len(groups) == 1 and not transcript and require_all:
-                    raise ValueError("Model chưa mô tả đủ từng cảnh. Hãy thử model hỗ trợ ảnh và JSON.")
-                out = {}
-            missing = [pair for pair in batch if not out.get(pair[0])]
-            if missing and require_all and out:
-                try:
-                    out.update(ask(missing))
-                except RenderCancelledError:
-                    raise
-                except (quota.QuotaStop, Exception):
-                    pass
-            if require_all and not out:
-                if len(groups) == 1 and not transcript:
-                    raise ValueError("Model chưa mô tả đủ từng cảnh. Hãy thử model hỗ trợ ảnh và JSON.")
-                for c in group:
-                    out[c.index] = f"{c.start:.2f}s Khung hình chuyển cảnh hoặc chưa đọc được."
-                quota.warn("Một nhóm cảnh chuyển nhanh hoặc bị giới hạn nội dung được điền mô tả mặc định.")
-            if require_all and any(not out.get(c.index) for c in group):
-                for c in group:
-                    if not out.get(c.index):
-                        out[c.index] = f"{c.start:.2f}s Khung hình chuyển cảnh hoặc tối."
-                quota.warn("Một số khung hình tối hoặc chuyển cảnh được điền mô tả mặc định.")
-            return out
+            failures += 1
+            quota.progress(f"Chưa nhận đủ dữ liệu hình ở cảnh {label} · {type(exc).__name__}")
+            return
+        check_cancelled(cancel_event)
+        gained = 0
+        for idx in ids:
+            desc = response.get(idx, response.get(str(idx)))
+            if isinstance(desc, str) and desc.strip() and desc != MISSING:
+                descriptions[idx] = quota.cache("frame6", signatures[idx], lambda: desc.strip())
+                gained += 1
+        failures = 0 if gained else failures + 1
 
-        return group, quota.cache(
-            "vision",
-            signature,
-            describe,
-            lambda data: bool(data) and (not require_all or len(data) == len(group)),
+    for pos in range(0, len(todo), size):
+        group = todo[pos : pos + size]
+        check_cancelled(cancel_event)
+        if failures >= 2 or exhausted:
+            break
+        with ThreadPoolExecutor(max_workers=min(4, len(group))) as pool:
+            files = list(
+                pool.map(lambda c: extract_clip_keyframes(video_path, c, frames_dir, cancel_event), group)
+            )
+        batch = [(c.index, paths) for c, paths in zip(group, files) if paths]
+        request(batch)
+        missing = [(idx, paths) for idx, paths in batch if idx not in descriptions]
+        for offset in range(0, len(missing), 2):
+            subset = missing[offset : offset + 2]
+            request([(idx, paths[::2] if len(paths) > 2 else paths[:1]) for idx, paths in subset], True)
+        quota.progress(f"Đã lưu hình {len(descriptions)}/{len(clips)} cảnh")
+    check_cancelled(cancel_event)
+    absent = [c.index for c in clips if c.index not in descriptions]
+    if absent:
+        has_voice = any(lines.values())
+        if exhausted and not has_voice and not descriptions:
+            raise exhausted
+        if not has_voice and require_all and (not descriptions or failures >= 2 or exhausted):
+            if exhausted:
+                raise exhausted
+            raise quota.ScriptPause(
+                "Đọc hình",
+                "Thiếu hình và thoại ở cảnh "
+                + ", ".join(map(str, absent[:8]))
+                + ". Kiểm tra model ảnh, FFmpeg hoặc thêm SRT khớp bản cắt.",
+            )
+        quota.warn(
+            f"Thiếu hình ở {len(absent)}/{len(clips)} cảnh. Chỉ dùng lời thoại cùng mốc nếu có, bỏ cảnh thiếu cả hai."
         )
-
-    from config import split_api_keys
-    _key_count = len(split_api_keys(llm_cfg.api_key))
-    workers = min(2, _key_count) if (llm_cfg.provider == "gemini" and len(groups) > 1 and _key_count > 1) else 1
-    if workers > 1:
-        with ThreadPoolExecutor(max_workers=workers) as batch_pool:
-            import contextvars
-            futs = [batch_pool.submit(contextvars.copy_context().run, _run_group, g) for g in groups]
-            for fut in futs:
-                try:
-                    group, result = fut.result()
-                    descriptions.update({int(k): str(v) for k, v in result.items() if v})
-                    if len(result) < len(group):
-                        quota.warn("Đọc hình thiếu một số cảnh. Kiểm tra các đoạn được đánh dấu ở Timeline.")
-                except RenderCancelledError:
-                    raise
-                except quota.QuotaStop:
-                    if not transcript and not descriptions and len(groups) == 1:
-                        raise
-                    quota.warn("Hạn mức đọc hình đã đầy, các cảnh còn lại dùng lời thoại/mô tả dự phòng.")
-                    for c in clips:
-                        descriptions.setdefault(c.index, f"{c.start:.2f}s Cảnh theo lời thoại/phụ đề.")
-                    break
-                except Exception:
-                    if require_all:
-                        raise
-                    quota.warn("Không đọc đủ khung hình. Đang dựa vào dữ liệu thoại còn lại, cần duyệt cảnh.")
-                    break
-    else:
-        for g in groups:
-            try:
-                group, result = _run_group(g)
-                descriptions.update({int(k): str(v) for k, v in result.items() if v})
-                if len(result) < len(group):
-                    quota.warn("Đọc hình thiếu một số cảnh. Kiểm tra các đoạn được đánh dấu ở Timeline.")
-            except RenderCancelledError:
-                raise
-            except quota.QuotaStop:
-                if not transcript and not descriptions and len(groups) == 1:
-                    raise
-                quota.warn("Hạn mức đọc hình đã đầy, các cảnh còn lại dùng lời thoại/mô tả dự phòng.")
-                for c in clips:
-                    descriptions.setdefault(c.index, f"{c.start:.2f}s Cảnh theo lời thoại/phụ đề.")
-                break
-            except Exception:
-                if require_all:
-                    raise
-                quota.warn("Không đọc đủ khung hình. Đang dựa vào dữ liệu thoại còn lại, cần duyệt cảnh.")
-                break
+        if require_all:
+            descriptions.update({idx: MISSING for idx in absent})
     return descriptions

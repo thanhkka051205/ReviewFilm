@@ -93,14 +93,14 @@ function opts(id, items, v) {
   if (v !== undefined && items.some((k) => (Array.isArray(k) ? k[0] : k) == v))
     select.value = v;
 }
-async function request(url, body) {
+async function request(url, body, method = "POST") {
   let form = body instanceof FormData,
     r = await fetch(
       url,
       body === undefined
         ? {}
         : {
-            method: "POST",
+            method,
             headers: {
               "X-Studio": "4",
               ...(form ? {} : { "Content-Type": "application/json" }),
@@ -126,7 +126,7 @@ function route() {
   const page = ["ai", "projects", "voice"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "studio";
-  all("section").forEach((s) => (s.hidden = s.id != page));
+  all("main > section").forEach((s) => (s.hidden = s.id != page));
   all("nav a").forEach((a) =>
     a.classList.toggle("on", a.dataset.page === page),
   );
@@ -183,9 +183,14 @@ function showProjectList() {
   all("[data-del]").forEach(
     (el) =>
       (el.onclick = attempt(async () => {
-        if (inFlight || uploading) throw Error("Hãy đợi tác vụ đang chạy hoàn tất.");
+        if (inFlight || uploading)
+          throw Error("Hãy đợi tác vụ đang chạy hoàn tất.");
         const p = data.projects.find((x) => x.id === el.dataset.del);
-        if (!p || !confirm(`Xóa vĩnh viễn dự án "${p.name}" và toàn bộ tệp đã tạo?`)) return;
+        if (
+          !p ||
+          !confirm(`Xóa vĩnh viễn dự án "${p.name}" và toàn bộ tệp đã tạo?`)
+        )
+          return;
         await deleteProjectById(p.id);
       })),
   );
@@ -264,8 +269,7 @@ async function saveCurrentProject() {
   if (!cur) throw Error("Chưa mở dự án nào.");
   if (dirty) await run("lines");
   const res = await request(`/api/project/${cur.id}/save`, {
-    method: "POST",
-    body: JSON.stringify({ settings: payload() }),
+    settings: settings(),
   });
   cur = res.project;
   await refresh();
@@ -273,7 +277,7 @@ async function saveCurrentProject() {
   toast(res.message || "Đã lưu dự án.");
 }
 async function deleteProjectById(id) {
-  const res = await request(`/api/project/${id}`, { method: "DELETE" });
+  const res = await request(`/api/project/${id}`, {}, "DELETE");
   queue = queue.filter((q) => q.id !== id);
   if (cur?.id === id) {
     dirty = false;
@@ -306,6 +310,18 @@ async function openProject(id, restore = false) {
   $("title").placeholder = cur?.name || "Tự lấy tên theo phim";
   renderQueue();
   vis("saveProject", Boolean(cur));
+  put(
+    "boardInfo",
+    cur?.imported
+      ? "Đã giữ mốc từ JSON. Bấm Tạo giọng và timeline để căn từng câu. Mốc ước tính cần duyệt."
+      : cur?.missing?.length
+        ? "Thiếu đối chiếu hình tại " +
+          cur.missing.length +
+          " cảnh. Đã bỏ qua " +
+          cur.gaps.length +
+          " cảnh không có cả thoại. Xem báo cáo kiểm tra."
+        : "Nhập lời và mốc của đúng bản phim rồi tạo giọng, không cần khóa AI.",
+  );
   vis("deleteProject", Boolean(cur));
   vis("written", cur?.lines?.length > 0 || cur?.draft?.length > 0);
   vis("timeline", cur?.cuts?.length > 0);
@@ -510,6 +526,11 @@ function voiceChanged(restoreModel, speaker) {
     d = data.voices[k];
   opts("voice_model", Object.keys(d.models), restoreModel);
   vis("refBox", k == "local");
+  put(
+    "revoice",
+    k === "local" ? "Thu lại riêng câu này" : "Đọc lại lời đã sửa",
+  );
+  vis("cloneRetakeHint", k === "local");
   vis("piperBox", k == "piper_tts");
   vis("regionBox", k == "azure_tts");
   vis("voiceKeyBox", d.key);
@@ -552,10 +573,13 @@ function optionsChanged() {
   ranges();
 }
 const ids =
-    "title genre style characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model vision_model worker_count ai_rpm tts_rpm retries".split(
+    "title genre style characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model vision_model worker_count ai_rpm tts_rpm retries clone_device clone_preset cpu_threads".split(
       " ",
     ),
-  flags = "strict intro outro zoom metadata vision economy grounded".split(" ");
+  flags =
+    "strict intro outro zoom metadata vision economy grounded search_names".split(
+      " ",
+    );
 function settings() {
   let k = val("voice_provider"),
     v = ["api", "elevenlabs_tts"].includes(k)
@@ -579,6 +603,8 @@ function settings() {
 }
 function applyDefaultVoice(dv) {
   if (!dv || !dv.ref) return;
+  ++uploadVersion.ref;
+  resetBench();
   ref = dv.ref;
   $("reference_text").value = dv.reference_text || "";
   $("consent").checked = !!dv.consent;
@@ -587,8 +613,13 @@ function applyDefaultVoice(dv) {
   vis("clearDefaultVoice", true);
 }
 function loadSettings(s) {
+  resetBench();
+  $("clone_preset").value = "fast";
+  $("clone_device").value = "default";
+  $("cpu_threads").value = "0";
   $("profile").value = "";
-  if (!ref && data?.defaults?.default_voice) applyDefaultVoice(data.defaults.default_voice);
+  if (!ref && data?.defaults?.default_voice)
+    applyDefaultVoice(data.defaults.default_voice);
   music = s.music || "";
   put("musicState", music ? "Dùng tệp nhạc của dự án." : "");
   $("music").value = "";
@@ -601,10 +632,13 @@ function loadSettings(s) {
     voiceChanged(s.voice_model, s.voice);
   }
   for (let id of ids) if (s[id] !== undefined) $(id).value = s[id];
-  if (!["large-v3-turbo", "large-v3", "medium"].includes($("whisper").value)) $("whisper").value = "large-v3-turbo";
+  benchHint();
+  if (!["large-v3-turbo", "large-v3", "medium"].includes($("whisper").value))
+    $("whisper").value = "large-v3-turbo";
   for (let k of ["story_url", "story_context", "characters", "ranges"])
     $(k).value = s[k] || "";
   $("source_audio").value = s.source_audio || "auto";
+  $("search_names").checked = !!s.search_names;
   $("grounded").checked = s.grounded !== false;
   for (let id of flags) if (s[id] !== undefined) $(id).checked = s[id];
   $("series").value = s.series ? "1" : "";
@@ -682,7 +716,15 @@ function setBusy(id) {
   vis("working", !!id);
   all(".run").forEach((b) => (b.disabled = !!id));
   $("cancel").disabled = id === "sending";
-  for (let key of ["profile", "resumeJob", "switchLocal", "setupPiper"])
+  for (let key of [
+    "profile",
+    "resumeJob",
+    "switchLocal",
+    "setupPiper",
+    "loadBoard",
+    "saveProject",
+    "deleteProject",
+  ])
     $(key).disabled = !!id;
   vis("rescue", !id && !!cur?.recovery);
 }
@@ -702,12 +744,15 @@ async function watch(id) {
           `${j.rows.filter((r) => r.ok).length}/${j.rows.length} phim · Đang xử lý`,
       );
       const wasOpen = new Set(
-        [...$("progress").querySelectorAll("details.logBox[open]")].map((el) => el.dataset.idx),
+        [...$("progress").querySelectorAll("details.logBox[open]")].map(
+          (el) => el.dataset.idx,
+        ),
       );
       $("progress").innerHTML = j.rows
         .map((r, idx) => {
           const logs = (r.logs || []).slice(-120);
-          const openAttr = r.ok === false || wasOpen.has(String(idx)) ? "open" : "";
+          const openAttr =
+            r.ok === false || wasOpen.has(String(idx)) ? "open" : "";
           const logHtml = logs.length
             ? `<details class="logBox" data-idx="${idx}" ${openAttr} style="margin:6px 0 10px"><summary style="cursor:pointer;font-size:12px;color:#555">Log chi tiết (${logs.length} dòng) · <button type="button" class="copyLogBtn" data-idx="${idx}" style="font-size:11px;padding:1px 6px">Sao chép log</button></summary><pre style="max-height:190px;overflow:auto;background:#111;color:#e5e7eb;padding:8px 10px;border-radius:8px;font-size:11px;line-height:1.4;white-space:pre-wrap;margin:6px 0 0">${esc(logs.join("\n"))}</pre></details>`
             : "";
@@ -734,7 +779,15 @@ async function watch(id) {
       queue = queue.map((p) => data.projects.find((q) => q.id === p.id) || p);
       const failed = j.rows.findIndex((r) => r.quota || r.recoverable);
       await openProject(j.ids[Math.max(0, failed)]);
+      const actual = j.rows[Math.max(0, failed)]?.data?.effective_voice;
+      if (actual) {
+        $("voice_provider").value = actual.voice_provider;
+        voiceChanged(actual.voice_model, actual.voice);
+        describeProfile();
+      }
       if (failed >= 0 && cur?.recovery) {
+        setBusy("");
+        renderRescue();
         location.hash = "studio";
         $("rescue").scrollIntoView({ block: "center" });
         return;
@@ -783,7 +836,7 @@ async function watch(id) {
     setBusy("");
   }
 }
-async function run(action, resuming = false) {
+async function run(action, resuming = false, board = null) {
   if (!cur) throw Error("Chọn video nguồn trước.");
   if (inFlight || uploading) throw Error("Đang xử lý dự án.");
   if (dirty && action != "lines")
@@ -811,6 +864,17 @@ async function run(action, resuming = false) {
       );
     }
     if (manual) s.manual = val("manual");
+    if (board) s.board = board;
+    if (
+      manual &&
+      !board &&
+      !resuming &&
+      cur.imported &&
+      !confirm(
+        "Viết lại từ lời nhập tay sẽ bỏ mốc JSON. Để giữ mốc, bấm Hủy rồi chọn Tạo giọng và timeline. Tiếp tục viết lại?",
+      )
+    )
+      return;
   }
   if (["lines"].includes(action))
     s.lines = all("#linesBox textarea").map((t) => t.value);
@@ -848,6 +912,78 @@ async function run(action, resuming = false) {
     await watch(response.id);
   } finally {
     setBusy("");
+  }
+}
+let benchmark = null,
+  benchVersion = 0;
+function benchHint() {
+  const gpu = val("clone_device") !== "cpu";
+  put(
+    "cloneHint",
+    (gpu ? "Nếu máy dùng GPU, số bước và luồng CPU không áp dụng. " : "") +
+      (val("clone_preset") === "standard"
+        ? "Giữ phép tính FP32."
+        : "Tự chọn BF16 nếu CPU hỗ trợ. Số bước thấp có thể làm thay đổi phát âm."),
+  );
+}
+function resetBench() {
+  ++benchVersion;
+  benchmark = null;
+  put("cloneResult", "");
+  benchHint();
+}
+function forecastClone() {
+  if (!benchmark || !$("cloneForecast")) return;
+  const minutes = Number(val("benchMinutes")),
+    budget = Number(val("benchBudget"));
+  if (!(minutes >= 0.1 && minutes <= 600 && budget >= 0.1 && budget <= 1440)) {
+    put("cloneForecast", "Kiểm tra lại số phút dự kiến.");
+    return;
+  }
+  const time = minutes * benchmark.rtf,
+    left = budget - time - benchmark.load / 60;
+  put(
+    "cloneForecast",
+    "Ước tính đọc " +
+      minutes.toLocaleString("vi-VN") +
+      " phút lời cần " +
+      time.toFixed(1) +
+      " phút. Tính cả lúc chuẩn bị vừa đo, " +
+      (left > 0
+        ? "còn khoảng " + left.toFixed(1) + " phút cho các bước khác."
+        : "riêng phần giọng đã dùng hết thời gian dự kiến.") +
+      " Chưa đo khâu viết, phân tích phim và xuất MP4. Thời lượng video vẫn theo dự án.",
+  );
+}
+async function measureClone() {
+  resetBench();
+  const marker = benchVersion;
+  put("cloneResult", "Đang chuẩn bị giọng mẫu và đọc hai câu…");
+  try {
+    await test("cloneBench", "clone_bench", (r) => {
+      if (marker !== benchVersion) return;
+      benchmark = r;
+      $("cloneResult").innerHTML =
+        "<strong>" +
+        esc(r.runtime) +
+        "</strong><div>Chuẩn bị " +
+        r.load.toFixed(1) +
+        " giây · Tạo " +
+        r.seconds.toFixed(2) +
+        " giây lời trong " +
+        r.elapsed.toFixed(2) +
+        " giây. Mỗi giây lời cần " +
+        r.rtf.toFixed(2) +
+        ' giây xử lý.</div><div id="cloneForecast"></div><audio controls preload="metadata" src="/audio/' +
+        esc(r.file) +
+        '"></audio><small>' +
+        esc(r.lines.join(" ")) +
+        "</small>";
+      forecastClone();
+    });
+  } catch (e) {
+    if (marker === benchVersion)
+      $("cloneResult").innerHTML = box(e.message, "bad");
   }
 }
 async function test(btn, kind, task) {
@@ -891,15 +1027,22 @@ async function sound(btn) {
       .catch(() => {});
   });
 }
+const uploadVersion = { ref: 0, music: 0 };
 async function setAudio(file, k) {
-  if (k == "ref") ref = "";
-  else music = "";
+  const marker = ++uploadVersion[k];
+  if (k == "ref") {
+    ref = "";
+    $("reference_text").value = "";
+    $("consent").checked = false;
+    resetBench();
+  } else music = "";
   put(k + "State", file ? "Đang nạp…" : "");
   if (!file) return;
   let r = await upload("/api/audio?kind=" + k, file);
+  if (marker !== uploadVersion[k]) return;
   if (k == "ref") ref = r.file;
   else music = r.file;
-  put(k + "State", r.message);
+  put(k + "State", (k === "ref" ? file.name + " · " : "") + r.message);
 }
 function describeProfile() {
   if (!data || !val("voice_provider")) return;
@@ -978,7 +1121,7 @@ function applyProfile() {
     $("resize").value = "720";
     $("fps").value = "30";
   }
-  $("economy").checked = lean;
+  $("economy").checked = lean || k === "speed";
   $("metadata").checked = false;
   $("extra").value = "";
   $("ai_rpm").value = lean ? 8 : 15;
@@ -1002,7 +1145,11 @@ function renderRescue() {
   vis("rescue", !!r && !inFlight);
   if (!r) return;
   const voice = !!r.audio;
-  put("recoveryCode", r.reason === "edge" ? "Edge TTS" : "HTTP 429");
+  put(
+    "recoveryCode",
+    { edge: "Edge TTS", vision: "Đọc hình", script: "Viết lời" }[r.reason] ||
+      "HTTP 429",
+  );
   put("rescueTitle", cur.name + " · Đã tạm dừng");
   const advice = voice
     ? "Đã có kịch bản. Giữ nguyên giọng để dùng lại câu đã đọc, hoặc đổi sang Piper để đọc lại toàn bài."
@@ -1099,14 +1246,62 @@ function bind() {
       await ingest(fs);
     });
   for (let k of ["music", "ref"])
-    $(k).onchange = attempt((e) => setAudio(e.target.files[0], k));
-  click("saveProject", attempt(saveCurrentProject));
-  click("deleteProject", attempt(async () => {
-    if (!cur) return;
-    if (inFlight || uploading) throw Error("Hãy đợi tác vụ đang chạy hoàn tất.");
-    if (!confirm(`Xóa vĩnh viễn dự án "${cur.name}" và toàn bộ tệp đã tạo?`)) return;
-    await deleteProjectById(cur.id);
-  }));
+    $(k).onchange = attempt(async (e) => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (file) await setAudio(file, k);
+    });
+  click("saveProject", saveCurrentProject);
+  click("loadBoard", () => {
+    if (!cur) throw Error("Chọn video nguồn trước khi nhập bảng.");
+    if (inFlight || uploading || dirty)
+      throw Error("Hãy hoàn tất tác vụ và lưu lời đang sửa trước khi nhập.");
+    $("boardFile").click();
+  });
+  $("boardFile").onchange = attempt(async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 5000000) throw Error("Bảng dựng lớn hơn 5 MB.");
+    let board;
+    try {
+      board = JSON.parse((await file.text()).replace(/^﻿/, ""));
+    } catch {
+      throw Error("Tệp JSON chưa đúng định dạng. Hãy chọn bảng dựng UTF-8.");
+    }
+    if (!Array.isArray(board?.scenes) || !board.scenes.length)
+      throw Error("Bảng dựng thiếu danh sách scenes.");
+    if (
+      cur.draft?.length &&
+      !confirm("Thay lời và mốc của dự án bằng bảng dựng này?")
+    )
+      return;
+    const oldMode = manual,
+      oldGenre = val("genre");
+    setmode(true);
+    if (board.genre === "Hoạt hình 3D Trung Quốc")
+      $("genre").value = "donghua_3d";
+    try {
+      await run("script", false, board);
+      $("manual").value = cur.review || "";
+      $("voiceRun").scrollIntoView({ block: "center" });
+    } catch (err) {
+      setmode(oldMode);
+      $("genre").value = oldGenre;
+      throw err;
+    }
+  });
+  click(
+    "deleteProject",
+    attempt(async () => {
+      if (!cur) return;
+      if (inFlight || uploading)
+        throw Error("Hãy đợi tác vụ đang chạy hoàn tất.");
+      if (!confirm(`Xóa vĩnh viễn dự án "${cur.name}" và toàn bộ tệp đã tạo?`))
+        return;
+      await deleteProjectById(cur.id);
+    }),
+  );
   click("new", async () => {
     if (!leave()) return;
     music = "";
@@ -1118,6 +1313,7 @@ function bind() {
     $("story_url").value = "";
     $("story_context").value = "";
     $("source_audio").value = "auto";
+    $("search_names").checked = false;
     describeProfile();
     $("manual").value = "";
     $("title").value = "";
@@ -1211,14 +1407,32 @@ function bind() {
   );
   click("piper", () => downloadPiper("piper"));
   for (let id of ["sampleBtn", "quickSample"]) click(id, () => sound(id));
-  click("transcribeRef", () =>
-    test("transcribeRef", "transcribe_ref", (r) => {
-      if (r.transcript) {
+  for (const id of [
+    "clone_device",
+    "clone_preset",
+    "cpu_threads",
+    "speed",
+    "tempo",
+    "reference_text",
+    "consent",
+    "voice_provider",
+  ]) {
+    $(id).addEventListener("input", resetBench);
+  }
+  for (const id of ["benchMinutes", "benchBudget"])
+    $(id).addEventListener("input", forecastClone);
+  benchHint();
+  click("cloneBench", measureClone);
+  click("transcribeRef", () => {
+    const source = ref;
+    return test("transcribeRef", "transcribe_ref", (r) => {
+      if (source && source === ref && r.transcript) {
+        resetBench();
         $("reference_text").value = r.transcript;
         optionsChanged();
       }
-    }),
-  );
+    });
+  });
   click("saveDefaultVoice", async () => {
     const r = await request("/api/default-voice", {
       ref,

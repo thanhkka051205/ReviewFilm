@@ -143,12 +143,12 @@ async def stream(lines, voice, speed, mp3, cancel):
 
     task = asyncio.create_task(read())
     try:
-        for _ in range(160):
+        for _ in range(96):
             done, _ = await asyncio.wait({task}, timeout=0.25)
             check_cancelled(cancel)
             if done:
                 return task.result()
-        raise TimeoutError("Đã chờ Edge 40 giây.")
+        raise TimeoutError("Đã chờ Edge 24 giây.")
     finally:
         if not task.done():
             task.cancel()
