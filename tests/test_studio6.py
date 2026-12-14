@@ -133,6 +133,7 @@ class Recovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_rows([dict(clip_indices=[1], narration_text="An kéo cửa.", **ref)], group)
 
+    @unittest.skipUnless((Path(__file__).parents[1] / "Tien_Nghich_172_bang_dung.json").is_file(), "sample 172 removed")
     def test_board_172_valid_and_wrong_film_rejected(self):
         data = json.loads(
             (Path(__file__).parents[1] / "Tien_Nghich_172_bang_dung.json").read_text(encoding="utf-8-sig")

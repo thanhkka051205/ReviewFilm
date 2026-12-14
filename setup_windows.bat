@@ -19,7 +19,7 @@ if not exist "%PY%" goto failed
 :install
 "%PY%" -c "import sys; assert sys.version_info >= (3,10) and sys.maxsize>2**32"
 if errorlevel 1 goto failed
-echo Installing Review Studio 6.1. Keep this window open...
+echo Installing Review Studio 6. Keep this window open...
 "%PY%" -m pip install --disable-pip-version-check --upgrade pip
 "%PY%" -m pip install --disable-pip-version-check -r requirements.txt
 if errorlevel 1 goto failed
@@ -32,7 +32,7 @@ if errorlevel 1 goto media
 :check
 "%PY%" -c "import config,subprocess;[subprocess.run([p,'-version'],check=True,stdout=subprocess.DEVNULL,timeout=20) for p in ('ffmpeg','ffprobe')]"
 if errorlevel 1 goto media
-"%PY%" -c "import studio_server,edge_tts,soundfile,cv2;print('Review Studio 6.1 OK')"
+"%PY%" -c "import studio_server,edge_tts,soundfile,cv2;print('Review Studio 6 OK')"
 if errorlevel 1 goto failed
 echo 6 > ".venv\studio6.ready"
 echo Ready. Use run_ui.bat or run_android.bat.

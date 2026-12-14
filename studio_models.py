@@ -75,7 +75,42 @@ PIPER_SHA = [
 ]
 PIPER_DIR = Path.home() / ".piper" / "models"
 PIPER_LOCK = threading.Lock()
+CIT_VOICES = [
+    "Thiện Minh",
+    "Hải Đăng",
+    "Minh Đức",
+    "Adam bựa",
+    "Trúc Ly",
+    "Mai Anh",
+    "Thùy Dung",
+    "Ngọc Huyền",
+    "Bảo Ngọc",
+    "Quốc Bảo",
+    "Gia Huy",
+    "Hoàng Nam",
+    "Khánh Linh",
+    "Minh Anh",
+    "Thanh Tùng",
+    "Tuấn Kiệt",
+    "Phương Thảo",
+    "Hồng Nhung",
+    "Văn Sơn",
+    "Đức Mạnh",
+]
 VOICES = {
+    "cit_tts": (
+        "CIT Voice Studio (48kHz · Miễn phí)",
+        "",
+        {
+            "VieNeu-TTS-v3-Turbo (48kHz)": CIT_VOICES,
+            "VieNeu-TTS-v3-Turbo-d3 (Blaze AI)": CIT_VOICES,
+        },
+    ),
+    "vieneu_tts": (
+        "VieNeu-TTS v3 Turbo (Offline ONNX)",
+        "",
+        {"VieNeu-TTS v3 Turbo": CIT_VOICES},
+    ),
     "edge_tts": (
         "Microsoft Edge",
         "",
@@ -187,7 +222,7 @@ def writer(s):
         base_url=url,
         enable_vision=bool(s.get("vision", True)),
         temperature=0.25,
-        enable_web_search=bool(s.get("search_names")),
+        enable_web_search=bool(s.get("search_names", True)),
     )
     cfg.api_key = key or None
     return cfg
@@ -232,19 +267,6 @@ def voice(s, ref=None):
         ref_text=s.get("reference_text") if mode == "local" else None,
         voice_prompt_cache=None,
     )
-    if mode == "local":
-        preset = s.get("clone_preset") or "fast"
-        if preset not in ("turbo", "fast", "standard"):
-            raise ValueError("Chọn chế độ tốc độ hợp lệ cho OmniVoice.")
-        device = s.get("clone_device") or "default"
-        if device not in ("default", "auto", "cpu"):
-            raise ValueError("Chọn thiết bị tự động hoặc CPU.")
-        if device != "default":
-            fields["device"] = device
-        threads = str(s.get("cpu_threads") or 0)
-        if not threads.isdecimal() or not 0 <= int(threads) <= 32:
-            raise ValueError("Nhập từ 0 đến 32 luồng CPU. Số 0 để máy tự chọn.")
-        fields.update(clone_preset=preset, cpu_threads=int(threads))
     if mode == "gemini_tts":
         fields.update(gemini_tts_model=mod, gemini_tts_voice=v, gemini_api_key=k)
     if mode == "openai_tts":
@@ -257,6 +279,18 @@ def voice(s, ref=None):
         fields.update(azure_voice=v, azure_region=str(s.get("region", "southeastasia")).strip().lower())
     if mode == "piper_tts":
         fields.update(piper_model=PIPER)
+    if mode == "cit_tts":
+        fields.update(
+            cit_voice_id=v or "Thiện Minh",
+            cit_base_url=str(s.get("cit_base_url") or os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001")).strip(),
+            cit_api_key=str(s.get("cit_api_key") or os.getenv("CIT_TTS_API_KEY", "")).strip() or None,
+        )
+    if mode == "vieneu_tts":
+        fields.update(
+            vieneu_voice_id=v or "Thiện Minh",
+            ref_audio=str(ref) if ref else None,
+            ref_text=s.get("reference_text") if ref else None,
+        )
     if mode == "api":
         fields.update(voice_name=v or None)
     return OmniVoiceConfig(**fields)
@@ -270,9 +304,7 @@ def require_voice(cfg):
         import importlib.util
 
         if not importlib.util.find_spec("omnivoice"):
-            raise ValueError(
-                "Máy CPU chạy setup_clone_cpu.bat để cài OmniVoice. Máy dùng GPU chọn setup_clone.bat."
-            )
+            raise ValueError("Cài OmniVoice bằng setup_clone.bat trước khi dùng giọng mẫu.")
         voice_report(Path(cfg.ref_audio))
     key = {
         "gemini_tts": cfg.gemini_api_key,
@@ -496,49 +528,3 @@ def sample(s, folder, ref=None):
         "file": dest.name,
         "message": f"Đã tạo {duration:.2f} giây giọng đọc trong {time.monotonic() - start:.1f} giây · 24 kHz · {db:.1f} dBFS.",
     }
-
-
-def clone_bench(s, folder, ref):
-    """Uncached speech, with separately measured provisioning and synthesis times."""
-    if s.get("voice_provider") != "local":
-        raise ValueError("Chọn OmniVoice nhân bản để đo tốc độ.")
-    cfg = voice(s, ref)
-    require_voice(cfg)
-    lines = [
-        "Vừa nghe đến cái tên ấy, mọi người trên khán đài lập tức quay lại.",
-        "Thế nhưng Vương Lâm vẫn đứng yên giữa sân, ánh mắt hướng về phía đối thủ.",
-    ]
-    synth = OmniVoiceSynthesizer(cfg, folder / "voice_cache")
-    dest = folder / (uuid4().hex + ".wav")
-    chunks = []
-    if not _MODEL_LOCK.acquire(blocking=False):
-        raise ValueError("Máy đang tạo giọng. Đợi xong lượt này rồi đo để có kết quả chính xác.")
-    try:
-        start = time.monotonic()
-        synth._init_local()
-        synth._get_voice_clone_prompt(synth._get_profile("default"))
-        ready = time.monotonic()
-        with TemporaryDirectory(dir=folder) as temp:
-            for i, phrase in enumerate(lines):
-                part = Path(temp) / f"line{i}.wav"
-                synth.synthesize_segment_with_timings(
-                    phrase, "default", s.get("emotion", "neutral"), 0, part, language="vi"
-                )
-                arr, sr = sf.read(part, dtype="float32")
-                if sr != 24000 or len(arr) < 2400 or not np.isfinite(arr).all() or np.max(np.abs(arr)) < 0.001:
-                    raise ValueError("Âm thanh thử không hợp lệ. Kiểm tra lại giọng mẫu.")
-                chunks.append(arr)
-        elapsed = time.monotonic() - ready
-    finally:
-        _MODEL_LOCK.release()
-    seconds = sum(len(x) for x in chunks) / 24000
-    sf.write(dest, np.concatenate((chunks[0], np.zeros(4800), chunks[1])), 24000)
-    return dict(
-        file=dest.name,
-        lines=lines,
-        runtime=synth.runtime_info(),
-        elapsed=elapsed,
-        load=ready - start,
-        seconds=seconds,
-        rtf=elapsed / seconds,
-    )

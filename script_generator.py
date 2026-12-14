@@ -27,9 +27,15 @@ ABBREV_REPLACEMENTS = [
 ]
 
 GENERIC_FORBIDDEN_RE = re.compile(
-    r"\b(nam chính|nữ chính|nhân vật chính|nam nhân|nữ nhân|nam tử|nữ tử|nam áo trắng|nữ áo trắng|"
-    r"chàng trai(?: kia)?|cô gái(?: kia)?|lão giả|lão già(?: áo \w+)?|người đàn ông(?: kia)?|"
-    r"người phụ nữ(?: kia)?|hai nhân vật|nhân vật (?:áo|mặc|tóc) \w+)\b",
+    r"\b(nam chính|nữ chính|nhân vật(?:\s+(?:chính|phụ|mới|này|kia|đó|(?:áo|mặc|tóc)\s+\w+))?|"
+    r"nam nhân|nữ nhân|nam tử|nữ tử|nam áo trắng|nữ áo trắng|nam sinh|nữ sinh|"
+    r"(?:nam|nữ)\s+thanh niên(?:\s+(?:áo|mặc|tóc)\s+\w+)?|thanh niên(?:\s+(?:áo|mặc|tóc)\s+\w+)?|"
+    r"chàng trai(?: kia|\s+(?:áo|mặc|tóc)\s+\w+)?|cô gái(?: kia|\s+(?:áo|mặc|tóc)\s+\w+)?|"
+    r"cô nàng(?:\s+(?:áo|mặc|tóc)\s+\w+)?|anh chàng(?:\s+(?:áo|mặc|tóc)\s+\w+)?|"
+    r"(?:hai\s+)?(?:cô gái\s+|chàng trai\s+)?tóc\s+(?:đỏ|tím|vàng|trắng|đen|xanh|bạc|nâu)(?:\s+và\s+tóc\s+\w+)?|"
+    r"người\s+(?:áo|mặc|tóc)\s+\w+|lão giả|lão già(?: áo \w+)?|người đàn ông(?: kia)?|"
+    r"người phụ nữ(?: kia)?|hai nhân vật|hai người(?: kia)?|"
+    r"người bạn|cậu bạn|cô bạn|một người|người ở lại|người đại diện|người xung quanh|người nói|người kia|bạn học)\b",
     flags=re.IGNORECASE,
 )
 
@@ -96,7 +102,7 @@ def _sanitize_for_tts_and_platform(text: str, target_lang: str = "vi") -> str:
     return out
 
 
-from review_prompt import GROUNDED_RULES, OUTPUT_RULES, LABELS, PROMPT_VERSION, writer_prompt
+from review_prompt import GROUNDED_RULES, OUTPUT_RULES, LABELS, PROMPT_VERSION, writer_prompt, style_guidance
 
 
 @dataclass
@@ -361,6 +367,12 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
     for `movie_title` so the script uses 100% accurate names & honorifics (never 'nam chính').
     """
     title = (movie_title or "").strip()
+    title = re.sub(
+        r"(?i)\b(?:tập|tap|ep|episode|phần|phan|season|s\d+|thuyết minh|thuyet minh|vietsub|lồng tiếng|long tieng|full\s*hd|4k|1080p|720p)\b[\s:\-\d]*",
+        " ",
+        title,
+    )
+    title = re.sub(r"\s+", " ", title).strip(" -_[]()")
     if not title or title.lower() in ("phim review", "review video", "video"):
         return ""
 
@@ -376,26 +388,28 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
                 client = genai.Client(
                     api_key=keys[0], http_options={"timeout": 25000, "retry_options": {"attempts": 1}}
                 )
-                for cand_model in build_gemini_model_candidates(llm_cfg.model, keys[0])[:1]:
-                    try:
-                        resp = client.models.generate_content(
-                            model=cand_model,
-                            contents=(
-                                f"Tra cứu nhanh thông tin phim/truyện '{title}': liệt kê chính xác tên các nhân vật chính và phụ "
-                                "(kèm mô tả ngắn ngoại hình/màu tóc/màu trang phục đặc trưng để nhận diện trong phim), "
-                                "mối quan hệ/xưng hô giữa các nhân vật, tên tông môn/chiêu thức/địa danh đặc trưng "
-                                "(viết chuẩn Hán-Việt nếu là phim Trung/tiên hiệp), và tóm tắt ngắn bối cảnh cốt truyện."
-                            ),
-                            config=types.GenerateContentConfig(
-                                tools=[types.Tool(google_search=types.GoogleSearch())],
-                                temperature=0.2,
-                            ),
-                        )
-                        txt = (resp.text or "").strip()
-                        if txt:
-                            return txt[:3000]
-                    except Exception:
-                        continue
+                lore_prompt = (
+                    f"Tra cứu nhanh thông tin phim/truyện '{title}': liệt kê chính xác tên các nhân vật chính và phụ "
+                    "(kèm mô tả ngắn ngoại hình/màu tóc/màu trang phục đặc trưng để nhận diện trong phim), "
+                    "mối quan hệ/xưng hô giữa các nhân vật, tên tông môn/chiêu thức/địa danh đặc trưng "
+                    "(viết chuẩn Hán-Việt nếu là phim Trung/tiên hiệp), và tóm tắt ngắn bối cảnh cốt truyện."
+                )
+                for cand_model in build_gemini_model_candidates(llm_cfg.model, keys[0])[:3]:
+                    for use_search in (True, False):
+                        try:
+                            cfg_kwargs = {"temperature": 0.2}
+                            if use_search:
+                                cfg_kwargs["tools"] = [types.Tool(google_search=types.GoogleSearch())]
+                            resp = client.models.generate_content(
+                                model=cand_model,
+                                contents=lore_prompt,
+                                config=types.GenerateContentConfig(**cfg_kwargs),
+                            )
+                            txt = (resp.text or "").strip()
+                            if txt:
+                                return txt[:3000]
+                        except Exception:
+                            continue
             except Exception:
                 pass
 
@@ -463,7 +477,7 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
         active_key = quota.current_key(llm_cfg.api_key)
         active_model = quota.current_model(llm_cfg.model)
         client = genai.Client(
-            api_key=active_key, http_options={"timeout": 60000, "retry_options": {"attempts": 1}}
+            api_key=active_key, http_options={"timeout": 150000, "retry_options": {"attempts": 1}}
         )
         resp = gemini_generate_with_fallback(
             client,
@@ -481,7 +495,7 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
     client = OpenAI(
         api_key=llm_cfg.api_key,
         base_url=llm_cfg.base_url,
-        timeout=150 if any(h in str(llm_cfg.base_url) for h in ("127.0.0.1", "localhost")) else 65,
+        timeout=150 if any(h in str(llm_cfg.base_url) for h in ("127.0.0.1", "localhost")) else 120,
         max_retries=0,
     )
     sampling = (
@@ -568,10 +582,10 @@ def _expand_script_to_target_words(
     """Expand short scripts using available evidence and the narration word budget."""
     for _pass in range(1 if quota.economy() else 2):
         cur_words = sum(len(s.narration_text.split()) for s in segments)
-        if cur_words >= int(target_words * (0.87 if cfg.duration_mode == "auto" else 0.94)) or target_words < 120:
+        if cur_words >= int(target_words * 0.94) or target_words < 120:
             break
         check_cancelled(cancel_event)
-        scale = min(2.6, target_words / max(1, cur_words))
+        scale = min(3.0, target_words / max(1, cur_words))
         payload_segs = [
             {
                 "segment_id": s.segment_id,
@@ -984,9 +998,9 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
 
 
 def pause_length(value, default):
-    if isinstance(value, (float, int)) and not isinstance(value, bool) and 0 <= value <= 450:
+    if isinstance(value, (float, int)) and not isinstance(value, bool) and 0 <= value <= 1000:
         return int(value)
-    return default
+    return min(1000, max(0, int(default or 450)))
 
 
 def editorial_details(raw, text, indices, language):
@@ -1148,7 +1162,7 @@ def generate_review_script(
         }
         if cfg.grounded:
             summary_item["max_words"] = max(
-                2, min(27, int(c.duration * 3.1 * min(cfg.omnivoice.speed or 1.0, 1.2)))
+                6, min(55, int(c.duration * 3.8 * min(cfg.omnivoice.speed or 1.0, 1.3)))
             )
         clip_summaries.append(summary_item)
         clip_map[c.index] = summary_item
@@ -1198,7 +1212,13 @@ def generate_review_script(
         )
         body_sec *= 0.945 + 0.06 * observed + 0.05 * density
     target_words = round(body_sec * words_per_sec)
-    system_prompt = writer_prompt(cfg) + (
+    from config import GENRE_VOICE_PROFILES
+    g_prof = GENRE_VOICE_PROFILES.get(cfg.content_type, GENRE_VOICE_PROFILES["movie_review"])
+    genre_voice_rule = (
+        f"\n[CHUẨN GIỌNG KỂ THỂ LOẠI {cfg.content_type.upper()}]: {g_prof['tone']} "
+        f"Khoảng nghỉ giữa các đoạn luôn trong 0.5–1.0 giây (pause_ms tối đa {g_prof['max_pause_ms']}ms, không ngắt quãng quá 1 giây)."
+    )
+    system_prompt = writer_prompt(cfg) + genre_voice_rule + (
         OUTPUT_RULES.split("Nếu một câu cần đổi góc")[0] if cfg.grounded else OUTPUT_RULES
     )
     available_voices = list(cfg.omnivoice.voices.keys()) or ["default"]
@@ -1218,6 +1238,7 @@ def generate_review_script(
         "character_roster_override": cfg.character_roster,
         "content_type": cfg.content_type,
         "review_style": getattr(cfg, "review_style", "storyteller"),
+        "review_style_guidance": style_guidance(cfg),
         "story_adherence": cfg.story_adherence,
         "narration_duration_sec": body_sec,
         "target_duration_sec": cfg.target_duration_sec,
@@ -1242,8 +1263,9 @@ def generate_review_script(
     }
     if cfg.grounded:
         payload["instructions"] = [
-            "Kể theo trình tự. Chỉ dùng hình, thoại và phụ đề đã xác nhận trong đúng mã cảnh. Không phỏng đoán danh tính từ tiêu đề.",
-            "Mỗi cảnh chọn tối đa một lần. Một câu một mã, ngắn hơn hoặc bằng max_words. Giữ lời dẫn và trích nguồn ở hai trường riêng.",
+            "Kể theo trình tự thành văn xuôi liền mạch, giàu chi tiết và chiều sâu (diễn biến, tâm lý, hành động, đối thoại và hệ quả), KHÔNG viết cụt lủn từng câu rời rạc.",
+            "BẮT BUỘC gọi đích danh TÊN NHÂN VẬT CHÍNH XÁC (lấy từ movie_lore_context, character_roster_override, title hoặc lời thoại/phụ đề). TUYỆT ĐỐI KHÔNG gọi chung chung như 'nam thanh niên áo trắng', 'người áo tím', 'hai tóc đỏ', 'cô gái kia' khi đã có dữ liệu tên nhân vật.",
+            "Mỗi cảnh chọn tối đa một lần, bám sát diễn biến và dài tương xứng thời lượng cảnh (tận dụng tốt max_words để kể đủ ý, nối mạch tự nhiên sang câu sau). Giữ lời dẫn và trích nguồn ở hai trường riêng.",
             "evidence là cụm trích nguyên văn. Hoặc dùng evidence_id. D1 là lượt thoại đầu, V1 là mô tả ảnh đầu, đánh số lại từ 1 ở mỗi cảnh.",
             "Giữ chi tiết quyết định, bỏ đoạn trùng và quảng cáo. Không đọc lời dẫn cũ như lời nhân vật.",
             'Dạng JSON {"genre":"","question":"","checks":[],"open_threads":[],"cast":[],"segments":[{"clip_indices":[1],"narration_text":"...","evidence":"...","visible":"","pivot":"","pause_ms":100}]}. Thay mã mẫu bằng mã thực của nhóm.',
@@ -1360,11 +1382,14 @@ def generate_review_script(
             )
             _audit_and_refine_segments(cfg, group, clip_map, lore_context, cancel_event)
         elif any(GENERIC_FORBIDDEN_RE.search(s.narration_text) for s in group):
-            notes["checks"].append(
-                "Đối chiếu danh tính ở đoạn "
-                + ", ".join(str(s.segment_id) for s in group if GENERIC_FORBIDDEN_RE.search(s.narration_text))
-                + ". Giữ mô tả khi chưa rõ tên."
-            )
+            if lore_context or cfg.character_roster:
+                _audit_and_refine_segments(cfg, group, clip_map, lore_context, cancel_event)
+            if any(GENERIC_FORBIDDEN_RE.search(s.narration_text) for s in group):
+                notes["checks"].append(
+                    "Đối chiếu danh tính ở đoạn "
+                    + ", ".join(str(s.segment_id) for s in group if GENERIC_FORBIDDEN_RE.search(s.narration_text))
+                    + ". Giữ mô tả khi chưa rõ tên."
+                )
     if not cfg.grounded:
         segments = _deduplicate_adjacent_sentences(segments)
     for seg in segments:
@@ -1378,6 +1403,7 @@ def generate_review_script(
         for cid in seg.clip_indices:
             clip_map[cid]["people"] = seg.editorial.get("people", "")
             clip_map[cid]["consequence"] = seg.editorial.get("consequence", "")
+    _critic_and_rewrite_segments(cfg, segments, clip_map, lore_context, cancel_event)
     if len(notes["blocks"]) > 1 and not cfg.grounded and not quota.economy():
         _review_continuity(cfg, notes, segments, cancel_event)
     (cfg.output_dir / "scene_evidence.json").write_text(
@@ -1386,7 +1412,7 @@ def generate_review_script(
     (cfg.output_dir / "story_notes.json").write_text(
         json.dumps(notes, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    return ReviewScript(
+    script_obj = ReviewScript(
         notes=notes,
         movie_title=cfg.movie_title,
         language=cfg.script_language,
@@ -1394,7 +1420,121 @@ def generate_review_script(
         content_type=cfg.content_type,
         segments=segments,
     )
+    try:
+        export_detailed_script_txt(script_obj, cfg.output_dir / "kich_ban_chi_tiet.txt")
+    except Exception:
+        pass
+    return script_obj
 
+
+
+
+def _critic_and_rewrite_segments(
+    cfg: ReviewConfig,
+    segments: List[ScriptSegment],
+    clip_map: Dict[int, dict],
+    lore_context: str,
+    cancel_event: Optional[threading.Event] = None,
+) -> List[ScriptSegment]:
+    """AI Kiểm duyệt: phát hiện đoạn quá ngắn/cụt hoặc thiếu tên nhân vật rồi tự động viết lại đoạn đó."""
+    if not cfg.llm.api_key or quota.economy():
+        return segments
+    bad_ids: List[int] = []
+    reasons: Dict[int, str] = {}
+    for idx, seg in enumerate(segments):
+        words = seg.narration_text.split()
+        clip_dur = sum(float(clip_map.get(cid, {}).get("duration_sec", 4.0)) for cid in seg.clip_indices)
+        min_expected = max(8, min(22, int(clip_dur * 2.1)))
+        issues = []
+        if GENERIC_FORBIDDEN_RE.search(seg.narration_text):
+            issues.append("còn gọi chung chung thiếu tên nhân vật chính xác")
+        if len(words) < min_expected:
+            issues.append(f"quá ngắn/cụt ({len(words)} từ cho {clip_dur:.1f}s hình, cần >= {min_expected} từ sâu hơn)")
+        if idx == 0 and SLOW_OPENING_FILLER_RE.search(seg.narration_text):
+            issues.append("mở đầu chậm, cần vào thẳng xung đột")
+        if issues:
+            bad_ids.append(seg.segment_id)
+            reasons[seg.segment_id] = "; ".join(issues)
+    if not bad_ids:
+        return segments
+
+    for start in range(0, len(bad_ids), 10):
+        batch_ids = bad_ids[start : start + 10]
+        check_cancelled(cancel_event)
+        try:
+            quota.progress(f"AI kiểm duyệt & viết lại {len(batch_ids)} đoạn chưa đạt")
+            res = _call_llm_json(
+                cfg.llm,
+                writer_prompt(cfg)
+                + (
+                    " BẠN LÀ AI KIỂM DUYỆT KỊCH BẢN. Các đoạn trong revise_ids bị đánh giá chưa đạt (quá ngắn/cụt hoặc thiếu tên nhân vật). "
+                    "Hãy viết lại SÂU HƠN, ĐẦY ĐỦ DIỄN BIẾN – TÂM LÝ – HÀNH ĐỘNG – HỆ QUẢ, và BẮT BUỘC dùng ĐÚNG TÊN NHÂN VẬT từ lore_context, character_roster hoặc dialogue_context. "
+                    'Trả JSON {"segments": [{"segment_id": 1, "narration_text": "..."}]}.'
+                ),
+                json.dumps(
+                    {
+                        "revise_ids": batch_ids,
+                        "issues": {str(i): reasons[i] for i in batch_ids},
+                        "movie_title": cfg.movie_title,
+                        "character_roster": cfg.character_roster,
+                        "lore_context": lore_context[:1800],
+                        "segments": [
+                            {
+                                "segment_id": s.segment_id,
+                                "current_text": s.narration_text,
+                                "clips": [clip_map.get(cid, {}) for cid in s.clip_indices],
+                            }
+                            for s in segments
+                            if s.segment_id in batch_ids
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+            )
+            rewrites = {
+                int(r["segment_id"]): _sanitize_for_tts_and_platform(str(r["narration_text"]), cfg.script_language)
+                for r in res.get("segments", [])
+                if r.get("narration_text")
+            }
+            for s in segments:
+                cand = rewrites.get(s.segment_id, "")
+                if cand and len(cand.split()) >= len(s.narration_text.split()):
+                    s.narration_text = cand
+        except (quota.QuotaStop, RenderCancelledError):
+            raise
+        except Exception:
+            break
+    return segments
+
+
+def export_detailed_script_txt(script: ReviewScript, out_path: Path) -> Path:
+    """Export a clean, human-readable detailed script (.txt) with cast, scene indices, and emotions."""
+    lines = [
+        f"KỊCH BẢN CHI TIẾT: {script.movie_title}",
+        f"Thể loại: {script.content_type} | Ngôn ngữ: {script.language} | Số đoạn: {len(script.segments)}",
+        "=" * 72,
+        "",
+    ]
+    cast_list = (script.notes or {}).get("cast") or []
+    if cast_list:
+        lines.append("NHÂN VẬT ĐÃ XÁC ĐỊNH:")
+        for c in cast_list:
+            if isinstance(c, dict):
+                lines.append(f"- {c.get('name', '')}: {c.get('role', '')} ({c.get('evidence', '')})")
+            else:
+                lines.append(f"- {c}")
+        lines.append("")
+    for seg in script.segments:
+        dur = seg.actual_audio_sec if seg.actual_audio_sec is not None else seg.estimated_duration_sec
+        clips_str = ", ".join(str(x) for x in seg.clip_indices)
+        lines.append(
+            f"[Đoạn {seg.segment_id:03d}] Cảnh: [{clips_str}] | Thời lượng: {dur:.2f}s | Cảm xúc: {seg.emotion_tag} | Nghỉ: {seg.pause_ms}ms | Giọng: {seg.voice_id}"
+        )
+        lines.append(seg.narration_text)
+        lines.append("")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text("\n".join(lines), encoding="utf-8")
+    return out_path
 
 def _format_srt_timestamp(sec: float) -> str:
     ms_total = max(0, int(round(sec * 1000)))
@@ -1427,14 +1567,19 @@ def _cues_from_word_segments(segments) -> List[dict]:
             w_end = float(getattr(w, "end", w_start + 0.12) or (w_start + 0.12))
             if cue_start is None:
                 cue_start = w_start
-            candidate = (" ".join([*buf, token])).strip()
-            too_long = len(candidate) > 44 or len(buf) >= 11 or (w_end - cue_start) > 4.5
+            is_cjk = bool(re.search(r"[\u4e00-\u9fff\u3040-\u30ff]", "".join([*buf, token])))
+            joiner = "" if is_cjk else " "
+            candidate = (joiner.join([*buf, token])).strip()
+            too_long = (
+                (len(candidate) > 22 if is_cjk else len(candidate) > 44 or len(buf) >= 11)
+                or (w_end - cue_start) > 4.5
+            )
             if buf and too_long:
                 cues.append(
                     {
                         "start": round(cue_start, 3),
                         "end": round(max(cue_start + 0.25, cue_end), 3),
-                        "text": " ".join(buf),
+                        "text": joiner.join(buf),
                     }
                 )
                 buf = [token]
@@ -1443,22 +1588,23 @@ def _cues_from_word_segments(segments) -> List[dict]:
             else:
                 buf.append(token)
                 cue_end = max(cue_end, w_end)
-            if token.endswith((".", "!", "?", "…")) and len(buf) >= 2:
+            if token.endswith((".", "!", "?", "…", "。", "！", "？")) and len(buf) >= 2:
                 cues.append(
                     {
                         "start": round(cue_start, 3),
                         "end": round(max(cue_start + 0.25, cue_end), 3),
-                        "text": " ".join(buf),
+                        "text": joiner.join(buf),
                     }
                 )
                 buf = []
                 cue_start = None
         if buf and cue_start is not None:
+            joiner = "" if re.search(r"[\u4e00-\u9fff\u3040-\u30ff]", "".join(buf)) else " "
             cues.append(
                 {
                     "start": round(cue_start, 3),
                     "end": round(max(cue_start + 0.25, cue_end), 3),
-                    "text": " ".join(buf),
+                    "text": joiner.join(buf),
                 }
             )
 
@@ -1547,7 +1693,7 @@ def _extract_hardsub_ocr_cues(
                     "-frames:v",
                     "1",
                     "-vf",
-                    "crop=iw:ih*0.26:0:ih*0.74,scale=640:-2",
+                    "crop=iw:ih*0.30:0:ih*0.70,scale=960:-2",
                     "-q:v",
                     "5",
                     str(out_jpg),
@@ -1571,7 +1717,8 @@ def _extract_hardsub_ocr_cues(
 
         def _ocr_batch():
             prompt = (
-                "Read ONLY the burned-in subtitle text at the bottom of each numbered frame. "
+                "Read ALL burned-in on-screen subtitle text (prioritize English hardsubs accurately, as well as Vietnamese, Chinese, or Japanese subtitles) "
+                "at the bottom of each numbered frame. Preserve English words, punctuation, and character names verbatim (fix only obvious OCR spacing). "
                 'Ignore watermarks, logos, and channel links. Return JSON {"lines": {"0": "...", ...}} '
                 'with empty string "" if a frame has no subtitle.'
             )
@@ -1789,13 +1936,21 @@ def extract_accurate_source_srt(
             )
             kwargs = {
                 "vad_filter": True,
-                "vad_parameters": {"min_silence_duration_ms": 300, "speech_pad_ms": 150},
+                "vad_parameters": {"min_silence_duration_ms": 240, "speech_pad_ms": 140},
                 "beam_size": 5,
                 "word_timestamps": True,
                 "condition_on_previous_text": True,
             }
             if language and language != "auto":
                 kwargs["language"] = language
+                prompts = {
+                    "zh": "以下是简体中文动画或影视对白，请准确使用中文标点符号。",
+                    "ja": "以下は日本語のアニメまたは映画のセリフです。正確な句読点を使ってください。",
+                    "vi": "Đây là lời thoại tiếng Việt chuẩn dấu câu, giữ đúng tên riêng nhân vật.",
+                    "en": "English movie, drama, or anime dialogue with proper punctuation and character names.",
+                }
+                if language in prompts:
+                    kwargs["initial_prompt"] = prompts[language]
             seg_iter, info = engine.transcribe(audio_np, **kwargs)
             collected = []
             for seg in seg_iter:
@@ -1816,7 +1971,7 @@ def extract_accurate_source_srt(
         entries = _cues_from_word_segments(segs)
         source_label = f"Whisper {chosen_model} · khớp từng từ"
 
-    if not entries and llm_cfg and llm_cfg.api_key:
+    if len(entries) < 3 and llm_cfg and llm_cfg.api_key:
         entries = _extract_hardsub_ocr_cues(
             video_path, output_dir, llm_cfg, progress_cb=progress_cb, cancel_event=cancel_event
         )

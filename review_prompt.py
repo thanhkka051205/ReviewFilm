@@ -179,3 +179,18 @@ Nếu một câu cần đổi góc, viết riêng một segment cho câu đó v�
 mỗi cụm ít nhất 3 tiếng, clip_index thuộc clip_indices tăng theo thứ tự. Không chia vụn câu thông thường.
 Không tự đặt thời gian. Đừng đưa bất kỳ ghi chú nào vào lời đọc.
 """
+
+
+STYLE_GUIDANCE = {
+    "storyteller": "Giọng kể chuyện cuốn hút, mạch lạc, giàu cảm xúc và liền mạch giữa các cảnh.",
+    "concise": "Giọng súc tích, đi thẳng vào biến cố chính, câu gọn và rõ ý.",
+    "witty": "Giọng hài hước, duyên dáng, bắt nhịp tình huống thông minh nhưng không lố.",
+    "deep_analysis": "Giọng phân tích chuyên sâu động cơ nhân vật, cài cắm chi tiết và hệ quả.",
+    "anime": "Giọng kể chuyên Anime Nhật Bản: nhịp dẫn dứt khoát, giàu cảm xúc nội tâm, giữ chuẩn xưng hô và thuật ngữ anime.",
+    "kiem_hiep": "Giọng kể chuyên Kiếm hiệp / Cổ trang: văn phong hào sảng, khí phách giang hồ, dùng chuẩn từ Hán-Việt, chiêu thức và ân oán môn phái.",
+    "hh3d": "Giọng kể chuyên Hoạt hình 3D Trung Quốc (HH3D): hào hùng, kịch tính, mô tả rõ cảnh giới tu luyện, pháp bảo, chiêu thức và thế cục giao tranh.",
+}
+
+
+def style_guidance(cfg) -> str:
+    return STYLE_GUIDANCE.get(getattr(cfg, "review_style", "storyteller"), STYLE_GUIDANCE["storyteller"])

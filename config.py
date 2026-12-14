@@ -73,7 +73,7 @@ def chat_json(client, **kwargs):
 GEMINI_EXCLUDE_RE = (
     r"tts|embedd|realtime|whisper|moderation|image|audio|transcribe|dall-e|agent|"
     r"research|antigravity|robotic|computer-use|live-|native-audio|embedding|"
-    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm"
+    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|argon|carbon"
 )
 
 GEMINI_MODEL_CASCADE: List[str] = [
@@ -112,7 +112,8 @@ def gemini_model_sort_key(name: str):
     else:
         tier = 3
     stability = 1 if any(tok in low for tok in ("preview", "exp", "latest")) else 0
-    return (is_gemma, -major, -minor, -patch, tier, stability, low)
+    is_experimental = 1 if tier == 3 else 0
+    return (is_gemma, is_experimental, -major, -minor, -patch, tier, stability, low)
 
 
 def discover_gemini_models(
@@ -150,7 +151,8 @@ def discover_gemini_models(
             discovered = [
                 x
                 for x in sorted(set(ids), key=gemini_model_sort_key)
-                if x.startswith(("gemini-", "gemma-")) and not re.search(GEMINI_EXCLUDE_RE, x.lower())
+                if x.startswith(("gemini-", "gemma-"))
+                and not re.search(GEMINI_EXCLUDE_RE, x.lower())
             ]
     except Exception:
         discovered = []
@@ -168,11 +170,8 @@ _VERIFIED_CACHE: Dict[str, tuple[float, List[str]]] = {}
 _DEAD_MODELS: Dict[tuple[str, str], tuple[float, str]] = {}
 
 
-def mark_gemini_model_dead(
-    api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0
-) -> None:
+def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0) -> None:
     import hashlib
-
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     if not clean:
@@ -189,7 +188,6 @@ def mark_gemini_model_dead(
 
 def is_gemini_model_dead(api_key: Optional[str], model: str) -> Optional[str]:
     import hashlib
-
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     now = time.monotonic()
@@ -444,6 +442,9 @@ ReviewStyle = Literal[
     "concise",
     "witty",
     "deep_analysis",
+    "anime",
+    "kiem_hiep",
+    "hh3d",
 ]
 
 AudioEnhancePreset = Literal[
@@ -501,7 +502,7 @@ class VoiceProfile(BaseModel):
 
 class OmniVoiceConfig(BaseModel):
     mode: Literal[
-        "local", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts", "azure_tts"
+        "local", "cit_tts", "vieneu_tts", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts", "azure_tts"
     ] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
@@ -522,8 +523,6 @@ class OmniVoiceConfig(BaseModel):
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
     dtype: Literal["float16", "bfloat16", "float32"] = "float16"
-    clone_preset: Literal["turbo", "fast", "standard"] = "fast"
-    cpu_threads: int = Field(default=0, ge=0, le=32)
     num_step: int = Field(default=40, ge=8, le=64)  # Higher diffusion steps for closer clone fidelity
     speed: float = Field(default=1.12, ge=0.5, le=2.0)
     normalize_text: bool = True
@@ -536,19 +535,97 @@ class OmniVoiceConfig(BaseModel):
     voice_prompt_cache: Optional[str] = Field(default=os.getenv("OMNIVOICE_PROMPT_CACHE") or None)
     instruct: Optional[str] = Field(default=os.getenv("OMNIVOICE_INSTRUCT") or "male, low pitch, young adult")
 
-    def cache_exclusions(self):
-        fields = {"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
-        if self.mode != "local":
-            fields.update({"cpu_threads", "clone_preset"})
-        return fields
-
     # Multi-voice registry (voice_id -> VoiceProfile)
     voices: Dict[str, VoiceProfile] = Field(default_factory=dict)
+
+    # CIT Voice Studio (VieNeu-TTS v3 Turbo 48kHz local API at http://127.0.0.1:8001)
+    cit_base_url: str = Field(default=os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001"))
+    cit_api_key: Optional[str] = Field(default=os.getenv("CIT_TTS_API_KEY") or None)
+    cit_voice_id: str = Field(default=os.getenv("CIT_TTS_VOICE", "Thiện Minh"))
+
+    # Direct VieNeu-TTS Python SDK (CPU ONNX / CUDA PyTorch 48kHz)
+    vieneu_voice_id: str = Field(default=os.getenv("VIENEU_TTS_VOICE", "Thiện Minh"))
 
     # HTTP API mode
     api_url: str = Field(default=os.getenv("OMNIVOICE_API_URL", "http://localhost:8000"))
     api_key: Optional[str] = Field(default=os.getenv("OMNIVOICE_API_KEY") or None)
     voice_name: Optional[str] = Field(default=os.getenv("OMNIVOICE_VOICE_NAME") or None)
+
+
+GENRE_VOICE_PROFILES: Dict[str, dict] = {
+    "donghua_3d": {
+        "cit_voice": "Thiện Minh",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.10,
+        "pause_ms": 500,
+        "max_pause_ms": 900,
+        "tone": "Hào sảng, dứt khoát, nhấn mạnh chiêu thức, cảnh giới và bước ngoặt chiến đấu; ngắt nhịp gọn 0.5-0.9s.",
+    },
+    "action": {
+        "cit_voice": "Hải Đăng",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.14,
+        "pause_ms": 450,
+        "max_pause_ms": 800,
+        "tone": "Căng thẳng, dồn dập, tốc độ nhanh gọn theo từng pha ra đòn và phản kích; ngắt nhịp dưới 0.8s.",
+    },
+    "wuxia": {
+        "cit_voice": "Minh Đức",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.06,
+        "pause_ms": 600,
+        "max_pause_ms": 950,
+        "tone": "Trầm hùng, cổ phong, rõ tên môn phái, bí kíp và ân oán giang hồ; ngắt nhịp 0.6-0.95s.",
+    },
+    "romance": {
+        "cit_voice": "Trúc Ly",
+        "edge_voice": "vi-VN-HoaiMyNeural",
+        "speed": 1.02,
+        "pause_ms": 650,
+        "max_pause_ms": 1000,
+        "tone": "Truyền cảm, mềm mại, nhấn khoảnh khắc tâm lý và đối đáp tinh tế; ngắt nhịp tối đa 1s.",
+    },
+    "anime_recap": {
+        "cit_voice": "Adam bựa",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.12,
+        "pause_ms": 450,
+        "max_pause_ms": 850,
+        "tone": "Trẻ trung, cuốn hút, vào thẳng xung đột, nối mạch nhanh gọn; ngắt nhịp 0.45-0.85s.",
+    },
+    "mystery": {
+        "cit_voice": "Thiện Minh",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.04,
+        "pause_ms": 600,
+        "max_pause_ms": 950,
+        "tone": "Bí ẩn, sắc sảo, giữ nhịp suy luận rõ ràng giữa manh mối và lời khai.",
+    },
+    "horror": {
+        "cit_voice": "Thùy Dung",
+        "edge_voice": "vi-VN-HoaiMyNeural",
+        "speed": 1.00,
+        "pause_ms": 700,
+        "max_pause_ms": 1000,
+        "tone": "Rùng rợn, tiết chế, giữ độ căng thẳng nhưng không ngắt quãng quá 1 giây.",
+    },
+    "comedy": {
+        "cit_voice": "Adam bựa",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.12,
+        "pause_ms": 450,
+        "max_pause_ms": 800,
+        "tone": "Linh hoạt, dí dỏm, bắt đúng nhịp tình huống hài.",
+    },
+    "movie_review": {
+        "cit_voice": "Thiện Minh",
+        "edge_voice": "vi-VN-NamMinhNeural",
+        "speed": 1.08,
+        "pause_ms": 500,
+        "max_pause_ms": 950,
+        "tone": "Kể chuyện tự nhiên, truyền cảm, bám sát nhân vật và mạch phim; ngắt nhịp 0.5-0.95s.",
+    },
+}
 
 
 class LLMConfig(BaseModel):
@@ -573,7 +650,7 @@ class LLMConfig(BaseModel):
     base_url: Optional[str] = Field(default=os.getenv("LLM_BASE_URL") or None)
     temperature: float = 0.7
     enable_vision: bool = True
-    enable_web_search: bool = False
+    enable_web_search: bool = True
 
 
 class SubtitleConfig(BaseModel):

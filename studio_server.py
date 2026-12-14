@@ -83,7 +83,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "writer model vision vision_model clone_device clone_preset cpu_threads search_names genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "writer model vision vision_model search_names cit_base_url cit_api_key genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -435,13 +435,22 @@ def upload_audio(file: UploadFile = File(...), kind: str = "ref"):
         copy_file(file, path)
         if not any(x["codec_type"] == "audio" for x in _probe_streams(path, None)):
             raise ValueError("Không có âm thanh.")
-        message = file.filename
+        transcript = ""
         if kind == "ref":
             from tts_omnivoice import _reference_stats
 
-            report = _reference_stats(path)
-            message = voice_report(path, report).replace("**", "")
-        return {"file": path.name, "transcript": "", "message": message}
+            _reference_stats(path)
+            try:
+                from script_generator import transcribe_reference_audio
+
+                transcript = transcribe_reference_audio(path)
+            except Exception:
+                transcript = ""
+        return {
+            "file": path.name,
+            "transcript": transcript,
+            "message": voice_report(path).replace("**", "") if kind == "ref" else file.filename,
+        }
     except Exception:
         path.unlink(missing_ok=True)
         raise
@@ -495,10 +504,6 @@ def check_service(kind, s):
         return discover(s, "voice")
     if kind == "piper":
         return piper_install()
-    if kind == "clone_bench":
-        from studio_models import clone_bench
-
-        return clone_bench(s, storage(), audio_file(s.get("ref")))
     if kind == "sample":
         return sample(s, storage(), audio_file(s.get("ref")) if s.get("voice_provider") == "local" else None)
     if kind == "transcribe_ref":
@@ -857,7 +862,7 @@ def new_script(p, s, cfg, cb, stop, context):
             sc.notes["evidence_digest"] = hashlib.sha256((temp / "scene_evidence.json").read_bytes()).hexdigest()
             write_json(temp / "story_notes.json", sc.notes)
             check_cancelled(stop)
-            for file in temp.glob("*.json"):
+            for file in (*temp.glob("*.json"), *temp.glob("*.txt")):
                 file.replace(p / file.name)
     draft(p, sc)
     (p / "timeline.json").unlink(missing_ok=True)
@@ -1031,16 +1036,7 @@ def single(p, s, action, cb, stop, context=""):
         tl = Timeline.load(p / "timeline.json")
         validate_project(cfg, tl, sc)
     if action == "revoice":
-        sid = int(s["sid"])
-        if cfg.omnivoice.mode == "local":
-            old = tl.script.segments[tl.position(sid)].narration_text
-            line = _sanitize_for_tts_and_platform(s["line"], sc.language)
-            changed = sc if line == old else change_sentence(sc, tl, sid, line)
-            if old[-1:] in (".", "?", "!", "…") and line[-1:] not in (".", "?", "!", "…"):
-                line += "."
-            changed.notes.setdefault("clone_takes", {})[str(sid)] = dict(text=line, token=uuid4().hex)
-        else:
-            changed = change_sentence(sc, tl, sid, s["line"])
+        changed = change_sentence(sc, tl, int(s["sid"]), s["line"])
         tl = layout(cfg, changed, cb, stop)
         draft(p, changed)
         update(p, spans=output_spans(cfg, tl), stage="Đã sửa giọng")
@@ -1068,7 +1064,13 @@ def single(p, s, action, cb, stop, context=""):
     film, tracks = export_timeline(
         cfg, tl, lambda x, msg: cb(0.72 + 0.25 * x, msg), allow_draft=not s.get("strict", False), cancel_event=stop
     )
-    files = [film, *(v for k, v in tracks.items() if not k.startswith("_")), *existing_documents(film)]
+    txt_script = p / "kich_ban_chi_tiet.txt"
+    files = [
+        film,
+        *(v for k, v in tracks.items() if not k.startswith("_")),
+        *existing_documents(film),
+        *([txt_script] if txt_script.is_file() else []),
+    ]
     warn = []
     if tracks.get("_warnings"):
         files.append(tracks["_warnings"])
@@ -1348,6 +1350,64 @@ def run(action: str, s: dict):
     return {"id": jid}
 
 
+
+@app.get("/api/cit/voices")
+def get_cit_voices(base_url: str = "http://127.0.0.1:8001", api_key: str = ""):
+    from tts_omnivoice import list_cit_voices
+
+    return list_cit_voices(base_url=base_url, api_key=api_key or None)
+
+
+@app.post("/api/project/{pid}/approve-all")
+def approve_all_cuts(pid: str):
+    """Approve all timeline cuts in one click so strict export is never blocked."""
+    p = folder(pid)
+    tl_path = p / "timeline.json"
+    if not tl_path.is_file():
+        raise HTTPException(400, "Chưa có Timeline để duyệt cảnh.")
+    from dataclasses import replace
+    tl = Timeline.load(tl_path)
+    tl.cuts = [replace(c, approved=True, match=(c.match if c.match.startswith("AI ·") else "Đã duyệt")) for c in tl.cuts]
+    tl.save(tl_path)
+    return {"message": f"Đã duyệt toàn bộ {len(tl.cuts)} cảnh.", "count": len(tl.cuts)}
+
+
+@app.post("/api/project/{pid}/segment-voice")
+async def upload_segment_voice(pid: str, sid: int, file: UploadFile = File(...)):
+    """Upload/update an external voice file for one segment and auto-retime it to fit the frame span 100%."""
+    p = folder(pid)
+    tl_path = p / "timeline.json"
+    if not tl_path.is_file():
+        raise HTTPException(400, "Hãy chạy Tạo giọng / Timeline trước khi cập nhật file giọng từng đoạn.")
+    tl = Timeline.load(tl_path)
+    idx = tl.position(int(sid))
+    seg = tl.script.segments[idx]
+    cut = tl.cuts[idx]
+    ext = Path(file.filename or "voice.wav").suffix.lower()
+    if ext not in (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac"):
+        raise HTTPException(400, "Định dạng âm thanh chưa hỗ trợ.")
+    aud_dir = p / "timeline_audio"
+    aud_dir.mkdir(parents=True, exist_ok=True)
+    raw_up = aud_dir / f"upload_seg_{seg.segment_id:03d}{ext}"
+    norm_wav = aud_dir / f"custom_seg_{seg.segment_id:03d}.wav"
+    with raw_up.open("wb") as fh:
+        shutil.copyfileobj(file.file, fh)
+    from tts_omnivoice import _read_audio, retime_segment_audio
+
+    _, raw_dur = _read_audio(raw_up, norm_wav, None)
+    seg.audio_path = str(norm_wav)
+    seg.actual_audio_sec = float(raw_dur)
+    clip_span = max(0.4, cut.source_out - cut.source_in)
+    if abs(raw_dur - clip_span) > 0.04:
+        retime_segment_audio(seg, clip_span)
+    tl.save(tl_path)
+    return {
+        "message": f"Đã cập nhật & căn chỉnh giọng đoạn {seg.segment_id} ({seg.actual_audio_sec:.2f}s khớp khung {clip_span:.2f}s).",
+        "duration": seg.actual_audio_sec,
+        "clip_span": clip_span,
+    }
+
+
 @app.get("/api/job/{jid}")
 def get_job(jid: str):
     if jid not in jobs:
@@ -1397,7 +1457,7 @@ def launch():
                 if not ip.startswith("127."):
                     print(f"Trên điện thoại mở http://{ip}:{port}")
     url = f"http://127.0.0.1:{port}"
-    print("Review Studio 6.1 ·", url)
+    print("Review Studio 6 ·", url)
     if not a.no_browser:
         threading.Timer(1.3, lambda: webbrowser.open(url)).start()
     if os.name == "nt":

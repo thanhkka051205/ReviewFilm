@@ -2414,7 +2414,7 @@ with gr.Blocks(title="Auto Review Studio 3") as demo:
                     with gr.Row():
                         enable_vision = gr.Checkbox(label="Bật Vision AI đọc hình ảnh từng cảnh", value=True)
                         enable_web_search = gr.Checkbox(
-                            label="🔍 Tự động Search Web tra tên nhân vật & xưng hô chuẩn theo Tiêu đề", value=False
+                            label="🔍 Tự động Search Web tra tên nhân vật & xưng hô chuẩn theo Tiêu đề", value=True
                         )
                     with gr.Row():
                         llm_provider = gr.Dropdown(

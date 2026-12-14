@@ -40,7 +40,7 @@ class Studio4(unittest.TestCase):
     def test_ui_and_catalog(self):
         self.assertIn("Dựng phim", self.client.get("/").text)
         c = self.client.get("/api/init").json()
-        self.assertEqual(len(c["voices"]), 8)
+        self.assertEqual(len(c["voices"]), 10)
         for name, provider in c["voices"].items():
             for mod, voices in provider["models"].items():
                 if name != "local":

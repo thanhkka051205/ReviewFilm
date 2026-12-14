@@ -246,7 +246,7 @@ def _describe_batch_gemini(
     from google.genai import types
 
     active_key = quota.current_key(llm_cfg.api_key)
-    client = genai.Client(api_key=active_key, http_options={"timeout": 45000, "retry_options": {"attempts": 1}})
+    client = genai.Client(api_key=active_key, http_options={"timeout": 90000, "retry_options": {"attempts": 1}})
     model_name = quota.current_model(llm_cfg.vision_model or llm_cfg.model)
 
     parts: list = [_vision_prompt(language, batch)]

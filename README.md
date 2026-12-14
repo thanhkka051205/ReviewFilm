@@ -1,26 +1,10 @@
-# Review Studio 6.1
+# Review Studio 6
 
-## Nhân bản giọng trên CPU Windows
+## Dùng bản nâng cấp
 
-1. Đóng bản cũ và giải nén vào thư mục mới, chẳng hạn D:\Review61. Giữ thư mục cũ để mở lại dự án. Nếu cần, chép cấu hình của bạn vào .env trong thư mục mới. Không chuyển .venv sang đường dẫn khác.
-2. Chạy **setup_clone_cpu.bat** một lần trên Windows x64. Trình cài gọi setup_windows.bat nếu cần và kiểm tra PyTorch, torchaudio cùng OmniVoice. Nếu đã dùng CUDA, trình cài ưu tiên giữ lại bộ PyTorch đang dùng. Máy dùng GPU có thể chọn setup_clone.bat. Sau khi cài mở **run_ui.bat**.
-3. Trong **Giọng đọc**, chọn **OmniVoice · nhân bản** và **Chỉ CPU**. Tải hoặc thu một câu trọn vẹn 4–6 giây của giọng được phép dùng. Nhập nguyên văn và xác nhận quyền sử dụng. Chỉ bấm **Nhận dạng bằng Whisper** nếu cần chép lời. Đổi mẫu sẽ xóa lời và xác nhận cũ.
-4. Chọn **Nhanh** trước để nghe phát âm. Muốn rút thời gian, chọn **Turbo**. Bấm **Đo tốc độ và nghe thử**. Lần đầu cần mạng và nhiều GB dung lượng trống cho thư viện và model. Riêng hai tệp trọng số xấp xỉ 3,26 GB. Hãy chạy thử trước khi bắt đầu đo thời gian sản xuất.
-5. Để 0 cho máy tự chọn tối đa 6 luồng. Có thể thử lần lượt 6 và 8 nếu máy đủ lõi. So sánh âm thanh và thời gian đọc từng lần. Đổi số luồng trước khi tạo timeline. Khi CPU đang bận hoặc quá nóng, tăng số luồng có thể làm chậm quá trình. Bắt đầu bằng một video mỗi lượt.
-6. Để thời lượng ở **Tự động** để căn theo phim, lời dẫn và dữ liệu âm thanh. Hai ô số bên dưới nút đo chỉ tính thử. Ví dụ 7,5 phút lời ở mức 0,9 giây xử lý mỗi giây lời cần khoảng 6 phút 45 giây cho giọng. Nếu tổng ngân sách là 10 phút, còn khoảng 3 phút 15 giây cho chuẩn bị, phân tích, viết, dựng và xuất. Lượt thử hai câu có thể nhanh hơn khi chạy dài.
-7. Khi kiểm tra timeline, dùng **Thu lại riêng câu này** để sinh bản mới ngay cả khi giữ nguyên chữ. Trên CPU, riêng câu này được nâng lên 12 bước. Các câu khác dùng lại bản đã lưu nếu cùng cài đặt. Kiểm tra lại điểm cắt, tên riêng và nhịp đọc. Có thể chạy **Nghe lại bằng Whisper** để tìm câu cần nghe kỹ. Nhận dạng có thể nghe nhầm tên. Xuất lại MP4 và SRT sau khi duyệt.
+Đóng cửa sổ chạy V5 trước khi mở V6. Giải nén ra thư mục mới, chẳng hạn D:\Review6. Giữ nguyên D:\auto_movie_review cũ để xem lại dự án và sao lưu. Chỉ chép cấu hình cần thiết vào .env của V6. Trình cài giữ nguyên .env nếu có. Đừng chép thư mục .venv giữa các đường dẫn. Dự án cũ có thể lưu đường dẫn tuyệt đối, nên mở bằng bản cũ hoặc nhập lại nguồn.
 
-| Chế độ CPU | Số bước | Khi sử dụng |
-|---|---:|---|
-| Nhanh | 8 | Mặc định cho giọng cá nhân trên CPU, thử trước với tên người và câu dài |
-| Turbo | 6 | Ưu tiên thời gian. Có thể sai âm hoặc nuốt chữ, cần nghe duyệt |
-| Tiêu chuẩn | 12 | Chạy FP32 như V6 khi cần đối chiếu hoặc gặp vấn đề tương thích |
-
-Chế độ Nhanh và Turbo dùng BF16 khi PyTorch phát hiện CPU có hỗ trợ phù hợp. Nếu thiếu, máy dùng FP32. Phần tạo mẫu và giải mã âm thanh vẫn chạy ở độ chính xác đầy đủ. Nếu tăng tốc gặp lỗi, Studio thử lại bằng FP32 cùng giọng mẫu. Nhật ký cho biết thiết bị, chế độ và số luồng. Nút Dừng được kiểm tra giữa các bước tạo giọng. Khi đang tải model hoặc chờ một phép tính dài, máy có thể cần thêm thời gian.
-
-Khi nhập bảng JSON và bật thời lượng tự động với giọng clone, nếu một dòng dài hơn phần hình cho phép, Studio thử tăng nhịp tối đa 10% riêng ở dòng đó, giữ nguyên cao độ và đo lại thời gian phụ đề. Giọng gốc đã tạo vẫn được giữ trong bộ nhớ đệm của dự án. Nếu vẫn thiếu hình, Studio báo dòng cần chỉnh để tránh lấy nhầm cảnh bên cạnh. Chế độ đặt thời lượng thủ công giữ quy tắc riêng.
-
-Thư mục **Mau_clone_CPU** có hai câu thử với cùng giọng tham chiếu tổng hợp ở hai chế độ. Xem **KIEM_THU.md** để biết cách đo và giới hạn. Bộ cài không kèm trọng số, dữ liệu dự án cá nhân hay khóa dịch vụ.
+Nếu vẫn dùng đúng thư mục cũ sau khi đã sao lưu mã, giữ nguyên .env và du_an. Chạy run_ui.bat để cập nhật thư viện. Dự án tạo từ phiên bản cũ có thể cần tạo lại giọng và timeline sau khi đổi prompt. Khi dùng giọng cá nhân, chạy setup_clone.bat sau bước cài chính. Nếu màn hình báo CUDA False thì giọng cá nhân đang chạy trên CPU. Kiểm tra driver và gói PyTorch ứng với phiên bản Python trước khi thử tiếp. Trình cài giữ bộ CUDA hoạt động và cho phép đặt TORCH_CUDA_INDEX theo nguồn gói PyTorch của máy. Dùng Piper để thử nhanh trên CPU.
 
 ## Khi gặp hai lỗi viết kịch bản
 
@@ -73,7 +57,7 @@ Mở **Dựng phim**, chọn một video, chọn **Tự nhập lời** và dán 
 - **Kiểm tra kết nối** yêu cầu model trả một đối tượng JSON hợp lệ. Khi bật đọc hình, ứng dụng kiểm tra thêm một ảnh màu. Cảnh báo về ảnh có nghĩa là phần chữ có thể dùng được nhưng khả năng đọc ảnh chưa được xác nhận. Nạp được danh sách chỉ chứng minh đã đọc được danh mục.
 - **Giọng đọc** có Edge, Gemini, OpenAI, ElevenLabs, Azure Speech, Piper, OmniVoice trên PC và OmniVoice API. Đổi model sẽ đổi danh sách giọng. OpenAI và Gemini cho phép chọn phong cách đọc. ElevenLabs cần Voice ID hoặc nạp giọng tài khoản. Azure cần khóa Speech và vùng tương ứng. Giọng có thể khác theo vùng, tài khoản và ngôn ngữ. Hãy thử tên nhân vật và một câu có dấu câu khó.
 - Tạo mẫu luôn tổng hợp âm thanh mới và kiểm tra tệp WAV, thời lượng, mức âm lượng, tần số 24 kHz. Câu thử và tác vụ AI có thể phát sinh phí. Khi dựng tiếng Việt, nếu dịch vụ giọng API lỗi trong lúc tạo giọng, Studio có thể gửi lời sang Edge. Nếu Edge tiếp tục lỗi và đã có Piper, Studio chuyển toàn bài sang VAIS. Theo dõi log để biết giọng thực dùng. Với lời riêng tư, chọn Piper ngay từ đầu.
-- Khi dùng OmniVoice cục bộ, chạy **setup_clone_cpu.bat** cho CPU hoặc **setup_clone.bat** cho GPU trước. Tải bản thu một người, dài 2,5–30 giây, nhập nguyên văn và xác nhận có quyền dùng. Khuyến nghị 4–6 giây cho CPU, không nhạc, không vọng. Máy có GPU phù hợp sẽ thuận lợi hơn. Mô hình, PyTorch và thư viện nhân bản được cài riêng. Mức độ giống giọng tùy mẫu và thiết bị.
+- Khi dùng OmniVoice cục bộ, chạy **setup_clone.bat** trước. Tải bản thu một người, dài 2,5–30 giây, nhập nguyên văn và xác nhận có quyền dùng. Khuyến nghị 5–12 giây, không nhạc, không vọng. Máy có GPU phù hợp sẽ thuận lợi hơn. Mô hình, PyTorch và thư viện nhân bản được cài riêng. Mức độ giống giọng tùy mẫu và thiết bị.
 - Khóa nhập trực tiếp chỉ dùng trong phiên trang. Tệp .env có thể sao chép từ .env.example. Luôn giữ riêng tệp chứa khóa. Khi dùng dịch vụ đám mây, phần lời, ảnh mẫu hoặc dữ liệu âm thanh tương ứng được gửi tới dịch vụ bạn chọn. Chỉ dùng tư liệu và giọng có quyền khai thác. Cho khán giả biết khi dùng giọng tổng hợp.
 
 ## Bám sát từng cảnh

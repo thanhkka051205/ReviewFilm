@@ -1,98 +1,37 @@
-Thể loại · Học đường, Tình cảm, Học đường, Hoạt hình, Đời thường, hoạt hình, Hoạt hình Trung Quốc
+Thể loại · Hoạt hình Trung Quốc, Hoạt hình hiện đại, Hoạt hình / Ngôn tình, Hài Lãng Mạn, Anime Hiện Đại / E-Sport / Hài Lãng Mạn, Hoạt hình / Hài lãng mạn, Hoạt hình / eSport / Lãng mạn, Anime Ngôn Tình Hài Lãng Mạn, Hoạt hình / Hài lãng mạn / Thể thao điện tử, Hoạt hình / eSport / Hài lãng mạn, Hoạt hình / eSport, Hoạt hình / Hài hước / Esports, Hoạt hình / eSport / Tình cảm, Hoạt hình / Hài Lãng Mạn, Lãng Mạn / E-Sport
 Nguồn · Film_Thành Dã Tiêu Hà Tập 1 Thuyết Minh.mp4
 Dự kiến · chưa căn giờ
-Câu hỏi xuyên suốt · Liệu cuộc sống đại học của hai người bạn tại trường Đông Xinh sẽ diễn ra như thế nào?
+Câu hỏi xuyên suốt · Tiêu Hà và Thẩm Tâm sẽ đối mặt thế nào khi từ oan gia trong game bước ra đời thực?
 Duyệt lời trước khi thu. Chưa xuất SRT vì chưa có âm thanh cuối.
-Cảnh có mô tả hình từ khung mẫu · 0/93. Cảnh có ngữ cảnh thoại · 71/93.
+Cảnh có mô tả hình từ khung mẫu · 86/87. Cảnh có ngữ cảnh thoại · 72/87.
 
 Tên và cách gọi
-Tiêu Hà · Sinh viên · Tên khác ['Anh tiêu hà'] · Xưng hô trường · Cách đọc Tiêu Hà · Căn cứ Anh tiêu hà, em chụp ảm cùng anh được không?
-Tiêu Vô Tận · Người chơi · Tên khác ['Tiêu vô tận'] · Xưng hô trò chơi · Cách đọc Tiêu Vô Tận · Căn cứ Tiêu vô tận lại bắt được đào chi yêu yêu
+Tiêu Hà · nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game Tuyệt Kính Thiên Hạ (tài khoản Tiêu Vô Tận)
+Thẩm Tâm · nữ chính, cựu đội trưởng đội tuyển eSport YG đã giải nghệ, dùng tài khoản Đào Chi Yêu Yêu trong game
+Tiêu Vô Tận · nhân vật trong game của Tiêu Hà
+Đào Chi Yêu Yêu · nhân vật nữ tặc bị truy nã toàn server của Thẩm Tâm
+Anh trai của Tiêu Hà · tuyển thủ thể thao điện tử chuyên nghiệp nổi tiếng, người vướng vào bê bối dư luận trên mạng
+Thẩm Tâm · nữ chính, cựu đội trưởng đội tuyển eSport YG · Tên khác ['Đào Chi Yêu Yêu', 'Tâm Tâm'] · Xưng hô Đại học Đông Xuyên · Cách đọc Thẩm Tâm · Căn cứ Tâm Tâm
+Hướng Nam · bạn của Thẩm Tâm · Tên khác ['Hướng Nam'] · Xưng hô Đại học Đông Xuyên · Cách đọc Hướng Nam · Căn cứ Hướng Nam
+Tiêu Hà · nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game Tuyệt Kính Thiên Hạ · Tên khác ['Tiêu Vô Tận', 'Tiêu Hà'] · Xưng hô Đại học Đông Xuyên · Cách đọc Tiêu Hà · Căn cứ Tiêu Hà
 
 Chi tiết cần đối chiếu
-Thiếu mô tả hình ảnh visual_description trong tư liệu
-Thuyết minh nguồn ghi chệch tên riêng và sai chính tả
-Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
-Thiếu hình ảnh cụ thể, chỉ dựa vào lời thoại và phụ đề.
-Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Nại
+Thiếu thông tin chi tiết về các sự kiện trước đó do chỉ có các đoạn cắt ngắn từ đầu phim.
 Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
-Thiếu hình ảnh chi tiết ở các cảnh.
-Thiếu hình ảnh chi tiết cho một số phân đoạn, chỉ dựa vào lời thoại và phụ đề.
-Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Đào Chi Yêu Yêu
-Thiếu hình ảnh chi tiết, chỉ dựa vào lời thoại và phụ đề trích xuất.
-Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Vô Tận
-Thiếu thông tin hình ảnh chi tiết ở các cảnh cuối.
-Thiếu hình ảnh mô tả chi tiết cảnh 92.
-Chưa đối chiếu hình ở cảnh 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93. Chỉ dùng thoại nếu có.
-Đã bỏ qua cảnh thiếu cả hình lẫn thoại 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 27, 49, 54, 55, 62, 65, 68, 69, 70, 89, 90, 93. Cần duyệt mạch kể.
-Đối chiếu danh tính ở đoạn 1. Giữ mô tả khi chưa rõ tên.
-Chưa giải quyết · Cuộc đối thoại tiếp diễn giữa các nhân vật.
-Câu 1.1 · Chưa xác minh hình · Cô gái phấn khích kéo bạn mình chụp ảnh kỷ niệm trước cổng trường đại học Đông Xinh để đón chào cuộc sống sinh viên mới.
-Câu 2.1 · Chưa xác minh hình · Người bạn vội nhắc mọi người đang nhìn chằm chằm, rồi phân bua rằng học sinh được tuyển thẳng sẽ không hiểu được nỗi vất vả này.
-Câu 3.1 · Chưa xác minh hình · Cô tuyên bố mình đã liều cả mạng mới thi đỗ cùng trường, nên dứt khoát phải chụp ảnh để cả thế giới cùng biết.
-Câu 4.1 · Chưa xác minh hình · Cậu bạn thắc mắc lý do người kia bỏ chạy và cho rằng việc giữ khoảng cách là cần thiết để tránh đổi trường.
-Câu 5.1 · Chưa xác minh hình · Cả hai hướng về sự kiện quan trọng trong ngày là chào đón tân sinh viên khoa và gửi lời chào đến mọi người.
-Câu 6.1 · Chưa xác minh hình · Khoa Y chào đón các tân sinh viên mới đến tham gia.
-Câu 7.1 · Chưa xác minh hình · Mọi người hướng dẫn sinh viên hoàn tất thủ tục đăng ký.
-Câu 8.1 · Chưa xác minh hình · Tiêu Nại từ chối lời mời đi ăn tối với lý do phải chơi game.
-Câu 9.1 · Chưa xác minh hình · Cậu ấy tiếp tục trò chuyện và nhắc đến nam thần khoa Y.
-Câu 10.1 · Chưa xác minh hình · Họ bàn luận về vị trí đứng đầu bảng của nam thần khoa Y.
-Câu 11.1 · Chưa xác minh hình · Khu vực đăng ký tân sinh viên khoa Y đông đúc vì sự xuất hiện của Tiêu Nại.
-Câu 12.1 · Chưa xác minh hình · Mọi người nhắc lại việc nam thần đại học này vẫn còn độc thân.
-Câu 13.1 · Chưa xác minh hình · Một người rời đi trước để có cuộc hẹn riêng.
-Câu 14.1 · Chưa xác minh hình · Người ở lại tiếp quản công việc khi bạn mình bận rộn với cuộc hẹn.
-Câu 15.1 · Chưa xác minh hình · Một người nhờ bạn đi gặp người đẹp giúp mình vì không muốn độc thân.
-Câu 16.1 · Chưa xác minh hình · Mọi người xung quanh liên tục xin chụp ảnh cùng nam sinh.
-Câu 17.1 · Chưa xác minh hình · Một người tiếp tục nhờ vả việc chụp ảnh và hứa sẽ nhắn tin sau.
-Câu 18.1 · Chưa xác minh hình · Một người hẹn sẽ nhắn tin lại sau khi hoàn tất công việc.
-Câu 19.1 · Chưa xác minh hình · Nhân vật xuất hiện tại thư viện và nhắc đến mục đích hẹn gặp trên mạng.
-Câu 20.1 · Chưa xác minh hình · Cả hai trao đổi về vị trí lịch sử và gửi lời cảm ơn.
-Câu 21.1 · Chưa xác minh hình · Họ tiếp tục tìm kiếm sự xuất hiện của đàn anh.
-Câu 22.1 · Chưa xác minh hình · Người đại diện thông báo bạn mình dùng đích phù gen để liên lạc và thay mặt gửi lời xin lỗi.
-Câu 23.1 · Chưa xác minh hình · Cuộc trò chuyện tiếp diễn khi nhắc đến việc sử dụng điện thoại và lịch sử tìm kiếm người phía trước.
-Câu 24.1 · Chưa xác minh hình · Cuối cùng, cuộc gặp gỡ trực tiếp diễn ra với câu hỏi chào hỏi từ bạn học.
-Câu 25.1 · Chưa xác minh hình · Bạn học tìm gặp và hỏi xin cách liên lạc trực tiếp.
-Câu 26.1 · Chưa xác minh hình · Nhân vật từ chối khéo để đi có việc bận.
-Câu 27.1 · Chưa xác minh hình · Cuộc gặp gỡ được nhận xét là rất đáng yêu và xứng đôi.
-Câu 28.1 · Chưa xác minh hình · Người xung quanh khuyên nhắn lại hẹn hôm khác vì đối phương đã đợi lâu.
-Câu 29.1 · Chưa xác minh hình · Ông trời sẽ để bạn gặp trước nhiều người không đúng trước khi gặp được người phù hợp.
-Câu 30.1 · Chưa xác minh hình · Thắm Tâm tự giới thiệu bản thân và cho biết bạn mình dùng tài khoản phụ đi lạc với anh.
-Câu 31.1 · Chưa xác minh hình · Thắm Tâm gửi lời xin lỗi vì người kia có việc không tới được và làm lại lời chào.
-Câu 32.1 · Chưa xác minh hình · Trúc Quân tìm kiếm và thông báo tên con trai đó đã cho lời cây rồi.
-Câu 33.1 · Chưa xác minh hình · Nhân vật tuyên bố không để yên sau khi dùng tài khoản của mình để đi tán trai.
-Câu 34.1 · Chưa xác minh hình · Người nói nhắc nhở về mật khẩu mười sáu số và bảo đối phương cứ từ từ thử tổ hợp.
-Câu 35.1 · Chưa xác minh hình · Mật khẩu được tiết lộ là số phòng ký túc xá và giục đối phương đi kết nối ngay.
-Câu 36.1 · Chưa xác minh hình · Nhân vật hỏi lại về câu nói của người kia khi được nhắc đến.
-Câu 37.1 · Chưa xác minh hình · Nhân vật yêu cầu đối phương nói tiếng người và nhận được câu trả lời sẽ sớm biết lát nữa.
-Câu 38.1 · Chưa xác minh hình · Người mua món đồ vô dụng bị thắc mắc về mục đích và được giải thích đây là hàng thu cử dây của mùa.
-Câu 39.1 · Chưa xác minh hình · Cuộc trò chuyện tiếp tục nhắc đến mỏ nước khoản và yêu hà đầy muối.
-Câu 40.1 · Chưa xác minh hình · Nhân vật được ca ngợi là đại thần và được nhờ giúp đánh quái kết bàn.
-Câu 41.1 · Chưa xác minh hình · Họ cùng nhau đi đánh giác khổ và làm việc tốt giúp người.
-Câu 42.1 · Chưa xác minh hình · Kẻ tự nhận là tội phạm truy nã biến mất khiến đồng đội phải thốt lên tìm kiếm.
-Câu 43.1 · Chưa xác minh hình · Họ tiếp tục rủ nhau đi tìm kiếm một con giác khổ.
-Câu 44.1 · Chưa xác minh hình · Cuộc hành trình đi đánh giác khổ lại tiếp diễn.
-Câu 45.1 · Chưa xác minh hình · Họ vui mừng vì hôm nay gặp được giác khổ.
-Câu 46.1 · Chưa xác minh hình · Tiếng gọi vang lên tìm kiếm người đồng hành.
-Câu 47.1 · Chưa xác minh hình · Lời dặn dò được đưa ra trước khi tiến hành bước tiếp theo.
-Câu 48.1 · Chưa xác minh hình · Giác khổ là của ông đây.
-Câu 49.1 · Chưa xác minh hình · Tôi đợi cô lâu rồi.
-Câu 50.1 · Chưa xác minh hình · HH3 đi chấm đi.
-Câu 51.1 · Chưa xác minh hình · Tứ phạm truy nã số 1 xuất hiện.
-Câu 52.1 · Chưa xác minh hình · Hôm nay đã hoàn thành nhiệm vụ bắt tù phạm truy nã.
-Câu 53.1 · Chưa xác minh hình · Tiêu Vô Tận lại bắt được Đào Chi Yêu Yêu.
-Câu 54.1 · Chưa xác minh hình · Đây gọi là dùng mưu bắt ba ba trong rọ.
-Câu 55.1 · Chưa xác minh hình · Tiêu Vô Tận nhận được lời cảm ơn nhưng lập tức đối mặt với lời trách móc về sự bất cẩn.
-Câu 56.1 · Chưa xác minh hình · Nhân vật tiếp tục chất vấn Tiêu Vô Tận về những chuyện đã xảy ra trong ngày.
-Câu 57.1 · Chưa xác minh hình · Lời chất vấn gay gắt hướng thẳng vào thái độ của Tiêu Vô Tận trước tình huống hiện tại.
-Câu 58.1 · Chưa xác minh hình · Cuộc gọi chuyển hướng khi Tâm Tâm xuất hiện và nhận được lời xin lỗi vì lỗi hẹn.
-Câu 59.1 · Chưa xác minh hình · Tiêu Vô Tận tiếp tục đối mặt với sự đe dọa trực diện ngay sau đó.
-Câu 60.1 · Chưa xác minh hình · Tình hình biến động khi lời xin lỗi được thốt lên giữa lúc hỗn loạn.
-Câu 61.1 · Chưa xác minh hình · Nhân vật mới xuất hiện tự xưng là Linh Yü Yang trước khi đoạn hội thoại khép lại.
-Câu 62.1 · Chưa xác minh hình · Nếu được sự cài thật thì hãy chết đi.
-Câu 63.1 · Chưa xác minh hình · Cậu nhận được lời cảm ơn từ người đối diện.
-Câu 64.1 · Chưa xác minh hình · Cô ấy hỏi về việc trao đổi với tất cả chúng ta.
-Câu 65.1 · Chưa xác minh hình · Cậu ấy yêu cầu người đối diện hãy cho cô ấy tham gia cùng mọi người.
-Câu 66.1 · Chưa xác minh hình · Cuộc trao đổi tiếp tục diễn ra xoay quanh việc phân bổ thành viên.
-Câu 67.1 · Chưa xác minh hình · Câu hỏi cuối cùng được đặt ra nhằm xác nhận lại sự đồng thuận của tất cả.
-Câu 68.1 · Chưa xác minh hình · Nhân vật lặp lại yêu cầu đưa cô ấy vào nhóm rồi gửi lời chào kết thúc video.
-Câu 69.1 · Chưa xác minh hình · Người nói xuất hiện trong video này.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Chờ kiểm tra phân cảnh tiếp theo của Tiêu Hà và Thẩm Tâm.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Hướng Nam
+Cần xác định phản ứng của Tiêu Hà sau khi biết người hẹn gặp trên mạng thực chất là Thẩm Tâm.
+Cần kiểm tra phản ứng tiếp theo của Thẩm Tâm sau khi giới thiệu bản thân.
+Khớp chính xác tên nhân vật theo cơ sở dữ liệu cung cấp.
+Chưa rõ mối quan hệ thực tế giữa Tiêu Hà và Thẩm Tâm sau các tình huống trong game.
+Xác định chính xác vị trí và hành động của nhân vật qua các cảnh trong game.
+Đã khớp nhân vật Tiêu Hà và Thẩm Tâm qua hệ thống tài khoản trong game và thực tế.
+Thiếu bối cảnh chi tiết ở phân cảnh chuyển giao giữa thế giới game và đời thực.
+Thiếu lời thoại chi tiết ở đoạn kết do chuyển sang cảnh credit và logo.
+Đã bỏ qua cảnh có xung đột giữa chữ trên hình và lời thoại · 27
+Đối chiếu danh tính ở đoạn 6, 10, 11, 12, 13, 14. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 17, 18, 19, 25, 27, 28. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 36. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 48, 55. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 78. Giữ mô tả khi chưa rõ tên.

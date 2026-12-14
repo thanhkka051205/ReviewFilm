@@ -14,7 +14,6 @@ import threading
 import time
 import wave
 import studio_quota as quota
-import clone_cpu
 from functools import lru_cache
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -28,8 +27,8 @@ import soundfile as sf
 from config import (
     OmniVoiceConfig,
     ReviewConfig,
-    RenderCancelledError,
     VoiceProfile,
+    RenderCancelledError,
     check_cancelled,
     review_body_duration,
     run_cancellable_subprocess,
@@ -134,24 +133,24 @@ def _reference_stats(path: Path):
     db = float(20 * np.log10(max(1e-8, np.sqrt(np.mean(audio**2)))))
     clipped = float(np.mean(np.abs(audio) >= 0.995))
     if seconds < 2.5 or seconds > 30:
-        raise ValueError("Dùng mẫu 2,5–30 giây. Nên ghi 4–6 giây trọn câu khi chạy CPU, một giọng, không nhạc.")
+        raise ValueError("Dùng mẫu 2,5–30 giây. Nên ghi 5–12 giây trọn câu, một giọng, không nhạc.")
     if db < -47:
         raise ValueError("Bản thu quá nhỏ hoặc im lặng. Hãy thu gần mic hơn.")
     return seconds, db, clipped
 
 
-def voice_report(path, stats=None):
+def voice_report(path):
     if not path:
         return ""
     try:
-        seconds, db, clipped = stats or _reference_stats(Path(path))
+        seconds, db, clipped = _reference_stats(Path(path))
         tips = []
         if clipped > 0.001:
             tips.append("Có dấu hiệu vỡ tiếng, nên giảm mức mic.")
         if db < -32:
             tips.append("Giọng hơi nhỏ, nên thu gần hơn.")
-        if seconds < 4 or seconds > 12:
-            tips.append("Nên dùng 4–6 giây trọn câu khi chạy CPU.")
+        if seconds < 5 or seconds > 12:
+            tips.append("Nên dùng 5–12 giây trọn câu.")
         return f"**{seconds:.1f} giây** · {db:.1f} dBFS · {clipped:.2%} mẫu sát ngưỡng. " + " ".join(tips)
     except Exception as exc:
         return str(exc)
@@ -659,6 +658,103 @@ def _piper_instance(path, stamp):
     return PiperVoice.load(path)
 
 
+
+_VIENEU_LOCK = threading.Lock()
+_VIENEU_MODELS: Dict[str, object] = {}
+
+
+def list_cit_voices(base_url: str = "http://127.0.0.1:8001", api_key: Optional[str] = None) -> dict:
+    """Query a running CIT Voice Studio server for health and all built-in + cloned voices."""
+    url = (base_url or "http://127.0.0.1:8001").rstrip("/")
+    headers = {"X-API-Key": api_key} if api_key else {}
+    try:
+        h = requests.get(f"{url}/health", headers=headers, timeout=(2, 4))
+        if not h.ok:
+            return {"ok": False, "voices": [], "error": f"HTTP {h.status_code}"}
+        v = requests.get(f"{url}/voices", headers=headers, timeout=(2, 6))
+        v.raise_for_status()
+        data = v.json()
+        raw_list = data.get("voices", data) if isinstance(data, dict) else data
+        voices = []
+        for item in raw_list if isinstance(raw_list, list) else []:
+            if isinstance(item, str):
+                voices.append({"id": item, "label": item, "cloned": False})
+            elif isinstance(item, dict):
+                vid = str(item.get("voice_id") or item.get("id") or item.get("name") or "").strip()
+                if vid:
+                    desc = str(item.get("description") or item.get("label") or item.get("name") or vid).strip()
+                    is_clone = bool(item.get("is_cloned") or item.get("cloned") or item.get("custom"))
+                    voices.append({"id": vid, "label": desc, "cloned": is_clone})
+        return {"ok": True, "voices": voices}
+    except Exception as exc:
+        return {"ok": False, "voices": [], "error": str(exc)}
+
+
+def _synth_cit_tts_wav(
+    text: str,
+    voice_id: str,
+    speed: float,
+    base_url: str,
+    api_key: Optional[str],
+    out_wav: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[np.ndarray, float]:
+    url = f"{(base_url or 'http://127.0.0.1:8001').rstrip('/')}/api/tts/generate"
+    headers = {"X-API-Key": api_key} if api_key else {}
+    payload = {
+        "text": text,
+        "voice_id": voice_id or "Thiện Minh",
+        "speed": round(max(0.75, min(1.50, float(speed))), 2),
+    }
+    try:
+        resp = _post_audio(url, cancel_event, json=payload, headers=headers, timeout=(4, 90))
+        resp.raise_for_status()
+    except requests.exceptions.RequestException as exc:
+        status = f"HTTP {exc.response.status_code}" if exc.response is not None else type(exc).__name__
+        raise RuntimeError(
+            f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước."
+        ) from exc
+    check_cancelled(cancel_event)
+    raw = out_wav.with_suffix(".cit_raw.wav")
+    raw.write_bytes(resp.content)
+    return _read_audio(raw, out_wav, cancel_event)
+
+
+def _synth_vieneu_tts_wav(
+    text: str,
+    voice_id: str,
+    ref_audio: Optional[str],
+    ref_text: Optional[str],
+    out_wav: Path,
+    cancel_event: Optional[threading.Event] = None,
+) -> Tuple[np.ndarray, float]:
+    try:
+        from vieneu import Vieneu
+    except ImportError as exc:
+        raise RuntimeError("Thiếu thư viện 'vieneu'. Cài bằng: pip install vieneu") from exc
+    check_cancelled(cancel_event)
+    with _VIENEU_LOCK:
+        tts = _VIENEU_MODELS.get("default")
+        if tts is None:
+            tts = Vieneu()
+            _VIENEU_MODELS["default"] = tts
+        raw = out_wav.with_suffix(".vieneu.wav")
+        if ref_audio and Path(ref_audio).is_file():
+            kwargs = {"text": text, "ref_audio": str(ref_audio)}
+            if ref_text and ref_text.strip():
+                kwargs["ref_text"] = ref_text.strip()
+            audio_spec = tts.infer(**kwargs)
+        else:
+            vdata = None
+            try:
+                vdata = tts.get_preset_voice(voice_id or "Thiện Minh")
+            except Exception:
+                vdata = None
+            audio_spec = tts.infer(text=text, voice=vdata) if vdata is not None else tts.infer(text=text)
+        tts.save(audio_spec, str(raw))
+    check_cancelled(cancel_event)
+    return _read_audio(raw, out_wav, cancel_event)
+
 class OmniVoiceSynthesizer:
     """
     Multi-provider narration with reusable local models and audio-derived segment timing.
@@ -670,10 +766,6 @@ class OmniVoiceSynthesizer:
         self._model = None
         self._piper_voice = None
         self._active_device: str = "cpu"
-        self._engine = None
-        self._threads = 0
-        self._retake = False
-        self._ref_fingerprints = {}
         self._prompt_cache: Dict[str, object] = {}
 
     @staticmethod
@@ -697,7 +789,7 @@ class OmniVoiceSynthesizer:
             speed=self.cfg.speed,
         )
 
-    def _init_local(self, force_fp32=False) -> None:
+    def _init_local(self) -> None:
         if self._model is not None:
             return
         import torch
@@ -713,23 +805,22 @@ class OmniVoiceSynthesizer:
         if device == "auto":
             device = "cuda:0" if has_cuda else "cpu"
         elif device.startswith("cuda") and not has_cuda:
-            print("[OmniVoice] PyTorch chưa hỗ trợ CUDA trên máy này -> tự động chuyển sang CPU.")
+            print("[OmniVoice] PyTorch chưa hỗ trợ CUDA trên máy này -> tự động chuyển sang CPU (float32).")
             device = "cpu"
 
         dtype = dtype_map.get(self.cfg.dtype, torch.float16)
         if device == "cpu" and dtype in (torch.float16, torch.bfloat16):
             dtype = torch.float32
 
-        engine = None
+        import os
+
         if device == "cpu":
-            self._threads = clone_cpu.thread_count(self.cfg.cpu_threads)
-            torch.set_num_threads(self._threads)
+            cpu_threads = max(4, min(16, os.cpu_count() or 4))
             try:
-                torch.set_num_interop_threads(1)
-            except RuntimeError:
+                torch.set_num_threads(cpu_threads)
+                torch.set_num_interop_threads(min(4, max(2, cpu_threads // 4)))
+            except Exception:
                 pass
-            if self.cfg.clone_preset != "standard" and not force_fp32:
-                engine = clone_cpu.cpu_engine(torch)
         elif device.startswith("cuda"):
             try:
                 torch.backends.cuda.matmul.allow_tf32 = True
@@ -739,26 +830,23 @@ class OmniVoiceSynthesizer:
                 pass
 
         self._active_device = device
-        key = (self.cfg.model_id, device, str(dtype), engine)
+        key = (self.cfg.model_id, device, str(dtype))
         with _MODEL_LOCK:
             if key not in _LOCAL_MODELS:
                 _LOCAL_MODELS.clear()
-                from studio_log import log_event
+                try:
+                    from studio_log import log_event
 
-                log_event("Giọng đọc", f"Nạp OmniVoice trên {device} · {engine or dtype}")
-                model_obj = OmniVoice.from_pretrained(self.cfg.model_id, device_map=device, dtype=dtype).eval()
-                if engine:
-                    try:
-                        clone_cpu.convert(torch, model_obj, engine)
-                    except (RuntimeError, ValueError, AttributeError, TypeError, NotImplementedError) as exc:
+                    log_event("Giọng đọc", f"Nạp OmniVoice ({self.cfg.model_id}) trên {device} · dtype={dtype}")
+                    if device == "cpu" and not has_cuda:
                         log_event(
                             "Giọng đọc",
-                            f"Không bật được chế độ nhanh ({type(exc).__name__}). Đang nạp lại FP32.",
+                            "Đang chạy OmniVoice bằng CPU (nếu máy có card NVIDIA, chạy setup_clone.bat để bật CUDA tăng tốc 5–10x).",
                             level="WARN",
                         )
-                        quota.warn("Đã chuyển về FP32 cho OmniVoice do chế độ nhanh không tương thích.")
-                        del model_obj
-                        return self._init_local(force_fp32=True)
+                except Exception:
+                    pass
+                model_obj = OmniVoice.from_pretrained(self.cfg.model_id, device_map=device, dtype=dtype)
                 if device.startswith("cuda"):
                     try:
                         from omnivoice.models.omnivoice_flashinfer import apply_flashinfer
@@ -774,14 +862,6 @@ class OmniVoiceSynthesizer:
                         pass
                 _LOCAL_MODELS[key] = model_obj
             self._model = _LOCAL_MODELS[key]
-            self._engine = engine
-            quota.progress(f"OmniVoice · {self.runtime_info()}")
-
-    def runtime_info(self):
-        if self._active_device != "cpu":
-            return f"{self._active_device} · {self.cfg.num_step} bước"
-        kind = self._engine or "FP32"
-        return f"CPU · {kind} · {self._threads} luồng · {clone_cpu.steps(self.cfg, 'cpu')} bước"
 
     def _get_voice_clone_prompt(self, profile: VoiceProfile):
         if not profile.ref_audio:
@@ -795,23 +875,10 @@ class OmniVoiceSynthesizer:
         source = Path(profile.ref_audio)
         if not source.is_file():
             raise ValueError("Không thấy giọng mẫu. Hãy tải lại bản thu.")
-        stat = source.stat()
-        stamp = (
-            source,
-            stat.st_mtime_ns,
-            stat.st_size,
-            stat.st_ctime_ns,
-            profile.ref_text,
-            self.cfg.model_id,
-            self.cfg.preprocess_ref_audio,
-        )
-        key = self._ref_fingerprints.get(stamp)
-        if not key:
-            key = hashlib.sha256(
-                source.read_bytes()
-                + json.dumps([profile.ref_text, self.cfg.model_id, self.cfg.preprocess_ref_audio, 2]).encode()
-            ).hexdigest()
-            self._ref_fingerprints[stamp] = key
+        key = hashlib.sha256(
+            source.read_bytes()
+            + json.dumps([profile.ref_text, self.cfg.model_id, self.cfg.preprocess_ref_audio, 2]).encode()
+        ).hexdigest()
         if key in self._prompt_cache:
             return self._prompt_cache[key]
         _reference_stats(source)
@@ -844,10 +911,7 @@ class OmniVoiceSynthesizer:
         with inference:
             prompt = self._model.create_voice_clone_prompt(**args)
         if hasattr(prompt, "save"):
-            with TemporaryDirectory(dir=self.cache_dir) as folder:
-                pending = Path(folder) / "prompt.pt"
-                prompt.save(str(pending))
-                pending.replace(cache)
+            prompt.save(str(cache))
         self._prompt_cache[key] = prompt
         return prompt
 
@@ -900,6 +964,35 @@ class OmniVoiceSynthesizer:
                 )
             check_cancelled(cancel_event)
             return _read_audio(raw, out_wav, cancel_event)
+        if self.cfg.mode == "cit_tts":
+            voice = (
+                profile.voice_id
+                if profile.voice_id and profile.voice_id != "default"
+                else (self.cfg.cit_voice_id or "Thiện Minh")
+            )
+            return _synth_cit_tts_wav(
+                text,
+                voice,
+                eff_speed,
+                self.cfg.cit_base_url,
+                self.cfg.cit_api_key,
+                out_wav,
+                cancel_event,
+            )
+        if self.cfg.mode == "vieneu_tts":
+            voice = (
+                profile.voice_id
+                if profile.voice_id and profile.voice_id != "default"
+                else (self.cfg.vieneu_voice_id or "Thiện Minh")
+            )
+            return _synth_vieneu_tts_wav(
+                text,
+                voice,
+                profile.ref_audio,
+                profile.ref_text,
+                out_wav,
+                cancel_event,
+            )
         if self.cfg.mode == "edge_tts":
             voice = self.cfg.edge_voice
             return _synth_edge_tts_wav(text, voice, eff_speed, out_wav, cancel_event)
@@ -932,9 +1025,7 @@ class OmniVoiceSynthesizer:
 
         import torch
 
-        eff_steps = clone_cpu.steps(self.cfg, self._active_device)
-        if self._retake and self._active_device == "cpu":
-            eff_steps = 12
+        eff_steps = min(self.cfg.num_step, 12) if self._active_device == "cpu" else self.cfg.num_step
         gen_kwargs = {
             "text": text,
             "num_step": eff_steps,
@@ -945,51 +1036,92 @@ class OmniVoiceSynthesizer:
         clone_prompt = self._get_voice_clone_prompt(profile)
         if clone_prompt is not None:
             gen_kwargs["voice_clone_prompt"] = clone_prompt
-            # Reserve enough frames for Vietnamese when a very fast recording underestimates syllables.
-            if self._active_device == "cpu" and self.cfg.clone_preset != "standard" and language == "vi":
-                min_time = (len(text.split()) / 4.25 + 0.16) / eff_speed
-                if hasattr(self._model, "_estimate_target_tokens") and hasattr(clone_prompt, "ref_audio_tokens"):
-                    natural = self._model._estimate_target_tokens(
-                        text, clone_prompt.ref_text, clone_prompt.ref_audio_tokens.size(-1), speed=eff_speed
-                    )
-                    if natural < min_time * self._model.audio_tokenizer.config.frame_rate:
-                        gen_kwargs["duration"] = min_time
         elif profile.instruct:
             safe_inst = _sanitize_instruct(profile.instruct)
             if safe_inst:
                 gen_kwargs["instruct"] = safe_inst
 
-        def run():
-            with (
-                torch.inference_mode(),
-                clone_cpu.generation(torch, self._model, bool(self._engine), cancel_event),
-            ):
-                return self._model.generate(**gen_kwargs)
-
-        try:
-            audio = run()
-        except RenderCancelledError:
-            raise
-        except (RuntimeError, TypeError, AttributeError, NotImplementedError, ValueError) as exc:
-            check_cancelled(cancel_event)
-            if not self._engine:
-                raise
-            from studio_log import log_event
-
-            log_event(
-                "Giọng đọc",
-                f"OmniVoice chế độ nhanh gặp {type(exc).__name__}. Đọc lại câu bằng FP32.",
-                level="WARN",
-            )
-            quota.warn("Chế độ nhanh không tương thích. Vẫn giữ giọng mẫu và chuyển sang FP32.")
-            self._model = None
-            self._init_local(force_fp32=True)
-            audio = run()
+        with torch.inference_mode():
+            audio = self._model.generate(**gen_kwargs)
         wave_arr = audio[0]
         if hasattr(wave_arr, "detach"):
             wave_arr = wave_arr.detach().float().cpu().numpy()
         arr = np.asarray(wave_arr, dtype=np.float32).reshape(-1)
         return arr, float(len(arr) / 24000.0)
+
+    def synthesize_batch_local(
+        self,
+        items: List[Tuple[int, str, object, Path, Path]],
+        language: str = "vi",
+        cancel_event: Optional[threading.Event] = None,
+        add_pause_pad: bool = False,
+    ) -> List[Tuple[int, Path, float, List[dict]]]:
+        """Batch-synthesize multiple single-group segments in one OmniVoice forward pass."""
+        from contextlib import nullcontext
+        try:
+            import torch
+            infer_ctx = torch.inference_mode()
+        except ImportError:
+            infer_ctx = nullcontext()
+        if not items:
+            return []
+        self._init_local()
+        assert self._model is not None
+        first_seg = items[0][2]
+        profile = self._get_profile(first_seg.voice_id)
+        eff_speed = max(0.6, min(1.8, profile.speed * EMOTION_SPEED_MAP.get(first_seg.emotion_tag, 1.0)))
+        eff_steps = min(self.cfg.num_step, 12) if self._active_device == "cpu" else self.cfg.num_step
+        texts = [clean_t for _, clean_t, _, _, _ in items]
+        gen_kwargs = {
+            "text": texts,
+            "num_step": eff_steps,
+            "language": language,
+            "speed": eff_speed,
+            "normalize_text": self._can_normalize() if self.cfg.normalize_text else False,
+        }
+        clone_prompt = self._get_voice_clone_prompt(profile)
+        if clone_prompt is not None:
+            gen_kwargs["voice_clone_prompt"] = clone_prompt
+        elif profile.instruct:
+            safe_inst = _sanitize_instruct(profile.instruct)
+            if safe_inst:
+                gen_kwargs["instruct"] = safe_inst
+
+        check_cancelled(cancel_event)
+        with infer_ctx:
+            audios = self._model.generate(**gen_kwargs)
+        check_cancelled(cancel_event)
+        if not isinstance(audios, (list, tuple)) or len(audios) != len(items):
+            raise RuntimeError("Batch generate returned mismatched count")
+
+        sr = 24000
+        out: List[Tuple[int, Path, float, List[dict]]] = []
+        for (idx, clean_t, seg, raw, meta), wave_arr in zip(items, audios):
+            if hasattr(wave_arr, "detach"):
+                wave_arr = wave_arr.detach().float().cpu().numpy()
+            arr = np.asarray(wave_arr, dtype=np.float32).reshape(-1)
+            if not len(arr) or not np.isfinite(arr).all() or not np.any(np.abs(arr) >= 1 / 32768):
+                raise RuntimeError("Batch generate returned empty audio")
+            raw.parent.mkdir(parents=True, exist_ok=True)
+            lines = _split_sentences_for_pacing(clean_t) or [clean_t]
+            weights = [max(1, len(ln.split())) for ln in lines]
+            total_w = sum(weights)
+            consumed = 0
+            cues = []
+            for ln, w in zip(lines, weights):
+                s_off = round(len(arr) * consumed / total_w) / sr
+                consumed += w
+                e_off = round(len(arr) * consumed / total_w) / sr
+                cues.append({"text": ln, "start_offset": s_off, "end_offset": e_off})
+            if add_pause_pad and seg.pause_ms:
+                padding = round(sr * min(1000, max(0, seg.pause_ms)) / 1000.0)
+                arr_to_write = np.pad(arr, (0, padding))
+            else:
+                arr_to_write = arr
+            sf.write(str(raw), arr_to_write, sr)
+            meta.write_text(json.dumps(cues, ensure_ascii=False), encoding="utf-8")
+            out.append((idx, raw, len(arr_to_write) / sr, cues))
+        return out
 
     def synthesize_segment_with_timings(
         self,
@@ -1009,6 +1141,8 @@ class OmniVoiceSynthesizer:
             raise ValueError("Đoạn lời dẫn trống sau khi chuẩn hóa.")
         sentences = _split_sentences_for_pacing(clean_text) or [clean_text]
         limit = {
+            "cit_tts": 650,
+            "vieneu_tts": 600,
             "edge_tts": 450,
             "gemini_tts": 650,
             "piper_tts": 1400,
@@ -1075,6 +1209,81 @@ class OmniVoiceSynthesizer:
         return cursor / sr, timings
 
 
+
+def _ffmpeg_atempo_chain(tempo: float) -> str:
+    """Build an FFmpeg atempo filter chain supporting any positive tempo without clipping."""
+    t = max(0.25, min(4.0, float(tempo)))
+    parts = []
+    while t > 2.0:
+        parts.append("atempo=2.0")
+        t /= 2.0
+    while t < 0.5:
+        parts.append("atempo=0.5")
+        t /= 0.5
+    parts.append(f"atempo={t:.8f}")
+    return ",".join(parts)
+
+
+def retime_segment_audio(
+    seg,
+    target_duration_sec: float,
+    out_wav: Optional[Path] = None,
+    cancel_event: Optional[threading.Event] = None,
+) -> float:
+    """Stretch or compress a segment WAV via FFmpeg atempo so 100% of the sentence plays inside target_duration_sec."""
+    src = Path(seg.audio_path)
+    if not src.is_file():
+        raise FileNotFoundError(f"Thiếu tệp âm thanh: {src}")
+    info = sf.info(str(src))
+    raw_dur = float(info.duration)
+    target = max(0.3, float(target_duration_sec))
+    if raw_dur <= 0 or abs(raw_dur - target) <= 0.03:
+        return raw_dur
+    tempo = raw_dur / target
+    tempo = max(0.72, min(1.42, tempo))
+    dest = Path(out_wav) if out_wav is not None else src.with_name(f"{src.stem}_fit_{round(target * 1000)}.wav")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(f"{dest.stem}.tmp.{os.getpid()}.wav")
+    try:
+        run_cancellable_subprocess(
+            [
+                "ffmpeg",
+                "-y",
+                "-nostdin",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(src),
+                "-af",
+                _ffmpeg_atempo_chain(tempo),
+                "-ar",
+                "24000",
+                "-ac",
+                "1",
+                str(tmp),
+            ],
+            cancel_event=cancel_event,
+        )
+        tmp.replace(dest)
+    finally:
+        tmp.unlink(missing_ok=True)
+    actual = float(sf.info(str(dest)).duration)
+    cues = getattr(seg, "sub_timings", None) or []
+    if cues and raw_dur > 0:
+        ratio = actual / raw_dur
+        seg.sub_timings = [
+            {
+                **cue,
+                "start_offset": cue["start_offset"] * ratio,
+                "end_offset": cue["end_offset"] * ratio,
+            }
+            for cue in cues
+        ]
+    seg.audio_path = str(dest)
+    seg.actual_audio_sec = actual
+    return actual
+
 def synthesize_script_audio(
     script: ReviewScript,
     cfg: OmniVoiceConfig,
@@ -1105,16 +1314,9 @@ def synthesize_script_audio(
         for name in refs
         if name and Path(name).is_file()
     ]
-    public_voice = cfg.model_dump_json(exclude=cfg.cache_exclusions())
-
-    def take(seg):
-        if cfg.mode != "local":
-            return None
-        mark = (script.notes.get("clone_takes") or {}).get(str(seg.segment_id))
-        if isinstance(mark, dict) and mark.get("text") == seg.narration_text:
-            return mark.get("token")
-        return None
-
+    public_voice = cfg.model_dump_json(
+        exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
+    )
     settings = json.dumps([public_voice, stamps, script.language, bool(output_name_prefix), 5], ensure_ascii=False)
 
     def location(seg):
@@ -1127,12 +1329,10 @@ def synthesize_script_audio(
                     seg.voice_id,
                     seg.emotion_tag,
                     seg.pause_ms,
-                    *([take(seg)] if take(seg) else []),
                 ]
             ).encode("utf-8")
         ).hexdigest()[:24]
-        prefix = "clone" if cfg.mode == "local" and output_name_prefix else f"{seg.segment_id:03d}"
-        raw = audio_dir / "_raw" / f"{prefix}_{key}.wav"
+        raw = audio_dir / "_raw" / f"{seg.segment_id:03d}_{key}.wav"
         return raw, raw.with_suffix(".json")
 
     def cached(seg):
@@ -1153,8 +1353,6 @@ def synthesize_script_audio(
         try:
             with _MODEL_LOCK if cfg.mode in ("local", "piper_tts") else _TTS_LIMIT:
                 check_cancelled(cancel_event)
-                if cfg.mode == "local":
-                    synth._retake = bool(take(seg))
                 duration, cues = synth.synthesize_segment_with_timings(
                     seg.narration_text,
                     seg.voice_id,
@@ -1166,11 +1364,9 @@ def synthesize_script_audio(
                 )
             if output_name_prefix and seg.pause_ms:
                 data, sr = sf.read(raw, dtype="float32")
-                padding = round(sr * min(500, max(0, seg.pause_ms)) / 1000.0)
+                padding = round(sr * min(1000, max(0, seg.pause_ms)) / 1000.0)
                 sf.write(raw, np.pad(data, (0, padding)), sr)
                 duration = (len(data) + padding) / sr
-        except RenderCancelledError:
-            raise
         except quota.QuotaStop as exc:
             raise quota.QuotaStop(
                 f"{exc.stage} · câu {seg.segment_id}/{len(script.segments)}", exc.name, exc.reason, exc.wait
@@ -1231,7 +1427,7 @@ def synthesize_script_audio(
                 raw, meta = location(seg)
                 check_cancelled(cancel_event)
                 if output_name_prefix and seg.pause_ms:
-                    data = np.pad(data, (0, round(24 * min(500, max(0, seg.pause_ms)))))
+                    data = np.pad(data, (0, round(24 * min(1000, max(0, seg.pause_ms)))))
                 with TemporaryDirectory(dir=folder) as tmp:
                     wav = Path(tmp) / "line.wav"
                     sf.write(wav, data, 24000)
@@ -1256,31 +1452,90 @@ def synthesize_script_audio(
                 pending.remove(future)
                 future.result()
                 submit()
+    elif cfg.mode in ("cit_tts", "gemini_tts", "openai_tts", "elevenlabs_tts", "azure_tts", "api") and len(missing) > 1:
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        from contextvars import copy_context
+
+        key_cnt = len([k for k in (cfg.gemini_api_key or os.getenv("GEMINI_API_KEY", "")).split(",") if k.strip()]) if cfg.mode == "gemini_tts" else 2
+        max_workers = 2 if cfg.mode == "cit_tts" else min(4, max(2, key_cnt * 2), len(missing))
+        guard = threading.Lock()
+        pending = set()
+        it = iter(missing)
+
+        def run_one(item):
+            idx, _ = item
+            res = render(script.segments[idx])
+            with guard:
+                progress(idx, res)
+
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            for _ in range(max_workers):
+                nxt = next(it, None)
+                if nxt is not None:
+                    pending.add(pool.submit(copy_context().run, run_one, nxt))
+            while pending:
+                fut = next(as_completed(pending))
+                pending.remove(fut)
+                try:
+                    fut.result()
+                except Exception:
+                    for p in pending:
+                        p.cancel()
+                    raise
+                nxt = next(it, None)
+                if nxt is not None:
+                    pending.add(pool.submit(copy_context().run, run_one, nxt))
+    elif cfg.mode == "local" and len(missing) > 1:
+        # Group consecutive short segments with identical voice & speed for batched OmniVoice inference
+        batch_cap = 2
+        try:
+            with _MODEL_LOCK:
+                synth._init_local()
+            batch_cap = 4 if synth._active_device.startswith("cuda") else 2
+        except Exception:
+            batch_cap = 1
+        i = 0
+        while i < len(missing):
+            check_cancelled(cancel_event)
+            idx0, clean0 = missing[i]
+            seg0 = script.segments[idx0]
+            prof0 = synth._get_profile(seg0.voice_id)
+            spd0 = round(prof0.speed * EMOTION_SPEED_MAP.get(seg0.emotion_tag, 1.0), 3)
+            group = []
+            if len(clean0) <= 320:
+                j = i
+                while j < len(missing) and len(group) < batch_cap:
+                    idxj, cleanj = missing[j]
+                    segj = script.segments[idxj]
+                    profj = synth._get_profile(segj.voice_id)
+                    spdj = round(profj.speed * EMOTION_SPEED_MAP.get(segj.emotion_tag, 1.0), 3)
+                    if len(cleanj) > 320 or segj.voice_id != seg0.voice_id or spdj != spd0:
+                        break
+                    rawj, metaj = location(segj)
+                    group.append((idxj, cleanj, segj, rawj, metaj))
+                    j += 1
+            if len(group) >= 2:
+                try:
+                    with _MODEL_LOCK:
+                        batch_out = synth.synthesize_batch_local(
+                            group,
+                            language=script.language,
+                            cancel_event=cancel_event,
+                            add_pause_pad=bool(output_name_prefix),
+                        )
+                    for b_idx, b_raw, b_dur, b_cues in batch_out:
+                        progress(b_idx, (b_raw, b_dur, b_cues))
+                    i += len(group)
+                    continue
+                except RenderCancelledError:
+                    raise
+                except Exception:
+                    pass
+            progress(idx0, render(seg0))
+            i += 1
     else:
-        remaining = sum(len(text.split()) for _, text in missing)
-        elapsed = 0.0
-        syllables = 0
-        warm = False
-        if cfg.mode == "local" and done:
-            quota.progress(f"OmniVoice · dùng lại {done}/{len(results)} câu đã đọc.")
-        for idx, text in missing:
-            start = time.monotonic()
-            seg = script.segments[idx]
-            hit = cached(seg) if cfg.mode == "local" else None
-            progress(idx, hit or render(seg))
-            if cfg.mode == "local":
-                weight = len(text.split())
-                remaining -= weight
-                if not hit:
-                    if warm:
-                        elapsed += time.monotonic() - start
-                        syllables += weight
-                    warm = True
-                if remaining and syllables and (done == 2 or done % 5 == 0):
-                    eta = max(1, round(elapsed * remaining / syllables))
-                    quota.progress(
-                        f"OmniVoice · {done}/{len(results)} câu · ước tính còn {eta // 60} phút {eta % 60:02d} giây cho giọng đọc."
-                    )
+        for idx, _ in missing:
+            progress(idx, render(script.segments[idx]))
 
     total = sum(duration for _, duration, _ in results)
     enforce_target = review_cfg is not None and review_cfg.duration_mode == "manual"
@@ -1318,7 +1573,11 @@ def synthesize_script_audio(
                     "-i",
                     str(raw),
                     "-af",
-                    f"atempo={tempo:.8f},apad,atrim=end_sample={samples}",
+                    f"{_ffmpeg_atempo_chain(tempo)},apad,atrim=end_sample={samples}",
+                    "-ar",
+                    "24000",
+                    "-ac",
+                    "1",
                     str(final_path),
                 ],
                 cancel_event=cancel_event,

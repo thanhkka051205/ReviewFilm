@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from config import check_cancelled
@@ -27,7 +28,7 @@ from subtitle_engine import (
 )
 from review_prompt import PROMPT_VERSION, match_prompt
 from story_outputs import units, deliver_documents
-from tts_omnivoice import _split_sentences_for_pacing, synthesize_script_audio
+from tts_omnivoice import _split_sentences_for_pacing, retime_segment_audio, synthesize_script_audio
 from video_assembler import _cut_normalized_clip, _probe_streams, _run_ffmpeg, assemble_final_video
 
 
@@ -112,7 +113,9 @@ def _narration_signature(cfg: ReviewConfig, script: ReviewScript) -> str:
             review_intro_duration(cfg),
             cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0,
             cfg.video.fps,
-            cfg.omnivoice.model_dump(mode="json", exclude=cfg.omnivoice.cache_exclusions()),
+            cfg.omnivoice.model_dump(
+                mode="json", exclude={"api_key", "gemini_api_key", "openai_tts_key", "elevenlabs_api_key"}
+            ),
             stamps,
             [
                 (
@@ -282,59 +285,6 @@ def suggested_cut(
     )
 
 
-def fit_clone_rows(cfg, groups, cancel_event=None):
-    """Small per-row corrections for imported boards in Auto mode only.
-    Keep raw audio and never extend the source interval or cut off the last syllable."""
-    if cfg.duration_mode != "auto" or cfg.omnivoice.mode != "local":
-        return 0.0
-    from tts_omnivoice import _read_audio
-    from tempfile import TemporaryDirectory
-    import studio_quota as quota
-    import numpy as np
-
-    saved = 0.0
-    for parent, lines, clips in groups:
-        if len(clips) != 1 or not lines:
-            continue
-        check_cancelled(cancel_event)
-        old = sum(line.actual_audio_sec for line in lines)
-        capacity = clips[0].duration
-        if capacity <= 0 or capacity >= old * 0.875:
-            continue
-        ratio = max(1.025, 0.893 * old / capacity)
-        problem = (
-            f"Lời ở dòng {parent.segment_id} vượt khoảng hình trong bảng. Tăng tốc đọc hoặc rút gọn dòng này."
-        )
-        if ratio > 1.10:
-            raise ValueError(problem)
-        with TemporaryDirectory(dir=Path(lines[0].audio_path).parent) as temp:
-            ready = []
-            for n, line in enumerate(lines):
-                check_cancelled(cancel_event)
-                source = Path(line.audio_path)
-                pending = Path(temp) / f"fit_{n}.wav"
-                result, new_duration = _read_audio(source, pending, cancel_event, tempo=ratio)
-                if not len(result) or not np.isfinite(result).all() or not np.any(np.abs(result) >= 1 / 32768):
-                    raise ValueError(problem)
-                ready.append((line, pending, source.with_suffix(".fit.wav"), new_duration))
-            actual = sum(r[3] for r in ready)
-            if actual * 0.87 > capacity:
-                raise ValueError(problem)
-            for line, pending, target, duration in ready:
-                pending.replace(target)
-                factor = duration / line.actual_audio_sec
-                line.sub_timings = [
-                    {**cue, "start_offset": cue["start_offset"] * factor, "end_offset": cue["end_offset"] * factor}
-                    for cue in line.sub_timings
-                ]
-                line.audio_path = str(target)
-                line.actual_audio_sec = duration
-                line.editorial["clone_tempo"] = round(ratio, 4)
-            saved += old - actual
-            quota.progress(f"OmniVoice · dòng {parent.segment_id} · căn nhịp {ratio:.3f}× để giữ đúng mốc hình.")
-    return saved
-
-
 def prepare_timeline(
     cfg: ReviewConfig,
     original: ReviewScript,
@@ -409,14 +359,6 @@ def prepare_timeline(
         output_name_prefix=f"{narration_signature}_",
     )
     check_cancelled(cancel_event)
-    if original.notes.get("imported"):
-        adjusted = fit_clone_rows(cfg, groups, cancel_event)
-        if adjusted:
-            narration.target_duration_sec = round(
-                sum(line.actual_audio_sec for line in segments)
-                + review_intro_duration(cfg)
-                + (cfg.video.outro_duration_sec if cfg.video.outro_cta_card else 0)
-            )
     suggestions = (
         {}
         if original.notes.get("imported")
@@ -511,6 +453,33 @@ def prepare_timeline(
                         label,
                     )
                     break
+                if cut is None and not original.notes.get("imported"):
+                    for option, prefer, ai in choices:
+                        lo = max(last_end, option.start)
+                        avail = min(wanted, option.end - lo)
+                        if avail < max(1.2, length * 0.72):
+                            continue
+                        fit_target = avail / 0.96
+                        if fit_target < length * 0.99 and legal(lo, lo + avail):
+                            try:
+                                new_dur = retime_segment_audio(sentence, fit_target, cancel_event=cancel_event)
+                            except Exception:
+                                continue
+                            length = new_dur
+                            at = max(lo, min(prefer, option.end - avail))
+                            if legal(at, at + avail):
+                                label = (
+                                    "AI · " + reason if ai and at - 0.05 <= prefer <= at + avail + 0.05 else "Cần duyệt cảnh"
+                                )
+                                cut = TimelineCut(
+                                    sentence.segment_id,
+                                    parent.segment_id,
+                                    option.index,
+                                    round(at, 3),
+                                    round(at + avail, 3),
+                                    label,
+                                )
+                                break
                 if cut is None:
                     if original.notes.get("imported"):
                         raise ValueError(
@@ -780,6 +749,23 @@ def preview_cut(cfg: ReviewConfig, timeline: Timeline, idx: int, cut: TimelineCu
     preview = picture.with_name(filename)
     if not preview.exists():
         pending = preview.with_suffix(".pending.mp4")
+        preview_audio = Path(segment.audio_path)
+        tmp_audio = None
+        target_dur = end - start
+        if (
+            target_dur > 0.3
+            and segment.actual_audio_sec
+            and abs(segment.actual_audio_sec - target_dur) > 0.05
+            and 0.72 <= segment.actual_audio_sec / target_dur <= 1.42
+        ):
+            tmp_audio = picture.with_name(f"tmp_aud_{segment.segment_id}_{os.getpid()}.wav")
+            try:
+                seg_copy = replace(segment)
+                retime_segment_audio(seg_copy, target_dur, out_wav=tmp_audio)
+                preview_audio = tmp_audio
+            except Exception:
+                tmp_audio.unlink(missing_ok=True)
+                tmp_audio = None
         try:
             _run_ffmpeg(
                 [
@@ -791,7 +777,7 @@ def preview_cut(cfg: ReviewConfig, timeline: Timeline, idx: int, cut: TimelineCu
                     "-i",
                     str(picture),
                     "-i",
-                    segment.audio_path,
+                    str(preview_audio),
                     "-filter_complex",
                     (
                         f"[0:a]volume={cfg.video.orig_audio_volume}[original];"
@@ -816,6 +802,8 @@ def preview_cut(cfg: ReviewConfig, timeline: Timeline, idx: int, cut: TimelineCu
             pending.replace(preview)
         finally:
             pending.unlink(missing_ok=True)
+            if tmp_audio is not None:
+                tmp_audio.unlink(missing_ok=True)
     return preview
 
 

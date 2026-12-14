@@ -8,20 +8,38 @@ if not exist ".venv\Scripts\python.exe" (
     exit /b 1
 )
 echo Cai OmniVoice vao moi truong studio. Can mang va dung luong cho PyTorch va model.
+
+set "NVIDIA_SMI="
+where nvidia-smi >nul 2>&1
+if %errorlevel%==0 set "NVIDIA_SMI=nvidia-smi"
+if not defined NVIDIA_SMI if exist "%SystemRoot%\System32\nvidia-smi.exe" set "NVIDIA_SMI=%SystemRoot%\System32\nvidia-smi.exe"
+if not defined NVIDIA_SMI if exist "%ProgramFiles%\NVIDIA Corporation\NVSMI\nvidia-smi.exe" set "NVIDIA_SMI=%ProgramFiles%\NVIDIA Corporation\NVSMI\nvidia-smi.exe"
+
+set "GPU_NAMES="
+for /f "usebackq delims=" %%G in (`powershell -NoProfile -Command "try { (Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join '; ' } catch { '' }"`) do set "GPU_NAMES=%%G"
+if defined GPU_NAMES echo GPU phat hien: %GPU_NAMES%
+
 set "HAS_CUDA=0"
-nvidia-smi >nul 2>&1
-if %errorlevel%==0 (
+if defined NVIDIA_SMI (
     set "HAS_CUDA=1"
+) else (
+    echo "%GPU_NAMES%" | findstr /I "NVIDIA GeForce RTX GTX Quadro Tesla" >nul 2>&1
+    if %errorlevel%==0 set "HAS_CUDA=1"
+)
+
+if "%HAS_CUDA%"=="1" (
+    echo Phat hien card NVIDIA. Kiem tra PyTorch CUDA...
     ".venv\Scripts\python.exe" -c "import torch,torchaudio,sys;sys.exit(0 if torch.cuda.is_available() else 1)" >nul 2>&1
     if errorlevel 1 (
         if not defined TORCH_CUDA_INDEX set "TORCH_CUDA_INDEX=https://download.pytorch.org/whl/cu124"
+        echo Dang cai lai PyTorch ho tro CUDA tu %TORCH_CUDA_INDEX%...
         call :install_cuda
-        if errorlevel 1 echo Khong co bo CUDA tuong thich. Se kiem tra lai sau khi cai OmniVoice.
+        if errorlevel 1 echo Khong cai duoc PyTorch CUDA. Se kiem tra lai sau khi cai OmniVoice.
     ) else (
         echo Da co PyTorch dung duoc CUDA. Giu nguyen cai dat.
     )
 ) else (
-    echo Khong thay nvidia-smi, cai dat PyTorch theo cau hinh mac dinh...
+    echo Khong thay card NVIDIA ^(neu may dung card AMD Radeon/Intel iGPU thi se chay CPU^).
 )
 
 git --version >nul 2>&1
@@ -46,7 +64,7 @@ if "%HAS_CUDA%"=="1" (
 
 ".venv\Scripts\python.exe" -c "import torch,torchaudio; from omnivoice import OmniVoice,VoiceClonePrompt; print('CUDA:',torch.cuda.is_available(), '| Device:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'CPU')"
 if errorlevel 1 goto failed
-".venv\Scripts\python.exe" -c "import torch;print('Dang dung CPU. Neu co GPU, kiem tra driver va ban PyTorch CUDA.' if not torch.cuda.is_available() else 'CUDA OK')"
+".venv\Scripts\python.exe" -c "import torch;print('Dang dung CPU. Neu may co card NVIDIA ma van hien CPU, hay cap nhat NVIDIA Driver roi chay lai setup_clone.bat.' if not torch.cuda.is_available() else 'CUDA OK')"
 echo Da cai thu vien clone. Model se tai khi tao mau dau tien.
 pause
 exit /b 0
@@ -56,5 +74,5 @@ pause
 exit /b 1
 
 :install_cuda
-".venv\Scripts\python.exe" -m pip install --upgrade torch torchaudio --index-url "%TORCH_CUDA_INDEX%"
+".venv\Scripts\python.exe" -m pip install --force-reinstall torch torchaudio --index-url "%TORCH_CUDA_INDEX%"
 exit /b %errorlevel%
