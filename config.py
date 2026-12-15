@@ -5,7 +5,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
-from typing import BinaryIO, Dict, List, Literal, Optional
+from typing import Tuple, BinaryIO, Dict, List, Literal, Optional
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -73,33 +73,77 @@ def chat_json(client, **kwargs):
 GEMINI_EXCLUDE_RE = (
     r"tts|embedd|realtime|whisper|moderation|image|audio|transcribe|dall-e|agent|"
     r"research|antigravity|robotic|computer-use|(?:^|-)live(?:-|$)|embedding|"
+    r"cyber|permissive|nano-banana|omni-flash|healthcare|"
     r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|gemini-1\.|gemini-2\.0(?:-|$)|exp-"
 )
 
 
+# Release dates from Google Cloud/Firebase model lifecycle documentation (2026-12-15).
+# Within a numbered family, use known release dates rather than confusing cost tier with age.
+_GEMINI_RELEASES = {
+    "gemini-4-neon": 20261118, "gemini-4-hydrogen": 20261112,
+    "gemini-4-carbon": 20261110, "gemini-4-argon": 20261013,
+    "gemini-3.8-flash": 20260902, "gemini-3.7-flash": 20260813,
+    "gemini-3.6-flash": 20260721, "gemini-3.5-flash-lite": 20260721,
+    "gemini-3.5-flash": 20260519, "gemini-3.1-flash-lite": 20260507,
+    "gemini-3.1-pro-preview": 20260219, "gemini-2.5-flash-lite": 20250722,
+    "gemini-2.5-flash": 20250617, "gemini-2.5-pro": 20250617,
+}
+
+
 def gemini_model_sort_key(name: str):
-    """Numeric releases first. Never mistake a product suffix for an older generation."""
+    """Highest numbered family first; use published release dates within that family."""
     import re
 
     low = (name or "").strip().lower().removeprefix("models/")
     version = re.match(r"(?:gemini|gemma)-(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-|$)", low)
     order = tuple(-int(n or 0) for n in version.groups()) if version else (0, 0, 0)
-    tier = next((i for i, word in enumerate(("hydrogen", "neon", "carbon", "flash-lite", "flash", "pro"))
-                 if "-" + word in low), 6)
-    if tier in (3, 4):
-        tier = 3 if "lite" not in low else 4
-    release = re.search(r"-(\d{2})-(20\d{2})$", low)
-    date = -(100*int(release[2])+int(release[1])) if release else 0
+    base = next((m for m in sorted(_GEMINI_RELEASES, key=len, reverse=True)
+                 if low == m or low.startswith(m + "-")), "")
+    date = _GEMINI_RELEASES.get(base, 0)
+    if stamp := re.search(r"-(20\d{2})-(\d{2})-(\d{2})$", low):
+        date = int("".join(stamp.groups()))
+    elif stamp := re.search(r"-(\d{2})-(20\d{2})$", low):
+        date = int(stamp[2] + stamp[1] + "01")
+    tier = next((i for i, word in enumerate(("neon", "hydrogen", "carbon", "argon", "flash-lite", "flash", "pro"))
+                 if "-" + word in low), 7)
+    if tier in (4, 5):
+        tier = 4 if "lite" not in low else 5
     revision = re.search(r"-(\d{3})$", low)
-    return (low.startswith("gemma-"), *order, tier, "preview" in low or "exp" in low, date,
+    return (low.startswith("gemma-"), *order, -date, tier, "preview" in low or "exp" in low,
             -int(revision[1]) if revision else 0, low)
 
 
+# Offline fallback only. A successful API listing is authoritative for the key.
 GEMINI_MODEL_CASCADE = sorted([
-    "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-3.8-flash",
-    "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview", "gemini-3-flash-preview",
-    "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro",
+    "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon",
+    "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.6-flash",
+    "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.1-pro-preview",
 ], key=gemini_model_sort_key)
+
+# General-purpose GPT models supporting text/image analysis. Do not auto-select specialized APIs.
+OPENAI_MODEL_CASCADE = [
+    "gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-terra", "gpt-6.1-sol",
+    "gpt-6-luna", "gpt-6-sol", "gpt-6-astra", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+    "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.2",
+]
+
+
+def openai_model_eligible(name):
+    import re
+    return bool(re.fullmatch(r"gpt-(?:[4-9]|[1-9]\d)(?:\.\d+){0,2}"
+                             r"(?:-(?:astra|sol|terra|luna|mini|nano))?(?:-20\d{2}-\d{2}-\d{2})?", name)
+                or re.fullmatch(r"gpt-4o(?:-mini)?(?:-20\d{2}-\d{2}-\d{2})?", name))
+
+
+def openai_model_sort_key(name):
+    import re
+    m = re.match(r"gpt-(\d+)(?:\.(\d+))?(?:\.(\d+))?", name)
+    order = tuple(-int(n or 0) for n in m.groups()) if m else (0, 0, 0)
+    base = re.sub(r"-20\d{2}-\d{2}-\d{2}$", "", name)
+    rank = OPENAI_MODEL_CASCADE.index(base) if base in OPENAI_MODEL_CASCADE else len(OPENAI_MODEL_CASCADE)
+    return (*order, rank, name != base, name)
+
 
 _DISCOVER_LOCK = threading.Lock()
 _DISCOVER_CACHE = {}
@@ -263,6 +307,7 @@ def build_gemini_model_candidates(
     api_key: Optional[str] = None,
     *,
     include_cascade: bool = True,
+    include_blocked: bool = False,
 ) -> List[str]:
     primary = (primary_model or "").strip().removeprefix("models/")
     if not include_cascade and primary and primary.lower() != "auto":
@@ -270,19 +315,64 @@ def build_gemini_model_candidates(
     pool = discover_gemini_models(api_key)
     ordered = sorted(set(pool), key=gemini_model_sort_key)
     # Probe results never outrank newly discovered releases.
-    live = [m for m in ordered if not is_gemini_model_dead(api_key, m)]
-    if primary and primary.lower() != "auto" and not is_gemini_model_dead(api_key, primary):
+    live = [m for m in ordered if include_blocked or not is_gemini_model_dead(api_key, m)]
+    if primary and primary.lower() != "auto" and (include_blocked or not is_gemini_model_dead(api_key, primary)):
         key = (split_api_keys(api_key) or [""])[0]
         if len(key) < 20 or primary in ordered:
             live = [primary] + [m for m in live if m != primary]
     return live or ordered or list(GEMINI_MODEL_CASCADE)
 
 
-def gemini_pairs(primary_model, keys):
+def gemini_pairs(primary_model, keys, *, include_blocked=False):
     """Transpose per-key catalogs so Auto exhausts a version before falling back."""
-    by_key = {k: build_gemini_model_candidates(primary_model, k) for k in keys}
+    by_key = {k: build_gemini_model_candidates(primary_model, k, include_blocked=include_blocked) for k in keys}
     ranked = sorted({m for pool in by_key.values() for m in pool}, key=gemini_model_sort_key)
     explicit = str(primary_model or "").strip().removeprefix("models/")
+    if explicit in ranked:
+        ranked.remove(explicit)
+        ranked.insert(0, explicit)
+    return [(m, k) for m in ranked for k in by_key if m in by_key[k]]
+
+
+def discover_openai_models(api_key, base_url="https://api.openai.com/v1", *, refresh=False, strict=False):
+    import hashlib
+    import requests
+    first_key = (split_api_keys(api_key) or [""])[0]
+    if not first_key or (not refresh and len(first_key) < 20):
+        return list(OPENAI_MODEL_CASCADE)
+    endpoint = (base_url or "https://api.openai.com/v1").rstrip("/") + "/models"
+    digest = (endpoint, hashlib.sha256(first_key.encode()).digest())
+    with _DISCOVER_LOCK:
+        cached = _DISCOVER_CACHE.get(digest)
+        if not refresh and cached and time.monotonic() < cached[0]:
+            return list(cached[1])
+    try:
+        response = requests.get(endpoint, headers={"Authorization": "Bearer " + first_key}, timeout=(3, 8))
+        response.raise_for_status()
+        ids = {row["id"] for row in response.json()["data"] if openai_model_eligible(row["id"])}
+        if not ids:
+            raise ValueError("Khong co model GPT viet/nhin phu hop trong tai khoan.")
+        pool, ttl = sorted(ids, key=openai_model_sort_key), 300
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        if strict:
+            raise
+        pool, ttl = (cached[1] if cached else list(OPENAI_MODEL_CASCADE)), 30
+        import studio_quota as q
+        q.progress("Chua nap duoc danh sach OpenAI. Tam dung danh sach du phong.")
+    with _DISCOVER_LOCK:
+        _DISCOVER_CACHE[digest] = (time.monotonic() + ttl, pool)
+    return list(pool)
+
+
+def openai_pairs(primary_model, keys, base_url="https://api.openai.com/v1"):
+    explicit = str(primary_model or "auto").strip()
+    by_key = {k: discover_openai_models(k, base_url) for k in keys}
+    if explicit.lower() != "auto":
+        # Manual selections remain supported, including older model IDs.
+        for pool in by_key.values():
+            if explicit not in pool:
+                pool.insert(0, explicit)
+    ranked = sorted({m for pool in by_key.values() for m in pool}, key=openai_model_sort_key)
     if explicit in ranked:
         ranked.remove(explicit)
         ranked.insert(0, explicit)
@@ -294,20 +384,29 @@ def gemini_generate_with_fallback(
 ):
     import studio_quota as q
 
+    outer_managed = q.managed()
     raw_model = (primary_model or "auto").strip().removeprefix("models/")
-    if q.managed():
+    if outer_managed:
         chosen = q.current_model(None) or (GEMINI_MODEL_CASCADE[0] if raw_model.lower() == "auto" else raw_model)
     else:
-        chosen = GEMINI_MODEL_CASCADE[0] if raw_model.lower() == "auto" else raw_model
+        chosen = build_gemini_model_candidates(raw_model, (api_keys or [None])[0])[0] if raw_model.lower() == "auto" else raw_model
+
+    # The standalone SDK compatibility path keeps the selected model for a retry,
+    # then uses the latest eligible alternative rather than a hard-coded older Lite model.
+    next_model = chosen
+    if allow_model_fallback and not outer_managed:
+        next_model = next((m for m in build_gemini_model_candidates("auto", (api_keys or [None])[0]) if m != chosen), chosen)
 
     def run():
         active = client
         for attempt in range(3):
             try:
                 return active.models.generate_content(
-                    model=chosen if attempt < 2 else "gemini-3.5-flash-lite", contents=contents, config=gen_config
+                    model=chosen if attempt < 2 else next_model, contents=contents, config=gen_config
                 )
             except Exception as exc:
+                if outer_managed:
+                    raise
                 info = q.inspect_limit(exc)
                 if info:
                     if not attempt and info == ("rate", 0) and api_keys and len(api_keys) > 1:
@@ -325,7 +424,7 @@ def gemini_generate_with_fallback(
                     raise
                 time.sleep(1.5)
 
-    if q.managed():
+    if outer_managed:
         return run()
     return q.controlled(run, stage="Tạo nội dung", service="Gemini SDK", model=chosen, key=id(client))
 
@@ -465,7 +564,7 @@ class ClipRuleConfig(BaseModel):
 
     max_clip_sec: float = Field(default=14.0, gt=0.0, le=14.0)
     min_clip_sec: float = Field(default=3.5, gt=0.5, le=14.0)
-    min_gap_sec: float = Field(default=8.0, ge=8.0)
+    min_gap_sec: float = Field(default=8.0, ge=0.0)
     scene_threshold: float = Field(default=0.32, ge=0.05, le=0.95)
 
     @field_validator("max_clip_sec")
@@ -475,12 +574,6 @@ class ClipRuleConfig(BaseModel):
             raise ValueError("max_clip_sec must be <= 14.0 seconds.")
         return v
 
-    @field_validator("min_gap_sec")
-    @classmethod
-    def enforce_min_8s_gap(cls, v: float) -> float:
-        if v < 8.0:
-            raise ValueError("min_gap_sec must be >= 8.0 seconds.")
-        return v
 
 
 class VoiceProfile(BaseModel):
@@ -500,6 +593,8 @@ class OmniVoiceConfig(BaseModel):
         "vieneu_clone",
         "external",
         "cit_tts",
+        "vibevoice_tts",
+        "voicebox_tts",
         "vieneu_tts",
         "api",
         "edge_tts",
@@ -528,6 +623,10 @@ class OmniVoiceConfig(BaseModel):
     aliases: Dict[str, str] = Field(default_factory=dict)
     external_srt: Optional[str] = None
     cit_identity: str = ""
+    vibevoice_base_url: str = "http://127.0.0.1:8000"
+    vibevoice_voice: str = "Carter"
+    voicebox_base_url: str = "http://127.0.0.1:17493"
+    voicebox_voice: str = "default"
     cit_threads: int = Field(default=0, ge=0, le=32)
     cit_model: str = "VieNeu-TTS v3 Turbo"
     piper_model: str = Field(default=os.getenv("PIPER_MODEL", "vi_VN-vais1000-medium"))
@@ -678,9 +777,13 @@ class LLMConfig(BaseModel):
     provider: Literal["openai", "gemini", "openai_compatible"] = Field(
         default=os.getenv("LLM_PROVIDER", "openai")  # type: ignore[arg-type]
     )
-    model: str = Field(default=os.getenv("LLM_MODEL", "gpt-4o-mini"))
+    model: str = Field(default=os.getenv("LLM_MODEL", "local-model" if os.getenv("LLM_PROVIDER") == "openai_compatible" else "auto"))
     vision_model: Optional[str] = Field(default=os.getenv("LLM_VISION_MODEL") or None)
     api_key: Optional[str] = Field(default=None)
+    fallback_gemini_key: Optional[str] = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
+    fallback_openai_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or None)
+    fallback_openai_model: str = Field(default_factory=lambda: os.getenv("OPENAI_FALLBACK_MODEL", "auto"))
+    fallback_gemini_model: str = Field(default_factory=lambda: os.getenv("GEMINI_FALLBACK_MODEL", "auto"))
 
     @model_validator(mode="after")
     def resolve_provider_key(self):
@@ -721,6 +824,8 @@ class VideoOutputConfig(BaseModel):
     bgm_volume: float = 0.10
     audio_enhance_preset: AudioEnhancePreset = "clean_speech"
 
+    # Stable black-border rectangle (width, height, x, y), inferred from source only.
+    content_rect: Optional[Tuple[int, int, int, int]] = None
     crop_remove_hardsub: bool = True
     crop_bottom_pct: float = Field(default=0.0, ge=0.0, le=0.35)
     crop_top_pct: float = Field(default=0.0, ge=0.0, le=0.25)
@@ -741,7 +846,7 @@ class VideoOutputConfig(BaseModel):
     color_vignette: bool = False
 
     ken_burns: bool = False
-    speed_factor: float = Field(default=1.0, ge=0.95, le=1.15)
+    speed_factor: float = Field(default=1.0, ge=1.0, le=1.0)
     audio_pitch_shift: float = Field(default=1.02, ge=0.92, le=1.08)
     xfade_sec: float = Field(default=0.20, ge=0.0, le=1.0)
     auto_h264_proxy: bool = True
@@ -779,6 +884,7 @@ class ReviewConfig(BaseModel):
     story_context: str = Field(default="", max_length=12000)
     story_url: str = Field(default="", max_length=2048)
     grounded: bool = False
+    edit_profile: Literal["legacy", "lucia_story_v1"] = "legacy"
     ad_skip_ranges: str = ""
     ad_skip_action: Literal["cut", "blur"] = "cut"
     elastic_av_sync: bool = True
@@ -794,6 +900,24 @@ class ReviewConfig(BaseModel):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     subtitles: SubtitleConfig = Field(default_factory=SubtitleConfig)
     video: VideoOutputConfig = Field(default_factory=VideoOutputConfig)
+
+    @model_validator(mode="after")
+    def reference_mode(self):
+        if self.edit_profile == "lucia_story_v1":
+            self.clips.min_gap_sec = 0.0
+            self.video.xfade_sec = 0.0
+            self.video.intro_title_card = self.video.outro_cta_card = False
+            self.video.ken_burns = self.video.mirror_flip = False
+            self.video.anti_cid_slight_crop = self.video.color_grade_anti_cid = False
+            self.video.crop_remove_hardsub = self.video.auto_detect_sub_region = False
+            self.video.blur_hardsub = self.video.smart_face_reframe = False
+            self.video.crop_bottom_pct = self.video.crop_top_pct = 0.0
+            self.video.delogo_rect = None
+            self.video.audio_pitch_shift = 1.0
+            self.elastic_av_sync = False
+        elif self.clips.min_gap_sec < 8.0:
+            raise ValueError("Chế độ cũ yêu cầu khoảng cách nguồn tối thiểu 8 giây.")
+        return self
 
 
 def review_body_duration(cfg: ReviewConfig) -> float:

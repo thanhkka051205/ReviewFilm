@@ -186,6 +186,8 @@ def deliver_documents(base, script, evidence, *, source="", timeline=None, spans
         label = cut.match if cut else ("Duyệt cảnh ứng viên" if visuals else "Chưa xác minh hình")
         if (not visuals and not (cut and cut.approved)) or (cut and not verified):
             issues.append(f"Câu {code} · {label} · {words}")
+        if cut and cut.shots:
+            label += " · Góc nguồn: " + " | ".join(stamp(a)+"–"+stamp(b) for a,b in cut.shots)
         if cut and not ids:
             label += " · chọn mốc trực tiếp"
         keyword = clean(info.get("pivot"))

@@ -71,7 +71,7 @@ class TestReviewDuration(unittest.TestCase):
         with patch("script_generator._call_llm_json", return_value=result) as llm:
             script = generate_review_script(cfg, clips, transcript=transcript)
         system, request = llm.call_args.args[1:]
-        self.assertIn("Khi một nhân vật xuất hiện lần đầu", system)
+        self.assertIn("Tên thật chỉ xuất hiện sau lúc được tiết lộ", system)
         self.assertIn(transcript[-1]["text"], json.loads(request)["long_movie_plot_summary"])
         self.assertLess(script.segments[-1].estimated_duration_sec, 10)
 
@@ -152,7 +152,7 @@ class TestReviewDuration(unittest.TestCase):
                     width=160,
                     height=96,
                     fps=24,
-                    speed_factor=1.12,
+                    speed_factor=1.0,
                     xfade_sec=0.5,
                     run_visual_qa=False,
                 ),

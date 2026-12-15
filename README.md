@@ -1,3 +1,25 @@
+# Review Studio 7.24 — Mẫu review anime TikTok
+
+**V7.24:** Xem `HUONG_DAN_NANG_CAP_7_24.md`. Phân cảnh theo góc, ghép nhiều góc có căn cứ, nghe lại WAV và QA video; thời lượng Auto, không ép 3:29.
+
+Đọc `HUONG_DAN_NANG_CAP_7_22.md`. Cập nhật PATCH trực tiếp vào thư mục Studio 7.21 đã sao lưu. Giữ `.env`, `.venv`, `du_an`, cache, phim nguồn và `timeline_audio`. Tắt tiến trình trước khi cập nhật. Mở lại bằng `CHAY_STUDIO.bat`, Ctrl+F5 và tiếp tục dự án đã lưu.
+
+Preset Kể nối cảnh mặc định tự động xuất bản nháp khi còn cảnh chưa xác minh nhưng timeline hợp lệ. Không tự xác nhận các cảnh đó. Chỉ bật Chặn xuất khi còn cảnh cần duyệt nếu muốn duyệt thủ công. Dừng đúng câu khi không đủ hình/âm thanh hợp lệ. Các bản thu người dùng không tự đổi tốc độ.
+
+Clone OmniVoice là tùy chọn: chỉ cài bằng `setup_clone_cpu.bat` hoặc `setup_clone.bat` vào `.venv_omnivoice`, mở bằng `CHAY_STUDIO_CLONE.bat`. Không cài OmniVoice chung với VibeVoice trong `.venv`. `KHOI_PHUC_VIBEVOICE.bat` là thao tác sửa môi trường cũ có xác nhận, không cần thiết khi chỉ xuất WAV đã lưu. Chưa kiểm chứng cài clone trên Windows thực tế.
+
+## Lịch sử v7.21 — Sửa hộp duyệt lời ở 55%
+
+Xem `HUONG_DAN_NANG_CAP_7_21.md`.
+
+## Lịch sử v7.20 — Sửa phục hồi kịch bản và kiểm thử hợp nhất
+
+Xem `HUONG_DAN_NANG_CAP_7_20.md` để cài mới hoặc cập nhật tại chỗ. Giữ toàn bộ preset Reference Edition của v7.18, Auto mới nhất trước của v7.19.
+
+# Auto Review Studio 7.18 CIT
+
+**Bản nâng cấp từ v7.17.** Xem [hướng dẫn nâng cấp và preset mới](HUONG_DAN_NANG_CAP_7_18.md) trước khi sử dụng. Các ghi chú 7.2 bên dưới là tài liệu lịch sử.
+
 # Review Studio 7.2 cho Windows
 
 ## MỞ LẠI DỰ ÁN DỪNG Ở 1%

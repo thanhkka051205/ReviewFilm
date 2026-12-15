@@ -1,4 +1,6 @@
-﻿REVIEW STUDIO 7.2   |   HƯỚNG DẪN WINDOWS
+﻿REVIEW STUDIO 7.22: Xem HUONG_DAN_NANG_CAP_7_22.md để cập nhật và tiếp tục tự động. Các mục 7.2 dưới đây là tài liệu lịch sử.
+
+REVIEW STUDIO 7.2   |   HƯỚNG DẪN WINDOWS
 
 MỞ LẠI DỰ ÁN DỪNG Ở 1%
 Tắt Studio và sao lưu D:\auto_movie_review. Chép nội dung thư mục Auto_Review_Studio trong ZIP vào đúng nơi có run_ui.bat. Giữ .env, .venv, du_an, từng thư mục timeline_audio và phim gốc tại chỗ.

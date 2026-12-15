@@ -1553,3 +1553,142 @@ button.dangerBtn:hover {
 #publish72 img {width:100%;height:auto;border-radius:12px;display:block;margin-top:12px}
 #publish72 .links,#source72 {overflow-wrap:anywhere}
 #keepRecording {margin:10px 0 4px}
+
+
+.reviewAlert {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+}
+.reviewAlert strong {
+  color: #b45309;
+}
+#reviewPills {
+  margin-top: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.reviewPill {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: inherit;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.reviewPill.on {
+  outline: 2px solid #d97706;
+  font-weight: 600;
+}
+#strip button.warn,
+#cutlist button.warn {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.16);
+}
+.reviewActions {
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reviewModal {
+  width: min(680px, 94vw);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--card, #fff);
+  color: var(--ink, #111827);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+.reviewModal::backdrop {
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(2px);
+}
+.reviewModalHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mrBadge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+}
+.mrPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mrReason {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.mrLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+#mrText {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 14px;
+}
+.reviewModalFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* 7.18 Story Edit — accessible refresh; preserve every existing panel and dialog. */
+:root{--ink:#18263a;--gray:#53657a;--accent:#275dc7;--pale:#eaf1ff;--border:#dce5ef;--bg:#edf2f8;--good:#08795f;--warm:#95510d;color-scheme:light}
+body{background:linear-gradient(150deg,#f2f6fb 0%,#eaf0f8 62%,#edf2f8 100%);min-height:100vh}
+.wrap{width:min(1480px,95%)}
+header{background:#122138;border-color:#263d58;box-shadow:0 5px 20px #142b4420}
+header .brand,header .flat{color:#f8fbff}header .brand b{background:#2f4c74;color:#e4efff}header .flat{background:#243953;border-color:#45617e}
+nav a{color:#d6e1ef}nav a.on,nav a:hover{background:#2c4669;color:white}nav span{background:#425c7c;color:white}
+.bar{min-height:68px}.title{margin:25px 0 18px}h1{font-weight:750;letter-spacing:-.8px}
+.layout{grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr);gap:18px}.stack{gap:16px}
+.card,dialog{border-radius:14px;box-shadow:0 3px 14px #1b36520a;padding:21px}
+.card h2{color:#203851;font-weight:720}.card h2 i{color:#275dc7}
+button,.btn{border-radius:9px;min-height:38px;transition:background .16s,border-color .16s,box-shadow .16s}
+.primary{background:#275dc7!important;border-color:#275dc7!important;color:white!important;box-shadow:0 3px 9px #275dc72b}
+.primary:hover{background:#194ba9!important}.soft{background:#eaf1ff;color:#1e4da5;border-color:#d8e5fa}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #79a9f7;outline-offset:2px}
+button:disabled,select:disabled,input:disabled{opacity:.65;cursor:not-allowed}
+.storyflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.storyflow>div{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;align-items:center;background:#fff;border:1px solid var(--border);padding:12px;border-radius:12px}
+.storyflow span{grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;background:#eaf1ff;color:#2454b3;border-radius:9px;font-size:13px;font-weight:750}
+.storyflow strong{font-size:14px;line-height:1.3}.storyflow small{color:var(--gray);font-size:12px;line-height:1.3;margin-top:2px}
+.reference-panel{background:#f2f6fe;border:1px solid #d8e4f8;border-radius:12px;padding:13px;margin:14px 0 16px}
+.reference-kicker{font-size:10px;letter-spacing:1.1px;font-weight:800;color:#355995;margin-bottom:5px}
+.reference-panel label{margin:6px 0}.reference-panel .hint{margin:8px 0;line-height:1.5}.reference-chips{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.reference-chips span{border:1px solid #cfdcf3;background:white;color:#345584;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:650}
+.reference-panel button{background:#fff;color:#2454b3;border-color:#d6e2f6;min-height:34px}
+@media(max-width:820px){.wrap{width:94%}.layout{grid-template-columns:minmax(0,1fr)}.storyflow{grid-template-columns:repeat(2,minmax(0,1fr))}.card,dialog{padding:16px}header nav a{color:#d6e1ef}header nav a.on{color:white;background:#2c4669}.bar{height:auto;min-height:64px}}
+@media(max-width:420px){.storyflow>div{padding:8px;grid-template-columns:27px minmax(0,1fr);gap:6px}.storyflow span{width:27px;height:27px}.storyflow strong{font-size:12px}.storyflow small{font-size:10px}.title{margin-top:18px}.card{padding:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* 7.21: feedback inside the active dialog, including errors. */
+.mrFeedback { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mrFeedback[data-error="true"] { color: #a52c18; background: #fff0eb; border-color: #edb7a8; }
+.mrEvidence { max-height: 180px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 8px; }
+.reviewModal { max-height: 88vh; overflow-y: auto; }
+.reviewModal button:disabled, #doneModal button:disabled { opacity: .55; cursor: wait; }

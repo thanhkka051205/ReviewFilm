@@ -21,3 +21,4 @@ piper-tts>=1.3,<2
 # Optional local cloning: setup_clone.bat
 rapidfuzz>=3.12,<4
 vendor/vieneu-3.3.0-py3-none-any.whl
+scenedetect>=0.6.4

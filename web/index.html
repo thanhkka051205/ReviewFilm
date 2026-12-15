@@ -7,8 +7,8 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 7.2</title>
-    <link rel="stylesheet" href="/web/studio.css?v=72" />
+    <title>Review Studio 7.24 | Story Edit</title>
+    <link rel="stylesheet" href="/web/studio.css?v=722" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
   <body>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.2</b></a
+          Studio <b>7.24</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -44,7 +44,7 @@
         <div class="between title">
           <div>
             <h1>Dựng video review</h1>
-            <p id="subtitle">Từ phim gốc đến lời kể, hình ảnh và phụ đề.</p>
+            <p id="subtitle">Không gian biên tập · Từ phim gốc đến bản review hoàn chỉnh.</p>
           </div>
           <div class="row">
             <button id="new"><i data-i="plus"></i>Dự án mới</button
@@ -142,6 +142,12 @@
             </div>
           </div>
         </div>
+        <div class="storyflow" aria-label="Quy trình dựng review">
+          <div><span>01</span><strong>Nguồn phim</strong><small>Video · phụ đề</small></div>
+          <div><span>02</span><strong>Kịch bản</strong><small>Hình · thoại · cốt truyện</small></div>
+          <div><span>03</span><strong>Giọng &amp; timeline</strong><small>Căn theo WAV thật</small></div>
+          <div><span>04</span><strong>Xuất bản</strong><small>MP4 · SRT · bảng dựng</small></div>
+        </div>
         <div class="layout">
           <div class="stack">
             <article class="card import">
@@ -237,7 +243,7 @@
                     <option value="witty">Hài hước</option>
                     <option value="deep_analysis">Chuyên sâu</option>
                     <option value="anime">
-                      Anime Nhật Bản (Nhịp nhanh, cảm xúc)
+                      Anime Nhật Bản
                     </option>
                     <option value="kiem_hiep">
                       Kiếm hiệp / Cổ trang (Hào sảng, Hán-Việt)
@@ -426,7 +432,12 @@
                   <button class="small run" id="lines">Lưu lời đã sửa</button>
                 </div>
                 <section class="v7panel" id="auditSummary" hidden>
-                  <strong id="auditCount"></strong>
+                  <div class="between">
+                    <strong id="auditCount"></strong>
+                    <button id="openReviewModalBtn" class="small primary" type="button" hidden>
+                      Kiểm tra thủ công
+                    </button>
+                  </div>
                   <p id="castSummary"></p>
                   <div id="auditRows"></div>
                 </section>
@@ -459,6 +470,27 @@
                   </button>
                   <span id="summary" class="tag"></span>
                 </div>
+              </div>
+              <div id="reviewAlertBox" class="reviewAlert" hidden>
+                <div class="between">
+                  <strong id="reviewAlertTitle"></strong>
+                  <div class="row">
+                    <button id="jumpNextReview" class="small" type="button">
+                      Tới đoạn cần duyệt
+                    </button>
+                    <button id="regenAllFlagged" class="small" type="button">
+                      ↻ Tạo lại toàn bộ đoạn lỗi
+                    </button>
+                    <button
+                      id="approveAndContinue"
+                      class="small primary"
+                      type="button"
+                    >
+                      Duyệt tất cả &amp; Tiếp tục xuất
+                    </button>
+                  </div>
+                </div>
+                <div id="reviewPills" class="row"></div>
               </div>
               <div id="strip"></div>
               <div id="cutlist"></div>
@@ -531,6 +563,25 @@
                     <p id="proof"></p>
                   </div>
                 </details>
+                <div class="row reviewActions">
+                  <button id="approveOne" class="small primary" type="button">
+                    ✓ Duyệt đoạn này
+                  </button>
+                  <button id="regenOne" class="small" type="button">
+                    ↻ Tạo lại nhanh đoạn này
+                  </button>
+                  <button id="regenAllFlagged2" class="small" type="button">
+                    ↻ Tạo lại toàn bộ đoạn lỗi
+                  </button>
+                  <button
+                    id="approveResume"
+                    class="small"
+                    type="button"
+                    hidden
+                  >
+                    ✓ Duyệt &amp; Tiếp tục xuất video
+                  </button>
+                </div>
                 <div class="row">
                   <button class="run" id="preview">Xem thử đoạn</button
                   ><button id="cut" class="primary run">
@@ -553,6 +604,16 @@
           <aside class="stack">
             <article class="card">
               <h2><i data-i="sliders"></i>Thiết lập video</h2>
+              <div class="reference-panel">
+                <div class="reference-kicker">PHONG CÁCH DỰNG</div>
+                <label>Preset dựng<select id="edit_profile">
+                  <option value="lucia_story_v1" selected>Mẫu review anime TikTok</option>
+                  <option value="legacy">Classic · thiết lập v7.17</option>
+                </select></label>
+                <p id="referenceInfo" class="hint">Bám cảnh đã gán, nối hành động và phản ứng. Không tự lấp hình.</p>
+                <div id="referenceChips" class="reference-chips"><span>Cắt thẳng</span><span>Gap 0s</span><span>WAV thật</span><span>Tách viền đen</span><span>Thời lượng tự nhiên</span></div>
+                <button type="button" id="resetReference" class="wide small">Áp dụng lại thông số mẫu</button>
+              </div>
               <label
                 >Tên video<input
                   id="title"
@@ -769,10 +830,12 @@
               <button class="soft wide run" id="keepRecording">Xuất theo bản thu</button>
               <p class="hint" id="recordingHint">Giữ WAV và điểm cắt đã lưu. Dùng thời lượng bản thu, bỏ mục tiêu đặt tay cho lượt này.</p>
               <label class="check"
-                ><input type="checkbox" id="strict" />Chặn xuất khi còn cảnh cần
-                duyệt</label
+                ><input type="checkbox" id="strict" />Chặn xuất khi còn lời/cảnh cần duyệt (tùy chọn)</label
               ><button class="primary wide run" id="export">
                 Xuất MP4 và SRT
+              </button>
+              <button class="soft wide run" id="capcut" style="margin-top:8px">
+                Xuất nháp CapCut (Zoom 105%)
               </button>
               <p class="hint">
                 Kèm lời đọc, bảng dựng và phiếu kiểm tra. Cảnh chưa duyệt sẽ
@@ -826,6 +889,12 @@
                 </button>
                 <button type="button" data-voice-mode="cit_tts">
                   Kết nối CIT
+                </button>
+                <button type="button" data-voice-mode="vibevoice_tts">
+                  VibeVoice
+                </button>
+                <button type="button" data-voice-mode="voicebox_tts">
+                  Voicebox
                 </button>
                 <button type="button" data-voice-mode="external">
                   Bản thu ngoài
@@ -972,11 +1041,11 @@
                 ><label
                   >Nghỉ giữa hai câu (ms)<input
                     type="number"
-                    min="500"
+                    min="0"
                     max="1000"
                     step="10"
                     id="pause"
-                    value="520"
+                    value="120"
                 /></label>
               </div>
               <label
@@ -996,7 +1065,7 @@
                     Ấm, nhẹ, dành khoảng lặng cho chi tiết tình cảm.
                   </option>
                   <option>
-                    Nhịp nhanh, rõ từng tên riêng, dứt khoát ở cao trào.
+                    Rõ từng tên riêng, dứt khoát ở cao trào, tốc độ tự nhiên.
                   </option>
                   <option>Trầm và chậm dần ở chi tiết bí ẩn.</option>
                   <option>Hóm hỉnh, tiết chế, ngắt ngắn trước câu chốt.</option>
@@ -1066,12 +1135,27 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             <h2><i data-i="spark"></i>Model viết và đọc hình</h2>
             <label>Dịch vụ<select id="writer"></select></label>
             <label id="keyBox"
-              >Khóa API<input
+              >Khóa API (hỗ trợ nhiều khóa cách nhau dấu phẩy)<input
                 id="writer_key"
                 autocomplete="off"
                 type="password"
+                placeholder="Nhập 1 hoặc nhiều khóa API cách nhau bằng dấu phẩy"
+            /></label>
+            <label id="backupKeyBox"
+              >Khóa API dự phòng luân phiên (ChatGPT / Gemini)<input
+                id="backup_writer_key"
+                autocomplete="off"
+                type="password"
+                placeholder="Nhập khóa OpenAI (sk-...) hoặc Gemini (AIza...) để tự đổi khi hết hạn mức"
+            /></label>
+            <label id="backupModelBox"
+              >Model dự phòng (tùy chọn)<input
+                id="backup_model"
+                autocomplete="off"
+                placeholder="Auto (mới nhất trước), hoặc chọn thủ công"
             /></label>
             <p class="hint" id="aiHint"></p>
+            <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest">Auto · Mới nhất trước</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
             <div class="between">
               <label for="model">Mã model viết</label
               ><button id="fetchModels" class="small">Nạp danh sách</button>
@@ -1091,7 +1175,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             /></label>
             <div id="geminiAuto" class="v7panel">
               <button id="preferLatest" class="small" type="button">Auto · mới nhất trước</button>
-              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto ưu tiên phiên bản Gemini cao nhất có trong tài khoản, rồi thử phiên bản thấp hơn khi cần. Chi phí tùy model. Nút Nạp danh sách làm mới ngay.</p>
+              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto nạp danh sách theo từng khóa Gemini/OpenAI, ưu tiên model mới, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Chi phí tùy model. Nút Nạp danh sách làm mới ngay.</p>
             </div>
             <button id="connect" class="primary">
               <i data-i="plug"></i>Kiểm tra kết nối
@@ -1277,7 +1361,6 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
       <p>Chỉ sử dụng nội dung và giọng bạn có quyền khai thác.</p>
     </dialog>
     <div id="toast" role="status" hidden></div>
-    <script src="/web/studio.js?v=72"></script>
 
     <dialog
       id="confirmModal"
@@ -1321,9 +1404,22 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         </div>
         <p id="doneMessage" class="modalMessage"></p>
         <div id="doneMeta" class="modalGrid"></div>
+        <div id="doneReviewBox" hidden style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px;">
+          <div id="doneMrPills" class="mrPills"></div>
+          <div id="doneMrReason" class="mrReason"></div>
+          <div id="doneMrFeedback" class="mrFeedback" role="status" aria-live="polite" hidden></div>
+          <details id="doneMrEvidenceBox" hidden><summary>Hình và thoại đã đối chiếu</summary><div id="doneMrEvidence" class="mrEvidence"></div></details>
+          <div id="doneMrTimeHint" class="hint" style="margin:6px 0;" hidden></div>
+          <video id="doneMrVideo" controls playsinline style="width:100%;max-height:220px;border-radius:10px;background:#000;margin-bottom:8px;" hidden></video>
+          <label class="mrLabel" for="doneMrText">Lời dẫn (sửa trực tiếp hoặc tạo lại nhanh):</label>
+          <textarea id="doneMrText" rows="3" style="width:100%;box-sizing:border-box;margin-bottom:10px;"></textarea>
+        </div>
         <div id="doneFiles" class="modalFiles" hidden></div>
-        <div class="modalActions">
+        <div class="modalActions" style="flex-wrap:wrap;">
           <button type="button" id="doneClose">Đóng</button>
+          <button type="button" id="doneMrRegenOne" hidden>Tạo lại nhanh</button>
+          <button type="button" id="doneMrApproveOne" class="primary" hidden>Duyệt câu này</button>
+          <button type="button" id="doneMrApproveAll" class="primary" hidden>Duyệt tất cả &amp; Chạy tiếp</button>
           <button type="button" id="doneWatch" class="primary" hidden>
             Xem video ngay
           </button>
@@ -1367,5 +1463,27 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         "
       ></pre>
     </dialog>
+
+    <dialog id="manualReviewModal" class="reviewModal">
+      <div class="reviewModalHead">
+        <div>
+          <strong id="mrModalTitle">Kiểm tra &amp; Duyệt từng đoạn</strong>
+          <span id="mrProgressBadge" class="mrBadge"></span>
+        </div>
+        <button id="mrClose" class="small" type="button">Đóng</button>
+      </div>
+      <div id="mrPills" class="mrPills"></div>
+      <div id="mrReason" class="mrReason"></div>
+      <div id="mrFeedback" class="mrFeedback" role="status" aria-live="polite" hidden></div>
+      <details id="mrEvidenceBox" hidden><summary>Hình và thoại đã đối chiếu</summary><div id="mrEvidence" class="mrEvidence"></div></details>
+      <label class="mrLabel" for="mrText">Lời dẫn (có thể chỉnh sửa trực tiếp trước khi duyệt):</label>
+      <textarea id="mrText" rows="4"></textarea>
+      <div class="reviewModalFoot">
+        <button id="mrApproveOne" class="primary" type="button">Duyệt câu này</button>
+        <button id="mrRegenOne" type="button">Tạo lại nhanh câu này</button>
+        <button id="mrApproveAllResume" class="primary" type="button">Duyệt tất cả &amp; Chạy tiếp</button>
+      </div>
+    </dialog>
+    <script src="/web/studio.js?v=724"></script>
   </body>
 </html>

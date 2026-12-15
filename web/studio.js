@@ -112,10 +112,14 @@ function showDoneModal(j, row, d) {
     script: "Viết kịch bản & rà tên",
     voice: "Tạo giọng đọc & timeline",
     revoice: "Cập nhật giọng đoạn",
+    regen_cut: "Tạo lại nhanh đoạn",
+    regen_all_flagged: "Tạo lại toàn bộ đoạn lỗi",
     cut: "Dựng đoạn cắt",
+    capcut: "Xuất nháp CapCut (Zoom 105%)",
   };
   const label = actionLabels[j.action] || "Hoàn thành";
-  put("doneTag", "Hoàn thành 100%");
+  put("doneTag", d.draft && d.film ? "Đã xuất bản nháp · kiểm tra nội dung khi cần" : "Hoàn thành 100%");
+  $("doneTag")?.classList.toggle("ok", !(d.draft && d.film));
   put("doneTitle", `${row.name || cur?.name || "Dự án"} · ${label}`);
   put("doneMessage", d.hint || row.message || "Tác vụ đã xử lý xong.");
   const rows = [
@@ -174,6 +178,7 @@ function showDoneModal(j, row, d) {
   };
   $("doneClose").onclick = () => dlg.close();
   $("doneCloseX").onclick = () => dlg.close();
+  renderDoneReviewBox(j, d);
   dlg.showModal();
 }
 
@@ -492,7 +497,7 @@ function estimate() {
     const words = cur.lines.join(" ").trim().split(/\s+/u).filter(Boolean).length;
     const speed = Math.max(0.5, +val("speed") || 1);
     const base = val("language") === "vi" ? 3.8 : 2.9;
-    const pause = Math.max(0,cur.lines.length-1) * (+val("pause") || 520) / 1000;
+    const pause = Math.max(0,cur.lines.length-1) * (Number(val("pause")) || 0) / 1000;
     msg = "Theo bản lời đã lưu, khoảng " + stamp(words / base / speed + pause) + ". Đo lại khi có giọng.";
   } else if (cur)
     msg = "Dự trù khoảng " + stamp(cur.target) + ". Chốt sau khi đo giọng đọc.";
@@ -505,7 +510,8 @@ function movie(url, title) {
       title + " · Trình duyệt không phát được MP4 này. Hãy tải tệp để xem.",
     );
   $("screen").muted = url === cur?.source;
-  $("screen").src = encodeURI(url);
+  const sep = url.includes("?") ? "&" : "?";
+  $("screen").src = encodeURI(url) + (url.endsWith(".mp4") || url.includes(".mp4?") ? `${sep}t=${Date.now()}` : "");
   put("caption", title);
 }
 function source() {
@@ -608,6 +614,12 @@ async function openProject(id, restore = false) {
       .map((c) => [c.source_name, c.name].filter(Boolean).join(" → "))
       .join("  ·  "),
   );
+  const pendingAudit = ar.filter((x) => x.status === "Chờ duyệt");
+  if ($("openReviewModalBtn")) {
+    vis("openReviewModalBtn", pendingAudit.length > 0);
+    $("openReviewModalBtn").textContent = `Kiểm tra thủ công (${pendingAudit.length})`;
+    $("openReviewModalBtn").onclick = () => openManualReviewModal("script", 55);
+  }
   $("auditRows").replaceChildren(
     ...ar
       .filter((x) => x.status !== "Đạt")
@@ -648,14 +660,37 @@ function showStills() {
     at("stillOut", +val("cout") - 0.043);
   }, 230);
 }
+function needsReview(x) {
+  if (!x) return false;
+  if (x.approved) return false;
+  return !x.match || !x.match.startsWith("AI") || x.match.startsWith("Cần");
+}
 function renderCuts(i) {
   idx = i;
   let lines = cur.cuts,
     c = lines[i];
-  put(
-    "summary",
-    `${lines.length} đoạn · ${lines.filter((x) => !x.approved && !x.match.startsWith("AI")).length} cần duyệt`,
-  );
+  const flagged = lines
+    .map((x, pos) => ({ x, pos }))
+    .filter(({ x }) => needsReview(x));
+  put("summary", `${lines.length} đoạn · ${flagged.length} cần duyệt`);
+  if ($("reviewAlertBox")) {
+    vis("reviewAlertBox", flagged.length > 0);
+    if (flagged.length > 0) {
+      put(
+        "reviewAlertTitle",
+        `⚠ Có ${flagged.length} đoạn cần kiểm tra / duyệt${cur.review_pending ? " trước khi xuất video" : ""}`,
+      );
+      $("reviewPills").innerHTML = flagged
+        .map(
+          ({ x, pos }) =>
+            `<button type="button" class="reviewPill ${pos === i ? "on" : ""}" data-jump="${pos}" title="${esc(x.match || "Cần duyệt")}">Đoạn ${pos + 1} (${stamp(x.start)})</button>`,
+        )
+        .join("");
+      all("#reviewPills button").forEach((b) => {
+        b.onclick = () => renderCuts(+b.dataset.jump);
+      });
+    }
+  }
   for (const [id, html] of [
     [
       "strip",
@@ -668,7 +703,7 @@ function renderCuts(i) {
       "cutlist",
       lines.map(
         (x, i) =>
-          `<button data-c="${i}"><span class="cuttime">${stamp(x.start)} ${x.approved ? "✓" : x.match.startsWith("AI") ? "AI" : "•"}</span><span>${esc(x.text)}</span></button>`,
+          `<button data-c="${i}"><span class="cuttime">${stamp(x.start)} ${x.approved ? "✓" : needsReview(x) ? "⚠" : "AI"}</span><span>${esc(x.text)}</span></button>`,
       ),
     ],
   ]) {
@@ -676,6 +711,7 @@ function renderCuts(i) {
     el.innerHTML = html.join("");
     Array.from(el.children).forEach((b, n) => {
       b.classList.toggle("on", n === i);
+      b.classList.toggle("warn", needsReview(lines[n]));
       b.onclick = () => renderCuts(n);
     });
     let b = el.children[i];
@@ -688,7 +724,7 @@ function renderCuts(i) {
   $("cin").value = c.source_in;
   $("cout").value = c.source_out;
   put("cutName", `Đoạn ${i + 1} · ${(c.end - c.start).toFixed(2)} giây`);
-  put("match", c.match);
+  put("match", c.match + (c.shots?.length ? ` · ${c.shots.length} góc: ${c.shots.map(a=>a.map(x=>x.toFixed(2)).join("–")).join(" | ")}s (đổi điểm vào/ra sẽ chuyển về một đoạn liên tục)` : ""));
   vis("proofBox", !!(c.proof || c.dialogue || c.observations));
   put("kind", cur.source_kind || "Thoại gốc");
   put("dialogue", c.dialogue || "Không có lời thoại tại mốc này.");
@@ -705,9 +741,38 @@ function renderCuts(i) {
     ],
     c.clip_id ?? "",
   );
-  vis("cutVideo", false);
-  $("cutVideo").pause();
+  const vid = $("cutVideo");
+  if (needsReview(c) && cur?.original && Number.isFinite(+c.source_in)) {
+    const srcUrl = `/media/${cur.id}/${encodeURIComponent(cur.original)}`;
+    if (!vid.src.endsWith(srcUrl)) vid.src = srcUrl;
+    const tIn = Math.max(0, +c.source_in);
+    const tOut = Math.max(tIn + 0.2, +c.source_out || tIn + 2);
+    const seekCut = () => {
+      try { vid.currentTime = tIn; } catch {}
+    };
+    if (vid.readyState >= 1) seekCut();
+    else vid.onloadedmetadata = seekCut;
+    vid.ontimeupdate = () => {
+      if(c.shots?.length){ const t=vid.currentTime; const next=c.shots.find(a=>a[0]>t+.03); if(!c.shots.some(a=>a[0]-.03<=t&&t<a[1])){if(next){vid.currentTime=next[0];return;} vid.pause();vid.currentTime=tIn;return;} }
+      if (vid.currentTime >= tOut) {
+        vid.pause();
+        vid.currentTime = tIn;
+      }
+    };
+    vis("cutVideo", true);
+  } else {
+    vis("cutVideo", false);
+    vid.pause();
+  }
   showStills();
+  if ($("approveOne")) {
+    const req = needsReview(c);
+    $("approveOne").textContent = c.approved
+      ? "✓ Đoạn này đã duyệt"
+      : "✓ Duyệt đoạn này";
+    $("approveOne").classList.toggle("primary", req);
+    vis("approveResume", !!(cur.review_pending || flagged.length > 0));
+  }
 }
 function setmode(v) {
   manual = v;
@@ -730,6 +795,19 @@ function setRatio(r) {
     b.classList.toggle("on", b.dataset.value === r),
   );
 }
+function syncModelPolicy() {
+  const supported = ["gemini", "openai"].includes(val("writer"));
+  vis("modelPolicyBox", supported);
+  vis("geminiAuto", supported);
+  if (!supported) $("model_policy").value = "manual";
+  const latest = supported && val("model_policy") === "latest";
+  if (latest) {
+    $("model").value = "auto";
+    $("vision_model").value = "";
+    $("backup_model").value = "";
+  }
+  for (const id of ["model", "vision_model", "backup_model"]) $(id).disabled = latest;
+}
 function modelMenu(ids) {
   opts("modelList", ids);
   $("modelChips").innerHTML = ids
@@ -739,6 +817,10 @@ function modelMenu(ids) {
   all(".chip").forEach(
     (b) =>
       (b.onclick = () => {
+        if (["gemini", "openai"].includes(val("writer"))) {
+          $("model_policy").value = b.textContent === "auto" ? "latest" : "manual";
+          syncModelPolicy();
+        }
         $("model").value = b.textContent;
         put("testResult", "");
       }),
@@ -747,7 +829,7 @@ function modelMenu(ids) {
 function writerChanged() {
   if (lastWriter) keys["w" + lastWriter] = val("writer_key");
   lastWriter = val("writer");
-  vis("geminiAuto", lastWriter === "gemini");
+  $("model_policy").value = ["gemini", "openai"].includes(lastWriter) ? "latest" : "manual";
   $("writer_key").value = keys["w" + lastWriter] || "";
   let w = data.writers[lastWriter];
   $("model").value = w.models[0];
@@ -756,6 +838,7 @@ function writerChanged() {
   vis("visionBox", $("vision").checked);
   vis("keyBox", lastWriter != "ollama");
   modelMenu(w.models);
+  syncModelPolicy();
   put("testResult", "");
   put(
     "aiHint",
@@ -783,7 +866,7 @@ function voiceInfo() {
   let mode = val("voice_provider"),
     label = data.voices[mode].name;
   let who =
-    val("voice_id") && ["api", "elevenlabs_tts", "cit_tts"].includes(mode)
+    val("voice_id") && ["api", "elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(mode)
       ? val("voice_id")
       : val("speaker");
   if (mode === "edge_tts" && who === "vi-VN-NamMinhNeural") who = "Nam Minh";
@@ -825,7 +908,7 @@ function chooseVoiceModel(v) {
     v,
   );
   vis("voiceBox", m.length);
-  vis("idBox", ["elevenlabs_tts", "api", "cit_tts"].includes(kind));
+  vis("idBox", ["elevenlabs_tts", "api", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(kind));
   $("voice_id").value = v || "";
   if (kind === "elevenlabs_tts" && v && m.length === 0) $("voice_id").value = v;
   voiceInfo();
@@ -895,16 +978,16 @@ function optionsChanged() {
   ranges();
 }
 const ids =
-    "perspective focus audio_track title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model vision_model worker_count ai_rpm tts_rpm retries".split(
+    "edit_profile perspective focus audio_track title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model_policy model vision_model backup_model worker_count ai_rpm tts_rpm retries".split(
       " ",
     ),
   flags =
-    "yt_ai strict intro outro zoom metadata vision economy grounded search_names ai_audit".split(
+    "yt_ai strict intro outro zoom metadata vision economy grounded search_names ai_audit burn".split(
       " ",
     );
 function settings() {
   let k = val("voice_provider"),
-    v = ["api", "elevenlabs_tts", "cit_tts"].includes(k)
+    v = ["api", "elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(k)
       ? val("voice_id").trim()
       : val("speaker");
   let s = {
@@ -925,6 +1008,13 @@ function settings() {
   };
   for (let id of ids) s[id] = val(id);
   for (let id of flags) s[id] = $(id).checked;
+  if (s.edit_profile === "lucia_story_v1") {
+    s.grounded = true;
+    s.review_policy_version = 23;
+    s.review_policy = s.strict ? "manual" : "automatic";
+    s.intro = s.outro = s.zoom = false;
+    s.crop = s.color = "off"; s.cropfit = "fit";
+  }
   return s;
 }
 function applyDefaultVoice(dv) {
@@ -970,7 +1060,10 @@ function loadSettings(s) {
     $("voice_provider").value = s.voice_provider;
     voiceChanged(s.voice_model, s.voice);
   }
+  $("edit_profile").value = s.edit_profile || "legacy";
   for (let id of ids) if (s[id] !== undefined) $(id).value = s[id];
+  $("model_policy").value = s.model_policy || (["gemini", "openai"].includes(val("writer")) ? "latest" : "manual");
+  syncModelPolicy();
   if (!["large-v3-turbo", "large-v3", "medium"].includes($("whisper").value))
     $("whisper").value = "large-v3-turbo";
   for (let k of ["story_url", "story_context", "characters", "ranges"])
@@ -979,6 +1072,7 @@ function loadSettings(s) {
   $("search_names").checked = s.search_names !== false;
   $("grounded").checked = s.grounded !== false;
   for (let id of flags) if (s[id] !== undefined) $(id).checked = s[id];
+  if (val("edit_profile") === "lucia_story_v1") $("strict").checked = s.review_policy_version === 23 && s.review_policy === "manual";
   $("audio_track").value = s.audio_track || 1;
   $("perspective").value = s.perspective || "story";
   $("focus").value = s.focus || "";
@@ -992,6 +1086,7 @@ function loadSettings(s) {
   $("duration").value = s.duration || 6;
   setRatio(s.ratio || "16:9");
   setmode(s.writer === "manual");
+  updateReferenceUI(false);
   optionsChanged();
 }
 function payload() {
@@ -1005,6 +1100,7 @@ function payload() {
         ? val("writer_key")
         : ""),
     writer_key: val("writer_key"),
+    backup_writer_key: val("backup_writer_key"),
     reference_text: val("reference_text"),
     consent: $("consent").checked,
   };
@@ -1136,10 +1232,18 @@ async function watch(id) {
     let row = j.rows[0],
       d = row.data || {};
     if (!["frame", "preview", "audit"].includes(j.action)) {
+      const keepSid = j.action === "regen_cut" ? cur?.cuts?.[idx]?.sentence_id : null;
       await refresh();
       queue = queue.map((p) => data.projects.find((q) => q.id === p.id) || p);
       const failed = j.rows.findIndex((r) => r.quota || r.recoverable);
       await openProject(j.ids[Math.max(0, failed)]);
+      if (keepSid && cur?.cuts) {
+        const found = cur.cuts.findIndex((c) => c.sentence_id === keepSid);
+        if (found >= 0) renderCuts(found);
+      } else if (cur?.review_pending && cur?.cuts) {
+        const firstFlag = cur.cuts.findIndex((c) => needsReview(c));
+        if (firstFlag >= 0) renderCuts(firstFlag);
+      }
       const actual = j.rows[Math.max(0, failed)]?.data?.effective_voice;
       if (actual) {
         $("voice_provider").value = actual.voice_provider;
@@ -1151,6 +1255,7 @@ async function watch(id) {
         renderRescue();
         location.hash = "studio";
         $("rescue").scrollIntoView({ block: "center" });
+        if ($("strict").checked && cur.script_review_pending && reviewItems("script").length) openManualReviewModal("script",55);
         return;
       }
     }
@@ -1188,7 +1293,7 @@ async function watch(id) {
           : "Whisper chưa phát hiện khác biệt.",
       );
     toast(j.message || row.message);
-    if (j.action == "voice" || j.action == "revoice")
+    if (j.action == "voice" || j.action == "revoice" || j.action == "regen_cut" || d.review_pending)
       $("timeline").scrollIntoView({ block: "start" });
     if (["script", "review_saved"].includes(j.action))
       $("written").scrollIntoView({ block: "nearest" });
@@ -1196,7 +1301,7 @@ async function watch(id) {
       movie(cur.files.find((x) => x.name === d.film).url, d.hint);
       $("outputs").scrollIntoView({ block: "nearest" });
     }
-    if (["auto", "script", "voice", "revoice", "cut"].includes(j.action)) {
+    if (d.script_review_pending || d.review_pending || ["auto", "script", "voice", "revoice", "cut"].includes(j.action)) {
       showDoneModal(j, row, d);
     }
   } finally {
@@ -1204,6 +1309,14 @@ async function watch(id) {
   }
 }
 async function run(action, resuming = false, board = null) {
+  if (["export", "auto", "cut", "preview"].includes(action)) {
+    try {
+      const scr = $("screen");
+      if (scr) { scr.pause(); scr.removeAttribute("src"); scr.load(); }
+      const cv = $("cutVideo");
+      if (cv) { cv.pause(); cv.removeAttribute("src"); cv.load(); }
+    } catch {}
+  }
   const season72 = action === "season72";
   if(season72) {
     if(manual || queue.length<2) throw Error("Chọn AI viết lời và ít nhất 2 tập.");
@@ -1292,7 +1405,7 @@ async function run(action, resuming = false, board = null) {
   }
   if (["lines"].includes(action))
     s.lines = all("#linesBox textarea").map((t) => t.value);
-  if (["cut", "preview", "revoice"].includes(action)) {
+  if (["cut", "preview", "revoice", "regen_cut"].includes(action)) {
     s.sid = cur.cuts[idx].sentence_id;
     s.line = val("line");
     s.cin = val("cin");
@@ -1415,6 +1528,7 @@ async function setAudio(file, k) {
 }
 function describeProfile() {
   if (!data || !val("voice_provider")) return;
+  updateReferenceUI(false);
   const w = val("writer"),
     v = val("voice_provider"),
     piper = v === "piper_tts";
@@ -1510,8 +1624,10 @@ function applyProfile() {
       save: "gemini-3.5-flash-lite",
       full: "auto",
       ollama: "qwen3:8b",
-      pro: "gpt-5.4-mini",
+      pro: "auto",
     }[k];
+    $("model_policy").value = ["save", "ollama"].includes(k) ? "manual" : "latest";
+    syncModelPolicy();
   }
   setmode(k === "manual");
   $("worker_count").value = 1;
@@ -1552,7 +1668,10 @@ function renderRescue() {
       "HTTP 429",
   );
   put("rescueTitle", cur.name + " · Đã tạm dừng");
-  const advice = voice
+  const needsApproval = !!($("strict").checked && (cur.script_review_pending || cur.review_pending));
+  const advice = r.stage === "Căn hình" ? "Chỉ sửa câu có mốc hình không đủ như thông báo trên. Không cần duyệt các cảnh khác." : needsApproval
+    ? "Kiểm tra và xác nhận các câu hoặc cảnh cần duyệt trước khi tiếp tục. Không cần đổi giọng."
+    : voice
     ? "Đã có kịch bản. Giữ nguyên giọng để dùng lại câu đã đọc, hoặc đổi sang Piper để đọc lại toàn bài."
     : val("writer")==="gemini"
       ? "Tiếp tục với Auto giữ phần đã lưu nếu dữ liệu khớp và ưu tiên phiên bản Gemini mới nhất cho phần còn lại. Chi phí tùy model."
@@ -1575,7 +1694,7 @@ function renderRescue() {
         : "Tiếp tục viết",
   );
   vis("resumeLatest", !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
-  vis("switchLocal", voice && val("voice_provider") !== "piper_tts");
+  vis("switchLocal", !needsApproval && voice && val("voice_provider") !== "piper_tts");
   const logBox = $("rescueLogBox");
   const logPre = $("rescueLogPre");
   const logCnt = $("rescueLogCount");
@@ -1614,7 +1733,36 @@ async function downloadPiper(btn) {
     toast(r.message);
   });
 }
+function updateReferenceUI(reset = false) {
+  const active = val("edit_profile") === "lucia_story_v1";
+  if (active && reset) {
+    setRatio("16:9");
+    $("fps").value = "30";
+    $("pause").value = "120";
+    $("grounded").checked = true;
+    $("vision").checked = true;
+    $("strict").checked = false;
+    $("durMode").value = "auto";
+    $("style").value = "storyteller";
+  }
+  if (active) {
+    for (const id of ["intro", "outro", "zoom"]) $(id).checked = false;
+    for (const [id, value] of [["crop", "off"], ["cropfit", "fit"], ["color", "off"]]) $(id).value = value;
+    $("grounded").checked = true;
+  }
+  for (const id of ["intro", "outro", "zoom", "crop", "cropfit", "color", "grounded"]) $(id).disabled = active;
+  vis("referenceChips", active);
+  vis("resetReference", active);
+  const g = data?.reference_genres?.[val("genre")];
+  const advice = g ? ` Nhịp hình gợi ý ${g.target_shot_sec_advisory}s, không ép mọi cảnh. ${g.editorial_rule_vi}` : "";
+  put("referenceInfo", active
+    ? "Mẫu review anime TikTok: lấy nhịp dựng tham khảo, không ép 3:29. Tự tách viền đen ổn định, nhận diện góc máy, nhiều góc/câu nếu có bằng chứng, nghe lại WAV và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
+    : "Giữ hành vi cũ của v7.17. Các tùy chọn hiệu ứng và nhịp nghỉ được mở lại.");
+}
 function bind() {
+  $("genre").addEventListener("change", () => describeProfile());
+  $("edit_profile").onchange = () => { updateReferenceUI(true); optionsChanged(); describeProfile(); toast("Đã đổi preset dựng"); };
+  click("resetReference", () => { updateReferenceUI(true); optionsChanged(); describeProfile(); toast("Đã áp dụng Mẫu review anime TikTok"); });
   all("[data-voice-mode]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -1674,10 +1822,10 @@ function bind() {
   $("grounded").onchange = describeProfile;
   $("profile").onchange = applyProfile;
   click("setupPiper", () => downloadPiper("setupPiper"));
-  click("resumeJob", () => run(cur.recovery.action, true));
+  click("resumeJob", () => $("strict").checked && cur?.script_review_pending && reviewItems("script").length ? openManualReviewModal("script",55) : run(cur.recovery.action, true));
   click("resumeLatest", () => {
-    $("model").value = "auto";
-    $("vision_model").value = "";
+    $("model_policy").value = "latest";
+    syncModelPolicy();
     put("testResult", "");
     return run(cur.recovery.action, true);
   });
@@ -1872,7 +2020,7 @@ function bind() {
   $("speaker").onchange = () => {
     if (val("voice_provider") === "edge_tts")
       $("language").value = val("speaker").slice(0, 2);
-    if (["elevenlabs_tts", "cit_tts"].includes(val("voice_provider")))
+    if (["elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(val("voice_provider")))
       $("voice_id").value = val("speaker");
     voiceInfo();
   };
@@ -1934,6 +2082,68 @@ function bind() {
       }
     };
   }
+  if ($("jumpNextReview")) {
+    $("jumpNextReview").onclick = () => {
+      if (!cur?.cuts?.length) return;
+      const next = cur.cuts.findIndex((x, p) => p > idx && needsReview(x));
+      const first = next >= 0 ? next : cur.cuts.findIndex((x) => needsReview(x));
+      if (first >= 0) renderCuts(first);
+    };
+  }
+  if ($("approveOne")) {
+    $("approveOne").onclick = async () => {
+      if (!cur?.cuts?.[idx]) return;
+      const wasPendingExport = !!cur.review_pending;
+      try {
+        const j = await request(
+          `/api/project/${cur.id}/approve-cut`,
+          {
+            sid: cur.cuts[idx].sentence_id,
+            cin: +val("cin"),
+            cout: +val("cout"),
+            clip_id: val("candidate") || null,
+          },
+          "POST",
+        );
+        await openProject(cur.id);
+        toast(j.message || "Đã duyệt đoạn.");
+        if (j.next_pending_sid && cur.cuts) {
+          const np = cur.cuts.findIndex((x) => x.sentence_id === j.next_pending_sid);
+          if (np >= 0) renderCuts(np);
+        } else if (j.pending === 0 && wasPendingExport) {
+          toast("Đã duyệt hết cảnh cần kiểm tra — đang tiếp tục xuất video...");
+          run("export");
+        }
+      } catch (err) {
+        toast(err.message || "Không duyệt được đoạn.");
+      }
+    };
+  }
+  if ($("regenOne")) {
+    $("regenOne").onclick = () => {
+      if (!cur?.cuts?.[idx]) return;
+      run("regen_cut");
+    };
+  }
+  if ($("regenAllFlagged")) {
+    $("regenAllFlagged").onclick = () => run("regen_all_flagged");
+  }
+  if ($("regenAllFlagged2")) {
+    $("regenAllFlagged2").onclick = () => run("regen_all_flagged");
+  }
+  const resumeExport = async () => {
+    if (!cur) return;
+    try {
+      await request(`/api/project/${cur.id}/approve-all`, {}, "POST");
+      await openProject(cur.id);
+      toast("Đã duyệt xong — tiếp tục xuất video!");
+      run("export");
+    } catch (err) {
+      toast(err.message || "Không tiếp tục xuất được.");
+    }
+  };
+  if ($("approveAndContinue")) $("approveAndContinue").onclick = resumeExport;
+  if ($("approveResume")) $("approveResume").onclick = resumeExport;
   if ($("uploadSegVoice") && $("segmentVoiceFile")) {
     $("uploadSegVoice").onclick = () => {
       if (!cur || !cur.cuts || !cur.cuts[idx]) {
@@ -1990,12 +2200,13 @@ function bind() {
     $(id).oninput = () => put("testResult", "");
   for (const id of ["speed","pause","language","tempo"])
     $(id).addEventListener("input", () => queueMicrotask(estimate));
+  $("model_policy").onchange = () => { syncModelPolicy(); put("testResult", ""); };
   click("preferLatest", () => {
-    $("model").value = "auto";
-    $("vision_model").value = "";
+    $("model_policy").value = "latest";
+    syncModelPolicy();
     $("model").dispatchEvent(new Event("change"));
-    put("testResult", "Đã chọn Auto cho Gemini. Khi chạy, Studio kiểm tra model theo từng khóa.");
-    toast("Đã ưu tiên phiên bản Gemini mới nhất");
+    put("testResult", "Đã chọn Auto. Khi chạy, Studio kiểm tra model theo từng khóa.");
+    toast("Đã ưu tiên model mới nhất");
   });
   click("fetchModels", () =>
     test("fetchModels", "models", (r) => {
@@ -2103,7 +2314,7 @@ function bind() {
     dirty = true;
   };
   all(".run").forEach((el) =>
-    click(el.id, () => run(el.id === "voiceRun" ? "voice" : el.id)),
+    click(el.id, () => run(el.id === "voiceRun" ? "voice" : el.id === "regenOne" ? "regen_cut" : el.id)),
   );
   click("cancel", async () => {
     if (inFlight) {
@@ -2143,12 +2354,15 @@ async function start() {
   writerChanged();
   if (d.model) $("model").value = d.model;
   if (d.vision_model) $("vision_model").value = d.vision_model;
+  if (d.model_policy) $("model_policy").value = d.model_policy;
+  syncModelPolicy();
   if (d.voice_provider) $("voice_provider").value = d.voice_provider;
   voiceChanged(d.voice_model, d.voice);
   for (let k of ["ai_rpm", "tts_rpm", "retries"])
     if (d[k] !== undefined) $(k).value = d[k];
   describeProfile();
   bind();
+  updateReferenceUI(true);
   optionsChanged();
   route();
   if (!data.tools.ffmpeg || !data.tools.ffprobe)
@@ -2160,4 +2374,117 @@ async function start() {
     await watch(job.id);
   }
 }
+
+
+// Review dialogs share one implementation. The script is loaded after the dialogs.
+const reviewPanels = {
+  manual: {dlg:"manualReviewModal", pills:"mrPills", reason:"mrReason", text:"mrText", feedback:"mrFeedback", evidence:"mrEvidence", evidenceBox:"mrEvidenceBox", one:"mrApproveOne", regen:"mrRegenOne", all:"mrApproveAllResume", close:["mrClose"], mode:"script", pct:55, sid:0, busy:false},
+  done: {dlg:"doneModal", pills:"doneMrPills", reason:"doneMrReason", text:"doneMrText", feedback:"doneMrFeedback", evidence:"doneMrEvidence", evidenceBox:"doneMrEvidenceBox", one:"doneMrApproveOne", regen:"doneMrRegenOne", all:"doneMrApproveAll", close:["doneClose","doneCloseX"], mode:"script", pct:55, sid:0, busy:false}
+};
+function reviewItems(mode) {
+  if (!cur) return [];
+  if (mode === "script") return (cur.audit_rows || []).filter(x=>x.status === "Chờ duyệt").map(x=>{
+    const line=(cur.review_lines || []).find(l=>+l.sid===+x.id);
+    return {sid:+x.id,label:`Câu ${x.id}`,reason:x.reason || "Cần kiểm tra lại câu này",text:line?.text ?? (cur.lines || [])[+x.id-1] ?? "",evidence:line?.evidence || ""};
+  });
+  return (cur.cuts || []).map((c,pos)=>({c,pos})).filter(({c})=>needsReview(c)).map(({c,pos})=>({sid:+(c.sentence_id || c.sid || pos+1),label:`Đoạn ${pos+1} (${stamp(c.start)})`,reason:c.match || "Cần kiểm tra khớp hình",text:c.text || "",evidence:[c.observations,c.dialogue,c.proof].filter(Boolean).join("\n"),cut:c,pos}));
+}
+function reviewFeedback(panel, message="", error=false) {
+  const el=$(panel.feedback); el.textContent=message; el.dataset.error=String(error); el.hidden=!message;
+}
+function reviewBusy(panel, active) {
+  panel.busy=active;
+  for(const id of [panel.one,panel.regen,panel.all,...panel.close]) $(id).disabled=active;
+  all(`#${panel.pills} button`).forEach(b=>b.disabled=active);
+  $(panel.text).readOnly=active || panel.mode!=="script";
+  $(panel.dlg).setAttribute("aria-busy", String(active));
+}
+function drawReview(panel) {
+  const items=reviewItems(panel.mode);
+  const isDone=panel===reviewPanels.done;
+  if (isDone) {
+    $("doneReviewBox").hidden=!items.length;
+    for(const id of [panel.one,panel.regen,panel.all]) $(id).hidden=!items.length;
+  }
+  if (!items.length) return false;
+  if (!items.some(it=>it.sid===panel.sid)) panel.sid=items[0].sid;
+  const active=items.find(it=>it.sid===panel.sid);
+  const status=`Tạm dừng ở ${panel.pct}% · còn ${items.length} mục`;
+  if (isDone) { put("doneTag",status); $("doneTag").classList.remove("ok"); }
+  else { put("mrModalTitle",panel.mode==="script" ? "Duyệt lời bình trước khi tạo giọng" : "Duyệt đoạn timeline trước khi xuất"); put("mrProgressBadge",status); }
+  $(panel.one).textContent=panel.mode==="script" ? "Duyệt câu này" : "Duyệt đoạn này";
+  $(panel.all).textContent=panel.mode==="script" && !cur.recovery ? "Duyệt tất cả lời bình" : `Duyệt tất cả & Chạy tiếp từ ${panel.pct}%`;
+  $(panel.pills).replaceChildren(...items.map(it=>{
+    const b=document.createElement("button"); b.type="button"; b.className="reviewPill"+(it.sid===panel.sid?" on":""); b.textContent=it.label;
+    b.onclick=()=>{if(panel.busy)return; if(panel.mode==="script" && $(panel.text).value.trim()!==active.text.trim() && !window.confirm("Bỏ chỉnh sửa chưa lưu của câu này?"))return; panel.sid=it.sid; reviewFeedback(panel); drawReview(panel);}; return b;
+  }));
+  put(panel.reason,active.reason); $(panel.text).value=active.text;
+  $(panel.evidenceBox).hidden=!active.evidence; put(panel.evidence,active.evidence); $(panel.evidenceBox).open=false;
+  if(isDone){ const vid=$("doneMrVideo"),hint=$("doneMrTimeHint"),cut=active.cut; vid.pause(); vid.hidden=hint.hidden=true;
+    if(cut && cur.original && Number.isFinite(+cut.source_in)){const start=+cut.source_in,end=+cut.source_out; hint.textContent=`Giây gốc: ${start.toFixed(2)} – ${end.toFixed(2)}`; hint.hidden=vid.hidden=false; const src=`/media/${cur.id}/${encodeURIComponent(cur.original)}`; if(!vid.src.endsWith(src))vid.src=src; const seek=()=>{try{vid.currentTime=start;}catch{}}; if(vid.readyState>=1)seek();else vid.onloadedmetadata=seek; vid.ontimeupdate=()=>{if(vid.currentTime>=end){vid.pause();seek();}};}
+  }
+  reviewBusy(panel,panel.busy);
+  return true;
+}
+function openManualReviewModal(mode="script",pct=55) {
+  const panel=reviewPanels.manual,dlg=$(panel.dlg);
+  if(panel.busy || !cur) return;
+  panel.mode=mode; panel.pct=pct; panel.sid=0; reviewFeedback(panel);
+  if(drawReview(panel)){if(!dlg.open)dlg.showModal();}else if(dlg.open)dlg.close();
+}
+function renderDoneReviewBox(j,d) {
+  const panel=reviewPanels.done;
+  if ((d.film && d.automatic_review) || (val("edit_profile") === "lucia_story_v1" && !$("strict").checked && !cur?.recovery)) {
+    $("doneReviewBox").hidden=true;
+    for(const id of [panel.one,panel.regen,panel.all]) $(id).hidden=true;
+    return;
+  }
+  panel.mode=reviewItems("script").length ? "script" : "timeline";
+  panel.pct=d?.progress || (panel.mode==="script"?55:72); panel.sid=0; reviewFeedback(panel); drawReview(panel);
+}
+async function performReview(panel, action) {
+  if(panel.busy || !cur) return;
+  const pid=cur.id, mode=panel.mode, sid=panel.sid, text=$(panel.text).value.trim();
+  if(dirty){reviewFeedback(panel,"Bấm Lưu lời đã sửa ở trang chính trước khi duyệt.",true);return;}
+  if(mode==="script" && !text){reviewFeedback(panel,"Lời dẫn không được để trống.",true);return;}
+  if(action==="all" && !window.confirm("Xác nhận bạn đã đối chiếu tất cả mục còn chờ duyệt? Tool không tự xác minh các mục bạn duyệt thủ công."))return;
+  reviewBusy(panel,true); reviewFeedback(panel,action==="regen"?"Đang yêu cầu AI viết lại câu...":"Đang lưu xác nhận...");
+  let resume=null;
+  try {
+    if(mode==="timeline" && action==="regen"){
+      const pos=(cur.cuts || []).findIndex(c=>+c.sentence_id===sid);
+      if(pos<0)throw Error("Không tìm thấy đoạn timeline.");
+      renderCuts(pos); $(panel.dlg).close(); await run("regen_cut"); return;
+    }
+    const path=`/api/project/${pid}/`;
+    let r;
+    if(mode==="script"){
+      if(action==="regen"){
+        const opts=payload();
+        const writerOptions=Object.fromEntries(["writer","model_policy","model","vision_model","writer_key","backup_writer_key","ai_rpm","retries"].map(k=>[k,opts[k]]));
+        r=await request(path+"regen-script-line",{sid,text,writer_options:writerOptions});
+      }else r=await request(path+"approve-script-line",{sid,text,approve_all:action==="all"});
+    }else r=await request(path+(action==="all"?"approve-all":"approve-cut"),action==="all"?{}:{sid});
+    await openProject(pid);
+    if(action==="regen"){
+      drawReview(panel); reviewFeedback(panel,"Đã lưu câu mới. Các câu khác không thay đổi."); return;
+    }
+    if(reviewItems(mode).length){panel.sid=+r.next_pending_sid || 0;drawReview(panel);reviewFeedback(panel,r.message || "Đã duyệt.");return;}
+    $(panel.dlg).close();
+    if(mode==="timeline")resume=["export",false];
+    else if(["auto","voice"].includes(cur.recovery?.action) && cur.recovery?.audio)resume=[cur.recovery.action,true];
+    else toast("Đã duyệt hết lời bình. Bấm Tạo giọng & timeline để chạy tiếp.");
+  }catch(e){
+    const msg=e?.message || String(e); if($(panel.dlg).open)reviewFeedback(panel,msg,true);else fail(e);
+  }finally{reviewBusy(panel,false);}
+  if(resume){try{await run(...resume);}catch(e){fail(e);}}
+}
+for(const panel of Object.values(reviewPanels)){
+  $(panel.one).onclick=()=>performReview(panel,"one");
+  $(panel.regen).onclick=()=>performReview(panel,"regen");
+  $(panel.all).onclick=()=>performReview(panel,"all");
+  for(const id of panel.close)$(id).onclick=()=>{if(!panel.busy)$(panel.dlg).close();};
+  $(panel.dlg).addEventListener("cancel",e=>{if(panel.busy)e.preventDefault();});
+}
+
 attempt(start)();

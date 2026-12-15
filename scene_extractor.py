@@ -190,8 +190,8 @@ def detect_hardsub_region(
         h, w = arr.shape
         band = arr[:, w // 8 : 7 * w // 8]
         # Glyphs have many nearby light/dark transitions. A white wall has almost none.
-        edges = np.abs(band[:, 2:] - band[:, :-2]) > 100
-        hits = (edges.sum(axis=1) >= 16) & (band.max(axis=1) > 185)
+        edges = np.abs(band[:, 2:] - band[:, :-2]) > 85
+        hits = (edges.sum(axis=1) >= 12) & (band.max(axis=1) > 170)
         for i, portion in enumerate([hits[::-1][: int(0.29 * h)], hits[: int(0.18 * h)]]):
             rows = np.flatnonzero(portion)
             if len(rows) < 3 or len(rows) > h * 0.14:
@@ -201,16 +201,20 @@ def detect_hardsub_region(
                 if 3 <= len(group) <= 0.085 * h:
                     detections[i].append((frac, float(group[-1]) / h))
 
-    def repeated(points, cap):
-        values = [v for _, v in points if len({f for f, x in points if abs(x - v) < 0.018}) >= 3]
-        return min(cap, round(float(np.percentile(values, 85)) + 0.022, 2)) if values else 0.0
+    def repeated(points, cap, min_frames=3):
+        values = [v for _, v in points if len({f for f, x in points if abs(x - v) < 0.022}) >= min_frames]
+        return min(cap, round(float(np.percentile(values, 85)) + 0.024, 2)) if values else 0.0
 
-    return repeated(detections[0], 0.30), repeated(detections[1], 0.20)
+    return repeated(detections[0], 0.30, min_frames=2), repeated(detections[1], 0.20, min_frames=3)
 
 
 def resolve_auto_crop(cfg, cancel_event=None):
     """Remember a per-source probe. Non-zero sliders are explicit manual overrides."""
     video = cfg.video
+    if cfg.edit_profile == "lucia_story_v1":
+        from content_frame import resolve_content_rect
+        resolve_content_rect(cfg, cancel_event)
+        return
     if not (video.crop_remove_hardsub and video.auto_detect_sub_region):
         return
     if video.crop_bottom_pct or video.crop_top_pct:
@@ -296,8 +300,19 @@ def detect_scene_changes(
     video_path: Path,
     threshold: float = 0.32,
     cancel_event: Optional[threading.Event] = None,
+    *, force_ffmpeg: bool = False, content_rect=None, sample_fps=6,
 ) -> List[float]:
-    """Use FFmpeg scdet/scene filter to find visual cut timestamps."""
+    """Use PySceneDetect (movie-narrator architecture) when available, else FFmpeg scene filter."""
+    try:
+        from scenedetect import ContentDetector, detect as pyscene_detect  # type: ignore
+        if not force_ffmpeg and (cancel_event is None or not cancel_event.is_set()):
+            scenes = pyscene_detect(str(video_path), ContentDetector(threshold=27.0))
+            if scenes:
+                cuts = sorted({round(float(s[0].get_seconds()), 3) for s in scenes if float(s[0].get_seconds()) > 0.05})
+                if cuts:
+                    return cuts
+    except Exception:
+        pass
     cmd = [
         "ffmpeg",
         "-hide_banner",
@@ -305,7 +320,8 @@ def detect_scene_changes(
         str(video_path),
         "-an",
         "-vf",
-        f"fps=6,scale=256:-2,select='gt(scene,{threshold})',showinfo",
+        (f"crop={':'.join(map(str, content_rect))}," if content_rect else "")
+        + f"fps={sample_fps},scale=256:-2,select='gt(scene,{threshold})',showinfo",
         "-f",
         "null",
         "-",
@@ -403,6 +419,44 @@ def validate_clip_rules(
                 )
 
 
+def detect_black_intervals(
+    video_path: Path,
+    cancel_event: Optional[threading.Event] = None,
+    min_dur: float = 0.35,
+) -> List[tuple[float, float]]:
+    """Detect black/fade-to-black intervals so highlight selection avoids blank frames."""
+    try:
+        res = run_cancellable_subprocess(
+            [
+                "ffmpeg",
+                "-hide_banner",
+                "-i",
+                str(video_path),
+                "-an",
+                "-vf",
+                f"fps=4,scale=160:-2,blackdetect=d={min_dur:.2f}:pix_th=0.12",
+                "-f",
+                "null",
+                "-",
+            ],
+            cancel_event=cancel_event,
+            timeout=45,
+        )
+        stderr_txt = (
+            res.stderr.decode("utf-8", errors="ignore")
+            if isinstance(res.stderr, (bytes, bytearray))
+            else str(res.stderr or "")
+        )
+        out: List[tuple[float, float]] = []
+        for m in re.finditer(r"black_start:(\d+(?:\.\d+)?)\s+black_end:(\d+(?:\.\d+)?)", stderr_txt):
+            s, e = float(m.group(1)), float(m.group(2))
+            if e > s:
+                out.append((s, e))
+        return out
+    except Exception:
+        return []
+
+
 def select_compliant_highlights(
     video_duration: float,
     target_total_sec: float,
@@ -413,6 +467,7 @@ def select_compliant_highlights(
     ad_skip_mode: str = "off",
     ad_skip_ranges: str = "",
     ad_skip_action: str = "cut",
+    bad_intervals: Optional[List[tuple[float, float]]] = None,
 ) -> List[HighlightClip]:
     """
     Select highlight clips across the movie timeline such that:
@@ -483,6 +538,8 @@ def select_compliant_highlights(
                 reason = "high_action_audio"
             else:
                 reason = "scene_progression"
+            if bad_intervals and any(max(t, bs) < min(end, be) for bs, be in bad_intervals):
+                score = round(max(0.01, score - 0.45), 4)
             candidates.append((t, end, score, reason))
 
         t += step
@@ -567,6 +624,9 @@ def extract_highlights(
         if "does not contain any stream" not in error and "matches no streams" not in error:
             raise
         audio_rms = None
+    bad_intervals = detect_black_intervals(video_path, cancel_event=cancel_event)
+    if duration > 30.0:
+        bad_intervals = [(0.0, 1.2), *bad_intervals]
     return select_compliant_highlights(
         video_duration=duration,
         target_total_sec=target_duration_sec * 1.35,
@@ -576,10 +636,11 @@ def extract_highlights(
         ad_skip_mode=ad_skip_mode,
         ad_skip_ranges=ad_skip_ranges,
         ad_skip_action=ad_skip_action,
+        bad_intervals=bad_intervals,
     )
 
 
-def story_windows(path, rules, mode, ranges, cancel_event=None):
+def story_windows(path, rules, mode, ranges, cancel_event=None, *, reference_genre=None, content_rect=None, shot_boundaries=None):
     """Cover the source in order. These are evidence windows, not final clips."""
     length = get_video_duration(path)
     if length < 0.5:
@@ -594,11 +655,16 @@ def story_windows(path, rules, mode, ranges, cancel_event=None):
     if length > cursor:
         bounds.append((cursor, length))
     width = min(rules.max_clip_sec, 8.5 if length <= 100 else 13.5)
-    cuts = detect_scene_changes(path, rules.scene_threshold, cancel_event) if length <= 300 else []
+    if reference_genre is not None:
+        from reference_profile import window_seconds
+        width = min(rules.max_clip_sec, window_seconds(reference_genre))
+        cuts = (list(shot_boundaries) if shot_boundaries is not None else detect_scene_changes(path, min(rules.scene_threshold, 0.15), cancel_event, force_ffmpeg=True, content_rect=content_rect, sample_fps=12))
+    else:
+        cuts = detect_scene_changes(path, rules.scene_threshold, cancel_event) if length <= 300 else []
     out = []
     for start, end in bounds:
         check_cancelled(cancel_event)
-        while end - start >= 0.5:
+        while end - start >= 0.5 or (reference_genre is not None and end - start > 0.001):
             n = max(1, math.ceil((end - start) / width))
             step = (end - start) / n
             target = start + step
@@ -608,8 +674,12 @@ def story_windows(path, rules, mode, ranges, cancel_event=None):
                     for c in cuts
                     if abs(c - target) < step * 0.22 and c - start <= width and end - c >= step * 0.75
                 ]
+                if reference_genre is not None:
+                    # Prefer an actual angle boundary, not a mechanically equal interval.
+                    nearby = [c for c in cuts if start + max(1.5, width*.52) <= c <= min(start+width,end-.5)]
                 if nearby:
                     target = min(nearby, key=lambda c: abs(c - target))
+            if reference_genre is not None and end-target < .5: target=end
             out.append(
                 HighlightClip(
                     len(out) + 1, round(start, 3), round(target, 3), 1.0, "Dữ liệu liên tục theo thời gian"

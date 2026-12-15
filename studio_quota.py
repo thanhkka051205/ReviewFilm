@@ -24,6 +24,10 @@ class Runtime:
     warnings: list = field(default_factory=list)
     meter: object = None
     prior_models: tuple = ()
+    model_notices: set = field(default_factory=set)
+    transport_accounts: dict = field(default_factory=dict)
+    transport_lanes: dict = field(default_factory=dict)
+    transport_counts: dict = field(default_factory=dict)
 
 
 _active = ContextVar("studio_job", default=None)
@@ -46,6 +50,31 @@ def session(settings, directory=None, stop=None, notify=None, blocked=None):
 _inside = ContextVar("studio_managed_call", default=False)
 _active_model = ContextVar("studio_active_model", default=None)
 _active_key = ContextVar("studio_active_key", default=None)
+_active_provider = ContextVar("studio_active_provider", default=None)
+_active_base_url = ContextVar("studio_active_base_url", default=None)
+_request_deadline = ContextVar("studio_request_deadline", default=None)
+
+
+def reference_job():
+    job = _active.get()
+    return bool(job and job.settings.get("edit_profile") == "lucia_story_v1")
+
+
+def request_timeout(default):
+    """SDK timeout in seconds; bounded for the anime automatic pipeline."""
+    deadline = _request_deadline.get()
+    return min(default, max(1, deadline-time.monotonic())) if deadline else default
+
+
+def transport_error(exc):
+    """Actual service/transport faults, not an invalid JSON/scene contract."""
+    code = getattr(exc, "status_code", None) or getattr(exc, "code", None) or getattr(getattr(exc,"response",None),"status_code",None)
+    raw = str(exc).lower()
+    return (str(code) in ("500","502","503","504","408") or
+            isinstance(exc,(TimeoutError, ConnectionError)) or
+            type(exc).__name__.lower() in ("servererror","apiconnectionerror","apitimeouterror","readtimeout","connecttimeout") or
+            bool(re.search(r"\b(?:500|502|503|504|408)\b|timed out|deadline exceeded|connection reset|service unavailable",raw)))
+
 
 
 def managed():
@@ -61,6 +90,20 @@ def current_model(default=None):
 
 def current_key(default=None):
     val = _active_key.get()
+    if val:
+        return val
+    return default
+
+
+def current_provider(default=None):
+    val = _active_provider.get()
+    if val:
+        return val
+    return default
+
+
+def current_base_url(default=None):
+    val = _active_base_url.get()
     if val:
         return val
     return default
@@ -399,6 +442,15 @@ def controlled(
         lock.release()
 
 
+def _model_permission_error(exc):
+    """A 403 for a particular model is not proof the entire API key is invalid."""
+    status = getattr(exc, "status_code", None) or getattr(exc, "code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    raw = str(exc).lower()
+    return (str(status) == "403" or bool(re.search(r"\b403\b", raw))) and "model" in raw and any(
+        token in raw for token in ("access", "permission", "not enabled", "not allowed", "restricted", "forbidden")
+    ) and not any(token in raw for token in ("invalid api key", "api_key_invalid", "incorrect api key"))
+
+
 def _model_error_kind(exc):
     """Return 'permanent' (404/unsupported), 'transient' (5xx/timeout/empty), or None."""
     status = (
@@ -417,6 +469,7 @@ def _model_error_kind(exc):
         code = 0
     if (
         code == 404
+        or _model_permission_error(exc)
         or "not_found" in raw
         or "is not found for api version" in raw
         or "not supported for generatecontent" in raw
@@ -463,7 +516,7 @@ def _model_error_kind(exc):
 
 
 def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
-    from config import build_gemini_model_candidates, split_api_keys
+    from config import build_gemini_model_candidates, discover_openai_models, gemini_pairs, openai_pairs, split_api_keys
 
     provider = cfg.provider
     base = str(cfg.base_url or "")
@@ -480,98 +533,188 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
         name = "Google Gemini" if provider == "gemini" else "OpenAI"
 
     requested_model = model or cfg.model
-    if provider != "gemini" or not auto_fallback:
+    if not auto_fallback or (
+        provider not in ("gemini", "openai")
+        and len(split_api_keys(cfg.api_key) or [""]) <= 1
+        and not getattr(cfg, "fallback_openai_key", None)
+        and not getattr(cfg, "fallback_gemini_key", None)
+    ):
         actual = (
             build_gemini_model_candidates(requested_model, cfg.api_key, include_cascade=False)[0]
             if provider == "gemini" and str(requested_model or "").strip().lower() == "auto"
+            else discover_openai_models(cfg.api_key, cfg.base_url)[0]
+            if provider == "openai" and str(requested_model or "").strip().lower() == "auto"
             else requested_model
         )
+        selected = (split_api_keys(cfg.api_key) or [""])[0]
+        t_p = _active_provider.set(provider)
+        t_b = _active_base_url.set(cfg.base_url)
         t_m = _active_model.set(actual)
-        selected = (split_api_keys(cfg.api_key) or [""])[0] if provider == "gemini" else cfg.api_key
         t_k = _active_key.set(selected)
         try:
             return controlled(fn, stage=stage, service=name, model=actual, key=selected, local=local)
         finally:
             _active_model.reset(t_m)
             _active_key.reset(t_k)
+            _active_base_url.reset(t_b)
+            _active_provider.reset(t_p)
 
-    keys = split_api_keys(cfg.api_key) or [cfg.api_key or ""]
-    if len(keys) > 1:
-        with _guard:
-            good_key = globals().get("_GOOD_GEMINI_KEY")
-            if good_key in keys:
-                keys = [good_key] + [k for k in keys if k != good_key]
-    from config import gemini_pairs
-    pairs = gemini_pairs(requested_model, keys)
+    candidates = []  # list of (cand_prov, cand_svc, cand_base, cand_model, key, cand_local, key_label)
+
+    def _prioritize(keys, good_var):
+        if len(keys) > 1:
+            with _guard:
+                good_key = globals().get(good_var)
+                if good_key in keys:
+                    return [good_key] + [k for k in keys if k != good_key]
+        return keys
+
+    if provider == "gemini":
+        g_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_GEMINI_KEY")
+        for cand_model, key in gemini_pairs(requested_model, g_keys, include_blocked=True):
+            key_label = f"khóa {g_keys.index(key) + 1}"
+            candidates.append(("gemini", "Google Gemini", cfg.base_url, cand_model, key, False, key_label))
+    elif provider == "openai":
+        o_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_OPENAI_KEY")
+        for cand_model, key in openai_pairs(requested_model, o_keys, cfg.base_url):
+            key_label = f"khóa {o_keys.index(key) + 1}"
+            candidates.append(("openai", "OpenAI", cfg.base_url, cand_model, key, False, key_label))
+    else:
+        c_keys = split_api_keys(cfg.api_key) or [cfg.api_key or ""]
+        for key in c_keys:
+            key_label = f"khóa {c_keys.index(key) + 1}"
+            candidates.append(("openai_compatible", name, cfg.base_url, requested_model, key, local, key_label))
+
+    # Cross-provider alternating fallback (Gemini <-> ChatGPT/OpenAI)
+    fb_openai_key = getattr(cfg, "fallback_openai_key", None)
+    fb_gemini_key = getattr(cfg, "fallback_gemini_key", None)
+    if provider != "openai" and fb_openai_key:
+        fo_keys = _prioritize(split_api_keys(fb_openai_key), "_GOOD_OPENAI_KEY")
+        fo_pref = getattr(cfg, "fallback_openai_model", None) or "auto"
+        for cand_model, key in openai_pairs(fo_pref, fo_keys):
+            key_label = f"dự phòng OpenAI #{fo_keys.index(key) + 1}"
+            candidates.append(("openai", "OpenAI", "https://api.openai.com/v1", cand_model, key, False, key_label))
+    if provider != "gemini" and fb_gemini_key:
+        fg_keys = _prioritize(split_api_keys(fb_gemini_key), "_GOOD_GEMINI_KEY")
+        fg_pref = getattr(cfg, "fallback_gemini_model", None) or "auto"
+        for cand_model, key in gemini_pairs(fg_pref, fg_keys, include_blocked=True):
+            key_label = f"dự phòng Gemini #{fg_keys.index(key) + 1}"
+            candidates.append(
+                ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", cand_model, key, False, key_label)
+            )
+
     j = _active.get()
     stop = j.stop if j else None
+    fast_recovery = reference_job() and str(requested_model or "").lower() == "auto"
+    optional = stage == "Lọc đầu và cuối phim"
+    deadline = time.monotonic() + (30 if optional else 110) if fast_recovery else None
+    transport_failures = 0
+
+    def model_notice(identity, text):
+        if j and identity not in j.model_notices:
+            j.model_notices.add(identity)
+            _report(j, text)
+
+    if j and candidates:
+        route = tuple(dict.fromkeys((c[1], c[3]) for c in candidates))
+        mode = "Auto · mới nhất trước" if str(requested_model).lower() == "auto" else "Ưu tiên thủ công"
+        model_notice(("route", route, mode), f"{stage} · {mode} · Thứ tự ứng viên: " +
+                     " → ".join(f"{svc} / {m}" for svc, m in route[:12])
+                     + (f" → … ({len(route)} model)" if len(route) > 12 else ""))
 
     def run_pass(*, allow_rate_wait: bool):
+        nonlocal transport_failures
         transient_count = 0
         last_quota = None
         last_err = None
         min_cool_wait = None
-        now = time.monotonic()
-        for idx, (cand_model, key) in enumerate(pairs):
+        for idx, (cand_prov, cand_svc, cand_base, cand_model, key, cand_local, key_label) in enumerate(candidates):
             check_cancelled(stop)
-            lane = (name, cand_model)
+            lane = (cand_svc, cand_model)
             account = (lane, hashlib.sha256(str(key or "").encode()).digest())
             now = time.monotonic()
+            if fast_recovery:
+                if now >= deadline or transport_failures >= (2 if optional else 8):
+                    last_err = TimeoutError("Hết ngân sách thử model; tạm dừng để giữ tiến trình.")
+                    break
+                remaining = max(j.transport_accounts.get(account, 0), j.transport_lanes.get(lane, 0)) - now
+                if remaining > 0:
+                    model_notice(("transport", account, j.transport_lanes.get(lane,0), j.transport_accounts.get(account,0)),
+                        f"{stage} · Bỏ qua {cand_model} ({key_label}) · lỗi máy chủ/kết nối, thử lại sau {math.ceil(remaining)} giây.")
+                    last_err = TimeoutError(f"{cand_model} đang nghỉ do lỗi máy chủ.")
+                    continue
             if j and account in j.blocked:
                 reason, until = j.blocked[account]
                 if reason == "rate" and until <= now:
                     j.blocked.pop(account, None)
                 else:
-                    last_quota = QuotaStop(stage, f"{name} · {cand_model}", reason, until - now)
+                    model_notice(("blocked", account, reason), f"{stage} · Bỏ qua {cand_model} ({key_label}) · trạng thái đã lưu: {reason}.")
+                    last_quota = QuotaStop(stage, f"{cand_svc} · {cand_model}", reason, until - now)
                     if reason == "rate":
                         min_cool_wait = min(min_cool_wait or float("inf"), until - now)
                     continue
-            try:
-                from config import is_gemini_model_dead
+            if cand_prov == "gemini":
+                try:
+                    from config import is_gemini_model_dead
 
-                dead_reason = is_gemini_model_dead(key, cand_model)
-                if dead_reason:
-                    last_quota = QuotaStop(
-                        stage,
-                        f"{name} · {cand_model}",
-                        "zero" if dead_reason in ("permanent", "zero") else "daily",
-                        0,
-                    )
-                    continue
-            except Exception:
-                pass
+                    dead_reason = is_gemini_model_dead(key, cand_model)
+                    if dead_reason:
+                        model_notice(("dead", account, dead_reason), f"{stage} · Bỏ qua {cand_model} ({key_label}) · quota/quyền model: {dead_reason}.")
+                        last_quota = QuotaStop(
+                            stage,
+                            f"{cand_svc} · {cand_model}",
+                            "zero" if dead_reason in ("permanent", "zero") else "daily",
+                            0,
+                        )
+                        continue
+                except Exception:
+                    pass
             cool_until = _cooling.get(account, 0)
             if cool_until > now:
                 wait_s = cool_until - now
                 if min_cool_wait is None or wait_s < min_cool_wait:
                     min_cool_wait = wait_s
                 if not allow_rate_wait:
-                    last_quota = QuotaStop(stage, f"{name} · {cand_model}", "rate", wait_s)
+                    model_notice(("cooldown", account), f"{stage} · {cand_model} ({key_label}) đang giãn nhịp, xét ứng viên kế tiếp.")
+                    last_quota = QuotaStop(stage, f"{cand_svc} · {cand_model}", "rate", wait_s)
                     continue
-            has_more = idx < len(pairs) - 1
+            has_more = idx < len(candidates) - 1
+            t_p = _active_provider.set(cand_prov)
+            t_b = _active_base_url.set(cand_base)
             t_m = _active_model.set(cand_model)
             t_k = _active_key.set(key)
-            key_tail = f"khóa {keys.index(key) + 1}"
             call_t0 = time.monotonic()
+            t_deadline = _request_deadline.set(min(deadline, call_t0 + (18 if optional else 45)) if fast_recovery else None)
             try:
+                def bounded_call():
+                    if fast_recovery and time.monotonic() >= _request_deadline.get():
+                        raise TimeoutError("Hết ngân sách thời gian của model.")
+                    return fn()
                 res = controlled(
-                    fn,
+                    bounded_call,
                     stage=stage,
-                    service=name,
+                    service=cand_svc,
                     model=cand_model,
                     key=key,
-                    local=local,
+                    local=cand_local,
                     max_rate_retries=0,
                     try_nonblocking=(not allow_rate_wait and has_more),
                 )
-                if j is not None:
+                if fast_recovery:
+                    j.transport_counts.pop(lane, None)
+                    j.transport_accounts.pop(account, None)
+                    j.transport_lanes.pop(lane, None)
+                if j is not None and cand_prov == "gemini":
                     j.settings["_last_gemini_model"] = cand_model
                 with _guard:
-                    globals()["_GOOD_GEMINI_KEY"] = key
+                    if cand_prov == "gemini":
+                        globals()["_GOOD_GEMINI_KEY"] = key
+                    elif cand_prov == "openai":
+                        globals()["_GOOD_OPENAI_KEY"] = key
                 try:
                     from studio_log import log_event
 
-                    log_event(stage, f"OK · {cand_model} ({key_tail}) trong {time.monotonic() - call_t0:.2f}s")
+                    log_event(stage, f"OK · {cand_svc} · {cand_model} ({key_label}) trong {time.monotonic() - call_t0:.2f}s")
                 except Exception:
                     pass
                 return True, res, None, None
@@ -581,7 +724,7 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                 continue
             except QuotaStop as qexc:
                 last_quota = qexc
-                if qexc.reason in ("daily", "zero"):
+                if cand_prov == "gemini" and qexc.reason in ("daily", "zero"):
                     try:
                         from config import mark_gemini_model_dead
 
@@ -594,12 +737,29 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                 if has_more:
                     _report(
                         j,
-                        f"{stage} · {cand_model} ({key_tail}) giới hạn ({qexc.reason}), chuyển model tiếp theo...",
+                        f"{stage} · {cand_svc} · {cand_model} ({key_label}) giới hạn ({qexc.reason}), chuyển luân phiên...",
                     )
                 continue
             except Exception as exc:
-                # A deadline belongs to this payload. Split it before trying another large request.
-                if isinstance(exc, RenderCancelledError) or (
+                if isinstance(exc, RenderCancelledError):
+                    raise
+                if fast_recovery and transport_error(exc):
+                    transport_failures += 1
+                    last_err = exc
+                    now = time.monotonic()
+                    j.transport_accounts[account] = now + 120
+                    count, since = j.transport_counts.get(lane, (0, now))
+                    count = count + 1 if now - since < 180 else 1
+                    j.transport_counts[lane] = (count, now if count == 1 else since)
+                    # Two separate service faults, or one timeout, indicate an
+                    # unhealthy route; avoid re-hitting every API key per block.
+                    timed_out = isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower() or "timed out" in str(exc).lower()
+                    if count >= 2 or timed_out:
+                        j.transport_lanes[lane] = now + 180
+                        j.transport_counts.pop(lane, None)
+                    _report(j, f"{stage} · {cand_model} ({key_label}) lỗi máy chủ/kết nối ({type(exc).__name__}) · chuyển ứng viên; không gọi lặp ngay.")
+                    continue
+                if (
                     j
                     and (
                         isinstance(exc, (TimeoutError, ConnectionError, json.JSONDecodeError))
@@ -608,45 +768,63 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     )
                 ):
                     raise
+                if not _model_permission_error(exc) and re.search(r"\b(?:401|403)\b|invalid api key|api_key_invalid|incorrect api key", str(exc), re.I):
+                    has_other_key = any(c[4] != key or c[0] != cand_prov for c in candidates[idx + 1 :])
+                    if not has_other_key:
+                        raise
+                    if j:
+                        for c_prov, c_svc, _, c_mod, c_key, _, _ in candidates[idx:]:
+                            if c_prov == cand_prov and c_key == key:
+                                c_acc = ((c_svc, c_mod), hashlib.sha256(str(c_key or "").encode()).digest())
+                                j.blocked[c_acc] = ("zero", 0)
+                    last_err = exc
+                    _report(j, f"{stage} · {cand_svc} ({key_label}) khóa không hợp lệ, chuyển khóa/dịch vụ tiếp theo...")
+                    continue
                 kind = _model_error_kind(exc)
                 if not kind:
                     raise
                 last_err = exc
                 if kind == "transient":
                     transient_count += 1
-                    if transient_count >= 2:
+                    if transient_count >= 3 and not has_more:
                         raise
                 if kind == "permanent":
                     if j:
                         j.blocked[account] = ("zero", 0)
-                    try:
-                        from config import mark_gemini_model_dead
+                    if cand_prov == "gemini":
+                        try:
+                            from config import mark_gemini_model_dead
 
-                        mark_gemini_model_dead(key, cand_model, "permanent", ttl=3600.0)
-                    except Exception:
-                        pass
+                            mark_gemini_model_dead(key, cand_model, "permanent", ttl=3600.0)
+                        except Exception:
+                            pass
                 if has_more:
                     short_err = type(exc).__name__
-                    _report(j, f"{stage} · {cand_model} lỗi ({kind}: {short_err}), chuyển model tiếp theo...")
+                    _report(j, f"{stage} · {cand_svc} · {cand_model} lỗi ({kind}: {short_err}), chuyển tiếp theo...")
                 continue
             finally:
+                _request_deadline.reset(t_deadline)
                 _active_model.reset(t_m)
                 _active_key.reset(t_k)
+                _active_base_url.reset(t_b)
+                _active_provider.reset(t_p)
         return False, None, last_quota, (last_err, min_cool_wait)
 
     ok, res, last_quota, extra = run_pass(allow_rate_wait=False)
     if ok:
         return res
     last_err, min_cool_wait = extra
-    wait_rounds = min(2, max(0, int(j.settings.get("retries", 2)))) if j else 2
+    wait_rounds = min(3, max(1, int(j.settings.get("retries", 2)))) if j else 2
     for wait_round in range(wait_rounds):
+        if fast_recovery and (time.monotonic() >= deadline or transport_failures >= (2 if optional else 8)):
+            break
         wait_s = min_cool_wait
         if (wait_s is None or wait_s <= 0) and last_quota is not None and last_quota.reason == "rate":
             wait_s = float(last_quota.wait or 15)
-        if wait_s is None or wait_s <= 0 or wait_s > 90:
+        if wait_s is None or wait_s <= 0 or wait_s > 125 or (fast_recovery and time.monotonic()+wait_s+0.5 >= deadline):
             break
         _report(
-            j, f"{stage} · Các model đang giãn nhịp · Chờ {math.ceil(wait_s)} giây (vòng {wait_round + 1}/{wait_rounds})..."
+            j, f"{stage} · Các khóa/model đang giãn nhịp · Tự động chờ {math.ceil(wait_s)} giây (vòng {wait_round + 1}/{wait_rounds})..."
         )
         _sleep(wait_s + 0.5, stop)
         now = time.monotonic()
@@ -659,12 +837,13 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
         last_quota = last_quota2 or last_quota
         last_err = (extra2[0] if extra2 else None) or last_err
         min_cool_wait = extra2[1] if extra2 else None
+    if fast_recovery and last_err is not None and transport_error(last_err):
+        raise last_err
     if last_quota is not None:
         raise last_quota
     if last_err is not None:
         raise last_err
     raise QuotaStop(stage, name, "daily", 0)
-
 
 def voice_call(cfg, fn, cancel):
     values = {

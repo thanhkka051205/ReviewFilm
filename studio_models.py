@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, os, re, threading, time
 from tempfile import TemporaryDirectory
 import requests
-from config import GEMINI_EXCLUDE_RE, GEMINI_MODEL_CASCADE, LLMConfig, OmniVoiceConfig, gemini_model_sort_key
+from config import GEMINI_EXCLUDE_RE, GEMINI_MODEL_CASCADE, OPENAI_MODEL_CASCADE, LLMConfig, OmniVoiceConfig, gemini_model_sort_key, openai_model_sort_key
 from script_generator import _call_llm_json
 from vision_analyzer import _describe_batch_openai, _describe_batch_gemini
 from tts_omnivoice import OmniVoiceSynthesizer, _MODEL_LOCK, voice_report
@@ -24,22 +24,13 @@ WRITERS = {
         "OpenAI",
         "OPENAI_API_KEY",
         "https://api.openai.com/v1",
-        [
-            "gpt-5.4-mini",
-            "gpt-6.3-astra",
-            "gpt-6.2-sol",
-            "gpt-6.2-astra",
-            "gpt-6.1-sol",
-            "gpt-5.5",
-            "gpt-4.1-mini",
-            "gpt-4.1",
-        ],
+        ["auto", *OPENAI_MODEL_CASCADE],
     ),
     "openrouter": (
         "OpenRouter",
         "OPENROUTER_API_KEY",
         "https://openrouter.ai/api/v1",
-        ["openai/gpt-5.4-mini", "google/gemini-3.8-flash"],
+        ["google/gemini-4-neon", "openai/gpt-6.3-astra", "google/gemini-3.8-flash", "openai/gpt-5.4-mini"],
     ),
     "mistral": (
         "Mistral",
@@ -83,6 +74,15 @@ VOICES = {
     "vieneu_tts": ("VieNeu · CPU miễn phí", "", {v7.TURBO: CIT_VOICES, v7.NANO: list(v7.CATALOG[v7.NANO])}),
     "vieneu_clone": ("VieNeu · nhân bản CPU", "", {k: ["Giọng mẫu cá nhân"] for k in v7.CATALOG}),
     "cit_tts": ("CIT Voice Studio · trên PC", "", {"Theo model đang mở": CIT_VOICES}),
+    "vibevoice_tts": (
+        "VibeVoice · Microsoft",
+        "",
+        {
+            "VibeVoice-Realtime-0.5B": ["Carter", "Emma", "Davis", "Frank", "Grace", "Mike", "Samuel", "Alice"],
+            "VibeVoice-1.5B": ["Alice", "Carter", "Emma"],
+        },
+    ),
+    "voicebox_tts": ("Voicebox · Studio", "", {"Voicebox Local API": ["default"]}),
     "external": ("Bản thu ngoài · cả bài", "", {"Theo SRT hoặc Whisper": ["Lời đã thu"]}),
     "edge_tts": (
         "Microsoft Edge",
@@ -199,14 +199,38 @@ def writer(s):
     url = url.rstrip("/")
     if kind == "ollama" and not url.endswith("/v1"):
         url += "/v1"
+    backup_key = str(s.get("backup_writer_key", "")).strip()
+    backup_model = str(s.get("backup_model", "")).strip().removeprefix("models/")
+    latest = kind in ("gemini", "openai") and s.get("model_policy", "latest") != "manual"
+    if latest:
+        backup_model = "auto"
+    if kind == "gemini":
+        fb_openai_key = backup_key or os.getenv("OPENAI_API_KEY", "").strip() or None
+        fb_openai_model = backup_model or "auto"
+        fb_gemini_key = None
+        fb_gemini_model = "auto"
+    elif kind == "openai":
+        fb_gemini_key = backup_key or os.getenv("GEMINI_API_KEY", "").strip() or None
+        fb_gemini_model = backup_model or "auto"
+        fb_openai_key = None
+        fb_openai_model = "auto"
+    else:
+        fb_gemini_key = backup_key if backup_key.startswith(("AIza", "AQ.")) else (os.getenv("GEMINI_API_KEY", "").strip() or None)
+        fb_openai_key = backup_key if (backup_key and not backup_key.startswith(("AIza", "AQ."))) else (os.getenv("OPENAI_API_KEY", "").strip() or None)
+        fb_openai_model = backup_model or "auto"
+        fb_gemini_model = backup_model or "auto"
     cfg = LLMConfig(
         provider=kind if kind in ("openai", "gemini") else "openai_compatible",
-        model=(s.get("model") or choices[0]).strip().removeprefix("models/"),
-        vision_model=(s.get("vision_model") or "").strip().removeprefix("models/") or None,
+        model="auto" if latest else (s.get("model") or choices[0]).strip().removeprefix("models/"),
+        vision_model=None if latest else (s.get("vision_model") or "").strip().removeprefix("models/") or None,
         base_url=url,
         enable_vision=bool(s.get("vision", True)),
         temperature=0.25,
         enable_web_search=bool(s.get("search_names", True)),
+        fallback_gemini_key=fb_gemini_key,
+        fallback_openai_key=fb_openai_key,
+        fallback_openai_model=fb_openai_model,
+        fallback_gemini_model=fb_gemini_model,
     )
     cfg.api_key = key or None
     return cfg
@@ -276,10 +300,14 @@ def voice(s, ref=None):
     names, spoken = lexicon(s.get("name_map", ""))
     fields["pronunciation"] = spoken
     fields["aliases"] = {r["aliases"]: r["name"] for r in names if r["aliases"]}
-    if mode in v7.FITTED:
+    if mode in v7.FITTED and s.get("edit_profile") != "lucia_story_v1":
         fields["sentence_pause_ms"] = max(500, min(1000, int(s.get("pause") or 500)))
     if mode == "cit_tts":
         fields.update(cit_voice_id=v or "Thiện Minh", cit_identity=str(s.get("cit_identity", ""))[:160])
+    if mode == "vibevoice_tts":
+        fields.update(vibevoice_voice=v or "Carter", vibevoice_base_url=str(s.get("vibevoice_base_url") or "http://127.0.0.1:8000").strip())
+    if mode == "voicebox_tts":
+        fields.update(voicebox_voice=v or "default", voicebox_base_url=str(s.get("voicebox_base_url") or "http://127.0.0.1:17493").strip())
     if mode in v7.NATIVE:
         fields.update(vieneu_voice_id=v, cit_model=mod, cit_threads=int(s.get("cit_threads") or 0))
     if mode == "api":
@@ -308,7 +336,15 @@ def require_voice(cfg):
         import importlib.util
 
         if not importlib.util.find_spec("omnivoice"):
-            raise ValueError("Cài OmniVoice bằng setup_clone.bat trước khi dùng giọng mẫu.")
+            raise ValueError("Chạy setup_clone_cpu.bat hoặc setup_clone.bat, rồi mở CHAY_STUDIO_CLONE.bat để dùng OmniVoice.")
+        from clone_dependency import transformer_conflicts
+        conflicts = transformer_conflicts()
+        if conflicts:
+            raise ValueError("OmniVoice/VibeVoice xung đột thư viện: " + "; ".join(conflicts) + ". Dùng môi trường clone riêng bằng setup_clone_cpu.bat và CHAY_STUDIO_CLONE.bat.")
+        try:
+            from omnivoice import OmniVoice, VoiceClonePrompt  # import smoke check before processing a film
+        except Exception as exc:
+            raise ValueError("OmniVoice chưa import được. Chạy setup_clone_cpu.bat, rồi CHAY_STUDIO_CLONE.bat. " + safe_error(exc)) from exc
         voice_report(Path(cfg.ref_audio))
     key = {
         "gemini_tts": cfg.gemini_api_key,
@@ -338,7 +374,7 @@ def check_writer(s):
     cfg = writer(s)
     if not cfg.api_key:
         raise ValueError("Chọn dịch vụ AI và nhập khóa tương ứng.")
-    is_auto = cfg.provider == "gemini" and cfg.model.strip().lower() == "auto"
+    is_auto = cfg.provider in ("gemini", "openai") and cfg.model.strip().lower() == "auto"
     t = time.monotonic()
     # _call_llm_json already acquires the lane. A second acquisition deadlocks.
     result = _call_llm_json(
@@ -349,7 +385,7 @@ def check_writer(s):
     )
     if str(result.get("studio")) != "482":
         raise ValueError("Đã kết nối nhưng phản hồi kiểm tra không đúng JSON mong đợi.")
-    used_label = "Gemini tự chọn" if is_auto else cfg.model
+    used_label = "AI tự chọn (mới nhất trước)" if is_auto else cfg.model
     msg = f"{used_label} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
     if cfg.enable_vision:
         try:
@@ -360,11 +396,11 @@ def check_writer(s):
                 from studio_quota import ai_call
 
                 vis_target = cfg.vision_model or cfg.model
-                vis_auto = cfg.provider == "gemini" and vis_target.strip().lower() == "auto"
+                vis_auto = cfg.provider in ("gemini", "openai") and vis_target.strip().lower() == "auto"
                 desc = ai_call(
                     cfg,
                     "Thử đọc ảnh",
-                    lambda: f(cfg, [(1, [frame])], "en"),
+                    lambda: (_describe_batch_gemini if __import__("studio_quota").current_provider(cfg.provider) == "gemini" else _describe_batch_openai)(cfg, [(1, [frame])], "en"),
                     vis_target,
                     auto_fallback=vis_auto,
                 )
@@ -482,6 +518,19 @@ def discover(s, which):
             items = [["auto", "auto (Tự chọn model khả dụng)"]] + [[x, x] for x in filtered]
             note = f" · {failures} khóa chưa đọc được danh sách" if failures else ""
             return {"items": items, "message": f"Đã nạp {len(filtered)} model · Ưu tiên {filtered[0]} trong Auto{note}."}
+        if cfg.provider == "openai":
+            from config import discover_openai_models, split_api_keys
+            ids, failures = set(), 0
+            for key in dict.fromkeys(split_api_keys(cfg.api_key)):
+                try:
+                    ids.update(discover_openai_models(key, cfg.base_url, refresh=True, strict=True))
+                except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+                    failures += 1
+            if not ids:
+                raise ValueError("Không nạp được model OpenAI. Kiểm tra quyền API hoặc kết nối.")
+            filtered = sorted(ids, key=openai_model_sort_key)
+            items = [["auto", "auto (Mới nhất trước)"]] + [[x, x] for x in filtered]
+            return {"items": items, "message": f"Đã nạp {len(filtered)} model · Auto ưu tiên {filtered[0]} · {failures} khóa chưa nạp được."}
         headers = {"Authorization": "Bearer " + cfg.api_key} if cfg.api_key else {}
         r = requests.get(cfg.base_url.rstrip("/") + "/models", headers=headers, params=None, timeout=(8, 18))
         r.raise_for_status()

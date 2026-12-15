@@ -127,7 +127,7 @@ class ApiModelsTests(unittest.TestCase):
             {1: "Direct dict"},
         )
 
-    def test_gemini_generate_falls_back_to_lighter_model_on_503(self):
+    def test_gemini_generate_falls_back_to_latest_alternative_on_503(self):
         client = Mock()
         client.models.generate_content.side_effect = [
             RuntimeError("503 UNAVAILABLE"),
@@ -139,7 +139,7 @@ class ApiModelsTests(unittest.TestCase):
                 client, "gemini-3.1-pro-preview", "hi", None, allow_model_fallback=True
             )
         self.assertEqual(resp.text, '{"studio": 482}')
-        self.assertEqual(client.models.generate_content.call_args_list[-1].kwargs["model"], "gemini-3.5-flash-lite")
+        self.assertEqual(client.models.generate_content.call_args_list[-1].kwargs["model"], config.GEMINI_MODEL_CASCADE[0])
 
     def test_split_api_keys_and_multi_key_rotation(self):
         self.assertEqual(config.split_api_keys("key1, key2\nkey3"), ["key1", "key2", "key3"])
@@ -282,7 +282,7 @@ class ApiModelsTests(unittest.TestCase):
             ],
         )
 
-        cfg = config.LLMConfig(provider="gemini", model="gemini-2.5-flash", api_key="test-key")
+        cfg = config.LLMConfig(provider="gemini", model="gemini-2.5-flash", api_key="legacy-test-key")
         called = []
 
         def fake_call():
@@ -296,7 +296,7 @@ class ApiModelsTests(unittest.TestCase):
                 return {"ok": True, "used": m}
             raise RuntimeError("429 RESOURCE_EXHAUSTED daily")
 
-        with quota.session({"retries": 2}, Path(".")):
+        with patch("config.discover_gemini_models", return_value=["gemini-4-neon", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"]), quota.session({"retries": 2, "ai_rpm": 0}, Path(".")):
             res1 = quota.ai_call(cfg, "Đọc hình 1-6", fake_call)
             self.assertEqual(res1, {"ok": True, "used": "gemini-2.5-pro"})
             called_second = []

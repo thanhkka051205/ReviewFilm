@@ -1,5 +1,7 @@
 """Regression checks for scene 11, dynamic Gemini Auto and live job timing."""
 
+from importlib.util import find_spec
+import unittest
 from pathlib import Path
 import json
 import threading
@@ -179,6 +181,7 @@ class Scenes(TestCase):
             self.assertIsNone(quota.cache("ai",[*auto[:-1],"movie2"],lambda:None))
             self.assertEqual(job.hits,2)
 
+    @unittest.skipUnless(find_spec("google.genai"), "Cần SDK google-genai thật để kiểm thử schema/kết nối giả lập")
     def test_schema_only_for_writing(self):
         from google.genai import types
 
@@ -193,6 +196,7 @@ class Scenes(TestCase):
         self.assertEqual(seg.properties["clip_indices"].items.type.value, "INTEGER")
         self.assertIsNone(writer_contract('{"studio":482}')[1])
 
+    @unittest.skipUnless(find_spec("google.genai"), "Cần SDK google-genai thật để kiểm thử schema/kết nối giả lập")
     def test_schema_unsupported_retries_only_on_schema_error(self):
         cfg = self.cfg.llm.model_copy(update=dict(model="gemini-3.5-flash-lite"))
         body = json.dumps(dict(previous_text="", available_clips=[scene(11)]))

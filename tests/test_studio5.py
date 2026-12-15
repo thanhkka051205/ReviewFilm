@@ -1,6 +1,7 @@
 """Network-free regressions for the source, model, recovery and speech paths."""
 
 import json, os, threading, unittest
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -13,6 +14,7 @@ from script_generator import parse_srt_file, load_source_dialogue
 
 
 class Checks(unittest.TestCase):
+    @unittest.skipUnless(find_spec("google.genai"), "Cần SDK google-genai thật để kiểm thử schema/kết nối giả lập")
     def test_gemini_vision_independent_from_screenplay(self):
         for color, ok in (("RED", True), ("xanh", False), ("UNKNOWN", False)):
             with self.subTest(color=color), patch("google.genai.Client") as make:
@@ -24,6 +26,7 @@ class Checks(unittest.TestCase):
                 result = studio_models.check_writer(
                     dict(
                         writer="gemini",
+                        model_policy="manual",
                         model="gemini-3.5-flash-lite",
                         writer_key="test",
                         vision_model="gemini-3.8-flash",
@@ -116,7 +119,7 @@ class Checks(unittest.TestCase):
             GEMINI_API_KEY="private-key",
         ):
             d = server.defaults()
-            self.assertEqual(d["vision_model"], "gemini-3.8-flash")
+            self.assertEqual((d["model_policy"], d["model"], d["vision_model"]), ("latest", "auto", ""))
             self.assertNotIn("private-key", str(d))
 
 

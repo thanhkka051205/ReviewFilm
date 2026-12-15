@@ -224,7 +224,7 @@ def write_ass(
     primary_color = _normalize_ass_color("&H00FFFFFF")
     secondary_color = _normalize_ass_color("&H0000E5FF")
     outline_color = _normalize_ass_color("&H00000000")
-    back_color = _normalize_ass_color("&H80000000", default_alpha="80")
+    back_color = _normalize_ass_color("&H99000000", default_alpha="99")
     font_px = int(profile["font_size"] * 2)
     sec_font_px = int(profile["font_size"] * 1.5)
     outline_w = profile["outline_width"]
@@ -241,8 +241,8 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Primary,{cfg.font_name},{font_px},{primary_color},&H000000FF,{outline_color},{back_color},-1,0,0,0,100,100,0,0,1,{outline_w},{shadow_w},{align},40,40,{margin_v},1
-Style: Secondary,{cfg.font_name},{sec_font_px},{secondary_color},&H000000FF,{outline_color},{back_color},0,0,0,0,100,100,0,0,1,{max(1, outline_w - 1)},{shadow_w},{align},40,40,{margin_v + 70},1
+Style: Primary,{cfg.font_name},{font_px},{primary_color},&H000000FF,{outline_color},{back_color},-1,0,0,0,100,100,0,0,3,{max(4, outline_w + 2)},0,{align},40,40,{margin_v},1
+Style: Secondary,{cfg.font_name},{sec_font_px},{secondary_color},&H000000FF,{outline_color},{back_color},0,0,0,0,100,100,0,0,3,{max(3, outline_w + 1)},0,{align},40,40,{margin_v + 70},1
 Style: TitleBadge,{cfg.font_name},{max(22, int(profile["font_size"] * 1.35))},&H00F8FAFC,&H000000FF,{outline_color},&H990F172A,-1,0,0,0,100,100,0,0,3,2,0,7,36,36,36,1
 
 [Events]

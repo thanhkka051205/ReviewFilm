@@ -130,7 +130,9 @@ class TestClipRules(unittest.TestCase):
             write_ass(v_cues, ass_out, cfg, width=1080, height=1920, title_badge="Tiên Nghịch")
             content = ass_out.read_text(encoding="utf-8")
             self.assertIn("&H00FFFFFF", content)
-            self.assertIn(",3,2,2,40,40,50,1", content)
+            primary = next(line for line in content.splitlines() if line.startswith("Style: Primary,"))
+            self.assertEqual(primary.split(",")[-7:], [str(max(4, v_prof["outline_width"] + 2)), "0", "2", "40", "40", "50", "1"])
+            self.assertEqual(primary.split(",")[-8], "3")
             self.assertIn("Style: TitleBadge", content)
             self.assertIn("Tiên Nghịch", content)
         finally:

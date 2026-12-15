@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 
+import gc
 import json
 import math
 import shutil
@@ -263,6 +264,24 @@ _HW_ENCODER_LOCK = threading.Lock()
 _HW_ENCODER_CACHE: Optional[str] = None
 
 
+
+def _safe_replace(src: Path, dst: Path) -> None:
+    """Windows-safe atomic replace with retry + copy fallback to avoid WinError 32 file-lock crashes."""
+    for attempt in range(6):
+        try:
+            src.replace(dst)
+            return
+        except PermissionError:
+            gc.collect()
+            if attempt < 5:
+                time.sleep(0.35 * (attempt + 1))
+    # Fallback: overwrite dst in-place if rename is blocked by an open handle
+    try:
+        shutil.copyfile(src, dst)
+    except PermissionError:
+        pass
+
+
 def _detect_hw_encoder() -> str:
     """Detect and smoke-test a hardware H.264 encoder once; returns '' to use libx264."""
     global _HW_ENCODER_CACHE
@@ -327,17 +346,17 @@ def _video_encode_args(
     if enc == "h264_nvenc":
         preset = "p2" if fast else "p4"
         if bitrate:
-            return ["-c:v", "h264_nvenc", "-preset", preset, "-b:v", bitrate]
-        return ["-c:v", "h264_nvenc", "-preset", preset, "-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
+            return ["-c:v", "h264_nvenc", "-pix_fmt", "yuv420p", "-preset", preset, "-b:v", bitrate]
+        return ["-c:v", "h264_nvenc", "-pix_fmt", "yuv420p", "-preset", preset, "-rc", "vbr", "-cq", str(crf), "-b:v", "0"]
     if enc == "h264_qsv":
         preset = "veryfast" if fast else "faster"
         if bitrate:
-            return ["-c:v", "h264_qsv", "-preset", preset, "-b:v", bitrate]
-        return ["-c:v", "h264_qsv", "-preset", preset, "-global_quality", str(crf)]
+            return ["-c:v", "h264_qsv", "-pix_fmt", "yuv420p", "-preset", preset, "-b:v", bitrate]
+        return ["-c:v", "h264_qsv", "-pix_fmt", "yuv420p", "-preset", preset, "-global_quality", str(crf)]
     if enc == "h264_amf":
         if bitrate:
-            return ["-c:v", "h264_amf", "-quality", "speed", "-b:v", bitrate]
-        return ["-c:v", "h264_amf", "-quality", "speed", "-rc", "cqp", "-qp_i", str(crf), "-qp_p", str(crf)]
+            return ["-c:v", "h264_amf", "-pix_fmt", "yuv420p", "-quality", "speed", "-b:v", bitrate]
+        return ["-c:v", "h264_amf", "-pix_fmt", "yuv420p", "-quality", "speed", "-rc", "cqp", "-qp_i", str(crf), "-qp_p", str(crf)]
     preset = "ultrafast" if fast else "superfast"
     if bitrate:
         return ["-c:v", "libx264", "-threads", threads, "-preset", preset, "-b:v", bitrate]
@@ -567,11 +586,13 @@ def _cut_normalized_clip(
     has_source_audio: bool = True,
 ) -> None:
     """Cut a single <=14s clip with optional delogo, smart face 9:16 crop, color preset, Ken Burns, speed & pitch shift."""
-    speed = float(override_speed if override_speed is not None else cfg.video.speed_factor)
-    safe_source_dur = min(target_duration * speed, clip.duration, cfg.clips.max_clip_sec)
+    speed = 1.0
+    safe_source_dur = min(clip.duration, target_duration + 0.12, cfg.clips.max_clip_sec)
     w, h, fps = cfg.video.width, cfg.video.height, cfg.video.fps
 
     base_filters = [f"trim=duration={safe_source_dur:.6f}", "setpts=PTS-STARTPTS"]
+    if cfg.edit_profile == "lucia_story_v1" and cfg.video.content_rect:
+        base_filters.append("crop=" + ":".join(map(str, cfg.video.content_rect)))
     if cfg.video.delogo_rect:
         base_filters.append(f"delogo={cfg.video.delogo_rect}")
     if cfg.video.crop_remove_hardsub and (cfg.video.crop_bottom_pct > 0 or cfg.video.crop_top_pct > 0):
@@ -605,6 +626,8 @@ def _cut_normalized_clip(
             f"scale={int(w * 1.1)}:{int(h * 1.1)}:force_original_aspect_ratio=increase,"
             f"zoompan=z='1+0.06*(on/{n_frames})':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={w}x{h}:fps={fps}"
         )
+    elif cfg.edit_profile == "lucia_story_v1":
+        base_filters.append(f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black")
     elif h > w and not cfg.video.smart_face_reframe:
         base_filters.append(portrait_fill(w, h))
     elif cfg.video.crop_remove_hardsub or h > w:
@@ -618,17 +641,16 @@ def _cut_normalized_clip(
             f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black"
         )
 
-    if abs(speed - 1.0) > 1e-3:
-        base_filters.append(f"setpts=PTS/{speed:.4f}")
+    # Strict 1.0x video playback: never speed up or slow down video
 
     target_frames = round(target_duration * fps)
     base_filters.extend(
         [
             f"fps={fps}",
             "setsar=1",
-            f"tpad=stop_mode=clone:stop={target_frames}",
             f"trim=end_frame={target_frames}",
             f"setpts=N/({fps}*TB)",
+            "format=yuv420p",
         ]
     )
     pitch = cfg.video.audio_pitch_shift
@@ -648,7 +670,7 @@ def _cut_normalized_clip(
         "-ss",
         f"{clip.start:.3f}",
         "-t",
-        f"{safe_source_dur:.6f}",
+        f"{safe_source_dur + 0.15:.6f}",
         "-threads",
         "2",
         "-i",
@@ -824,7 +846,7 @@ def _probe_streams(path: Path, cancel_event: Optional[threading.Event]) -> List[
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,duration,codec_name,width,height,pix_fmt,r_frame_rate",
+            "stream=codec_type,duration,codec_name,width,height,pix_fmt,r_frame_rate,nb_frames",
             "-of",
             "json",
             str(path),
@@ -865,6 +887,8 @@ def assemble_final_video(
         arr, sr = sf.read(seg.audio_path, dtype="float32", always_2d=True)
         if sr != 24000 or not len(arr):
             raise ValueError(f"Giọng đọc đoạn {seg.segment_id} phải là WAV 24 kHz có âm thanh.")
+        if cfg.edit_profile == "lucia_story_v1" and (not np.isfinite(arr).all() or float(np.max(np.abs(arr))) < .0002):
+            raise ValueError(f"WAV câu {seg.segment_id} không có tín hiệu đọc hợp lệ. Tạo lại riêng câu này, không cần duyệt cảnh.")
         seg.actual_audio_sec = len(arr) / sr
         audio_chunks.append(arr.mean(axis=1))
     actual_body = sum(len(chunk) for chunk in audio_chunks[1:]) / 24000
@@ -921,7 +945,7 @@ def assemble_final_video(
         def _cut_one(item):
             idx, ((clip, duration), overlap) = item
             check_cancelled(cancel_event)
-            speed = cfg.video.speed_factor
+            speed = 1.0
             if cfg.elastic_av_sync and clip.duration < duration * speed:
                 speed = max(min(speed, 0.88), clip.duration / duration)
             part = clips_dir / f"part_{idx:04d}_c{clip.index}.mp4"
@@ -1111,9 +1135,12 @@ def assemble_final_video(
                 f"Xuất video sai thời lượng. Mục tiêu {total_duration:.1f}s, "
                 f"hình {durations.get('video', 0):.2f}s, tiếng {durations.get('audio', 0):.2f}s."
             )
-        pending.replace(output_mp4)
+        _safe_replace(pending, output_mp4)
     finally:
-        pending.unlink(missing_ok=True)
+        try:
+            pending.unlink(missing_ok=True)
+        except OSError:
+            pass
 
     if getattr(cfg.video, "run_visual_qa", True):
         qa = run_visual_qa(output_mp4, cfg.video.width, cfg.video.height)

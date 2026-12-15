@@ -130,6 +130,17 @@ def writer_contract(body):
         segment = obj("narration_text evidence_id")
         segment["required"] = ["narration_text", "evidence_id"]
         segment["properties"]["evidence_id"] = {"type": "STRING", "enum": group[0]["evidence_ids"]}
+    # Add exact limits at send time (not to the original cache identity).
+    # The model sees these immediately before generating the JSON.
+    if grounded:
+        limits = {c["clip_index"]: c.get("max_words", 27) for c in group}
+        rule += ("\nGIỚI HẠN BẮT BUỘC theo mã cảnh (đếm tiếng cách nhau bởi khoảng trắng): "
+                 + json.dumps(limits) + ". Mỗi cảnh chỉ một câu; ưu tiên hành động chính, không buộc đủ số tiếng. "
+                 "Nếu giới hạn ngắn, rút ý phụ nhưng giữ đúng chủ thể và diễn biến. Không chép mốc giờ vào lời.")
+        if data.get("repair"):
+            rule += "\nLỗi cần sửa của lượt này: " + str(data["repair"])[:900]
+    rule += ("\nKhi một nhân vật xuất hiện lần đầu, chỉ giới thiệu tên và vai trò đã có bằng chứng tại mốc đó; "
+             "không tiết lộ danh tính trước phim.")
     if not grounded:
         part = obj("text")
         part["properties"]["clip_index"] = {"type": "INTEGER"}

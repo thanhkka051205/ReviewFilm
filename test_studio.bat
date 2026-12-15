@@ -12,5 +12,9 @@ if not exist ".venv\Scripts\python.exe" (
 )
 ".venv\Scripts\python.exe" -W error::SyntaxWarning -c "import py_compile,glob;[py_compile.compile(f,doraise=True) for p in ('*.py','tests/*.py') for f in glob.glob(p)]"
 if errorlevel 1 exit /b 1
+".venv\Scripts\python.exe" -c "from pathlib import Path; expected={'test_api_models.py','test_auto_studio.py','test_clip_rules.py','test_clone61.py','test_model_order719.py','test_prompt_v3.py','test_reference718.py','test_review_duration.py','test_sentence_timeline.py','test_studio4.py','test_studio5.py','test_studio6.py','test_studio7.py','test_studio71.py','test_studio72.py','test_recovery720.py','test_review_dialog721.py','test_auto_review722.py','test_clone_dependency722.py','test_anime723.py','test_smart724.py'}; extra=sorted(p.name for p in Path('tests').glob('test_*.py') if p.name not in expected); print('CANH BAO: tests cu / ngoai goi van se duoc chay: '+', '.join(extra)) if extra else print('Bo test v7.24: 21 module, co thong bao skip neu thieu tinh nang/SDK.')"
 ".venv\Scripts\python.exe" -m unittest discover -s tests -v
+set "RESULT=%ERRORLEVEL%"
+echo Exit code: %RESULT%
 pause
+exit /b %RESULT%
