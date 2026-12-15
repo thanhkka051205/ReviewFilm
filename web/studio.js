@@ -1207,6 +1207,7 @@ function setBusy(id) {
     "profile",
     "resumeJob",
     "resumeLatest",
+    "resumeAutomaticReview",
     "switchLocal",
     "setupPiper",
     "loadBoard",
@@ -1704,6 +1705,17 @@ function applyProfile() {
   describeProfile();
   toast("Đã áp dụng cấu hình cho lời dẫn tiếng Việt.");
 }
+function canResumeAutomaticReview(r) {
+  return !!r && r.action === "auto" && val("edit_profile") === "lucia_story_v1"
+    && ["Duyệt lời", "Duyệt hình"].includes(r.stage);
+}
+function resumeAutomaticReview() {
+  if (!canResumeAutomaticReview(cur?.recovery)) throw Error("Chỉ dùng khi đang tạm dừng để duyệt lời hoặc hình.");
+  // Only remove the manual gate. Do not approve any unverified item,
+  // change the selected model/voice, or start a fresh script job.
+  $("strict").checked = false;
+  return run("auto", true);
+}
 function renderRescue() {
   const r = cur?.recovery;
   vis("rescue", !!r && !inFlight);
@@ -1716,12 +1728,13 @@ function renderRescue() {
   );
   put("rescueTitle", cur.name + " · Đã tạm dừng");
   const needsApproval = !!($("strict").checked && (cur.script_review_pending || cur.review_pending));
-  const advice = r.stage === "Căn hình" ? "Chỉ sửa câu có mốc hình không đủ như thông báo trên. Không cần duyệt các cảnh khác." : needsApproval
+  const autoReviewResume = canResumeAutomaticReview(r);
+  const advice = autoReviewResume ? "Chọn Tiếp tục xuất tự động (bản nháp) để bỏ chặn duyệt thủ công; giữ lời và WAV đã lưu nếu còn khớp. Cảnh chưa xác minh vẫn mang cảnh báo. Hoặc tiếp tục duyệt nếu bạn muốn." : r.stage === "Căn hình" ? "Chỉ sửa câu có mốc hình không đủ như thông báo trên. Không cần duyệt các cảnh khác." : needsApproval
     ? "Kiểm tra và xác nhận các câu hoặc cảnh cần duyệt trước khi tiếp tục. Không cần đổi giọng."
     : voice
     ? "Đã có kịch bản. Giữ nguyên giọng để dùng lại câu đã đọc, hoặc đổi sang Piper để đọc lại toàn bài."
     : val("writer")==="gemini"
-      ? "Tiếp tục với Auto giữ phần đã lưu nếu dữ liệu khớp và ưu tiên phiên bản Gemini mới nhất cho phần còn lại. Chi phí tùy model."
+      ? "Tiếp tục với Auto model giữ phần đã lưu nếu dữ liệu khớp và ưu tiên phiên bản Gemini mới nhất cho phần còn lại. Chi phí tùy model."
       : "Có thể đổi dịch vụ viết. Khi tiếp tục, ứng dụng dùng lại các kết quả đã lưu nếu dữ liệu và model khớp.";
   put(
     "rescueInfo",
@@ -1740,7 +1753,8 @@ function renderRescue() {
         ? "Tiếp tục với lời đã lưu"
         : "Tiếp tục viết",
   );
-  vis("resumeLatest", !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
+  vis("resumeAutomaticReview", autoReviewResume);
+  vis("resumeLatest", !autoReviewResume && !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
   vis("switchLocal", !needsApproval && voice && val("voice_provider") !== "piper_tts");
   const logBox = $("rescueLogBox");
   const logPre = $("rescueLogPre");
@@ -1868,6 +1882,7 @@ function bind() {
   $("profile").onchange = applyProfile;
   click("setupPiper", () => downloadPiper("setupPiper"));
   click("resumeJob", () => $("strict").checked && cur?.script_review_pending && reviewItems("script").length ? openManualReviewModal("script",55) : run(cur.recovery.action, true));
+  click("resumeAutomaticReview", resumeAutomaticReview);
   click("resumeLatest", () => {
     $("model_policy").value = "latest";
     syncModelPolicy();
