@@ -33,8 +33,27 @@ def extract_clip_keyframes(
     dur = clip.end - clip.start
     offsets = list(shot_times or [clip.start + dur * f for f in FRAME_RATIOS])
     out_paths: List[Path] = []
+    import hashlib
+    from PIL import Image
+    stamp = video_path.stat()
+    sig = hashlib.sha256(repr((str(video_path.resolve()), stamp.st_size, stamp.st_mtime_ns,
+                                clip.start, clip.end, offsets, content_rect, "no-upscale727")).encode()).hexdigest()[:16]
+    frames_dir = frames_dir / sig
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    def valid(path):
+        try:
+            with Image.open(path) as im:
+                im.verify()
+            return True
+        except (OSError, ValueError):
+            return False
     for idx, ts in enumerate(offsets, start=1):
         out_jpg = frames_dir / f"clip_{clip.index:04d}_f{idx}.jpg"
+        final = out_jpg.with_name(f"{out_jpg.stem}_{ts:.3f}s.jpg")
+        check_cancelled(cancel_event)
+        if valid(final):
+            out_paths.append(final)
+            continue
         out_jpg.unlink(missing_ok=True)
         cmd = [
             "ffmpeg",
@@ -51,7 +70,7 @@ def extract_clip_keyframes(
             "-frames:v",
             "1",
             "-vf",
-            (f"crop={':'.join(map(str, content_rect))}," if content_rect else "") + "scale=896:-2",
+            (f"crop={':'.join(map(str, content_rect))}," if content_rect else "") + "scale='min(896,iw)':-2",
             "-q:v",
             "5",
             str(out_jpg),
@@ -68,10 +87,13 @@ def extract_clip_keyframes(
         check_cancelled(cancel_event)
         ts = offsets[len(offsets)//2]
         original = frames_dir / f"clip_{clip.index:04d}_full_{ts:.3f}s.jpg"
+        if valid(original):
+            out_paths.append(original)
+            return out_paths
         original.unlink(missing_ok=True)
         try:
             with _DECODE:
-                run_cancellable_subprocess(["ffmpeg", "-y", "-v", "error", "-ss", f"{ts:.3f}", "-threads", "1", "-i", str(video_path), "-frames:v", "1", "-vf", "scale=576:-2", "-q:v", "5", str(original)], cancel_event=cancel_event, timeout=20)
+                run_cancellable_subprocess(["ffmpeg", "-y", "-v", "error", "-ss", f"{ts:.3f}", "-threads", "1", "-i", str(video_path), "-frames:v", "1", "-vf", "scale='min(576,iw)':-2", "-q:v", "5", str(original)], cancel_event=cancel_event, timeout=20)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             pass
         if original.is_file() and original.stat().st_size:

@@ -15,7 +15,7 @@ class ReviewDialogTests(unittest.TestCase):
         self.addCleanup(self.client.close)
         mock=patch.object(server,'ROOT',self.root); mock.start(); self.addCleanup(mock.stop)
         (self.p/'source.mp4').write_bytes(b'fake source')
-        opts=dict(writer='gemini',model_policy='latest',genre='anime_recap',language='vi',edit_profile='lucia_story_v1',review_policy='manual',review_policy_version=23,strict=True)
+        opts=dict(writer='gemini',model_policy='latest',genre='anime_recap',language='vi',edit_profile='lucia_story_v1',review_policy='manual',review_policy_version=29,strict=True)
         server.write_json(self.p/'state.json',dict(id=self.pid,name='Test',original='source.mp4',source='/media/'+self.pid+'/source.mp4',seconds=30,target=20,subs='',settings=opts,draft=[],files=[],combined=[],script_review_pending=True,recovery=dict(action='auto',audio=True,stage='Duyệt lời',group='g',ids=[self.pid],series=False,message='Chờ duyệt',reason='script',wait=0)))
         segs=[ScriptSegment(17,[1],'Họ bước vào đại điện.',2,editorial={'evidence':'bước vào đại điện','parts':[{'text':'cũ'}]}),ScriptSegment(41,[2],'An nhìn về phía cửa.',2,editorial={'evidence':'nhìn về phía cửa'}),ScriptSegment(53,[3],'Lan mở cửa.',2)]
         self.sc=ReviewScript('Test','vi',20,'anime_recap',segs,{'grounded':True,'edit_profile':'lucia_story_v1','audit':[dict(id=n,status='Chờ duyệt',reason='Cần sửa') for n in [17,41,53]],'checks':['Câu 17 cần duyệt · lỗi','Câu 41 cần duyệt · lỗi','Giữ kiểm tra khác']})
@@ -63,7 +63,7 @@ class ReviewDialogTests(unittest.TestCase):
             layout.assert_not_called()
     def test_script_loaded_after_dialog(self):
         html=self.client.get('/').text
-        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v=725'))
-        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v=725'))
+        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v=729'))
+        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v=729'))
 
 if __name__=='__main__': unittest.main()

@@ -62,16 +62,11 @@ class Studio7(unittest.TestCase):
         )
         self.assertEqual(len(set(v["cit_voice"] for v in profiles.values())), len(profiles))
 
-    def test_cit_api_uses_desktop_clone_id(self):
-        health = Mock(ok=True)
-        health.json.return_value = dict(status="ok", engine="Turbo")
-        names = Mock()
-        names.json.return_value = [dict(id="myvoice", isCloned=True, name="ABC")]
-        with patch("tts_omnivoice.requests.get", side_effect=[health, names]):
-            data = tts.list_cit_voices()
-        self.assertTrue(data["voices"][0]["cloned"])
-        self.assertEqual(data["voices"][0]["id"], "myvoice")
-        self.assertEqual(data["engine"], "Turbo")
+    def test_cit_api_removed(self):
+        self.assertNotIn("cit_tts", models.catalog()["voices"])
+        with self.assertRaises(ValueError):
+            models.voice(dict(voice_provider="cit_tts"))
+        self.assertEqual(self.c.get("/api/cit/voices").status_code, 404)
 
     def test_clone_is_explicit(self):
         with self.assertRaises(ValueError):

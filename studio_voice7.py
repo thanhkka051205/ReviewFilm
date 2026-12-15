@@ -14,7 +14,7 @@ NANO = "VieNeu-TTS v3 Nano"
 CATALOG = json.loads(Path(__file__).with_name("voice_catalog.json").read_text(encoding="utf-8"))
 SAMPLES = json.loads(Path(__file__).with_name("genre_samples.json").read_text(encoding="utf8"))
 NATIVE = ("vieneu_tts", "vieneu_clone")
-CIT = (*NATIVE, "cit_tts")
+CIT = NATIVE
 FITTED = (*CIT, "external")
 
 

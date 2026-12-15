@@ -1,8 +1,14 @@
-# Review Studio 7.25 — Mẫu review anime TikTok
+# Review Studio 7.29 — Mẫu review anime TikTok
 
-**V7.25:** Xem `HUONG_DAN_NANG_CAP_7_25.md`. Bộ lọc Miễn phí / Trả phí / Tất cả từ danh sách API đang hỗ trợ; xác nhận dự án Gemini Free Tier trước khi gọi. Giữ các nâng cấp dựng phim v7.24, thời lượng Auto, không ép 3:29.
+**V7.29:** Xem `HUONG_DAN_NANG_CAP_7_29.md`. Mạch sự kiện, lời kể theo đoạn, TTS liên tục trong giới hạn bộ giọng, căn mốc từ dẫn chứng, báo cáo giọng và kiểm tra nội dung. Muốn áp dụng cách viết mới cho dự án cũ, sao lưu rồi tạo lại kịch bản và giọng; giữ cache hình/thoại.
 
-Đọc `HUONG_DAN_NANG_CAP_7_22.md`. Cập nhật PATCH trực tiếp vào thư mục Studio 7.24 đã sao lưu. Giữ `.env`, `.venv`, `du_an`, cache, phim nguồn và `timeline_audio`. Tắt tiến trình trước khi cập nhật. Mở lại bằng `CHAY_STUDIO.bat`, Ctrl+F5 và tiếp tục dự án đã lưu.
+**V7.28:** Xem `HUONG_DAN_NANG_CAP_7_28.md` và `NGUON_VIET_KICH_BAN_7_28.md`. Prompt viết gọn theo thể loại, rút riêng câu vượt giới hạn, không chia nhóm liên tục khi API lỗi, giữ checkpoint và giới hạn Gemini tối đa 3.6. Mẫu review anime TikTok vẫn tự căn thời lượng.
+
+**V7.26:** Xem `HUONG_DAN_NANG_CAP_7_26.md`. Auto giữ model và khóa vừa thành công trong một lượt phim, không thử lại model mới hơn khi model hiện tại vẫn hoạt động. Bỏ kết nối CIT Desktop API; Voicebox dùng backend cục bộ riêng và cần tải model một lần. VieNeu, VibeVoice và các giọng khác vẫn giữ nguyên.
+
+**Lịch sử v7.25:** Xem `HUONG_DAN_NANG_CAP_7_25.md`. Bộ lọc Miễn phí / Trả phí / Tất cả từ danh sách API đang hỗ trợ; xác nhận dự án Gemini Free Tier trước khi gọi. Giữ các nâng cấp dựng phim v7.24, thời lượng Auto, không ép 3:29.
+
+Đọc `HUONG_DAN_NANG_CAP_7_27.md`. Cập nhật PATCH trực tiếp vào thư mục Studio 7.26 đã sao lưu. Giữ `.env`, `.venv`, `du_an`, cache, phim nguồn và `timeline_audio`. Tắt tiến trình trước khi cập nhật. Mở lại bằng `CHAY_STUDIO.bat`, Ctrl+F5 và tiếp tục dự án đã lưu.
 
 Preset Kể nối cảnh mặc định tự động xuất bản nháp khi còn cảnh chưa xác minh nhưng timeline hợp lệ. Không tự xác nhận các cảnh đó. Chỉ bật Chặn xuất khi còn cảnh cần duyệt nếu muốn duyệt thủ công. Dừng đúng câu khi không đủ hình/âm thanh hợp lệ. Các bản thu người dùng không tự đổi tốc độ.
 
@@ -78,7 +84,7 @@ Mở **Dự án** sau khi nâng cấp. Chọn đúng tập, giữ nguyên phim, 
 | Đọc tiếng Việt trên CPU | Chọn **Giọng có sẵn**, thử Turbo INT8 với Thiện Minh. So sánh với Nano bằng cùng một câu. |
 | Nghe phong cách theo thể loại | Chọn một trong 14 mẫu trong **Giọng đọc**. Đổi giọng, tốc độ và khoảng nghỉ sau khi chọn thể loại. |
 | Nhân bản trên máy | Chọn **Nhân bản**, tải hoặc thu giọng được phép dùng, 3–15 giây, tốt nhất 3–8 giây. Bấm **Tạo mẫu mới** và nghe lại trước khi dựng cả phim. |
-| Dùng giọng đã lưu ở CIT | Bật máy chủ CIT, chọn **Kết nối CIT** rồi **Nạp giọng CIT**. Mặc định dùng http://127.0.0.1:8001. Giữ CIT chạy khi dùng giọng cá nhân lưu ở đó. |
+| Voicebox Offline | Chạy `setup_voicebox_offline.bat` một lần, tải model, tùy chọn nhập profile Voicebox ZIP. Chọn Voicebox Offline rồi Khởi động & nạp giọng. Không cần mở ứng dụng desktop. |
 | Đã thu lời cả bài | Chọn một tập và **Bản thu ngoài**. Tải âm thanh kèm SRT của chính lời kể. Kịch bản cần trùng với bản thu. Nếu thiếu SRT, Studio chạy Whisper trên máy. |
 | Chỉ sai một câu | Chọn câu trong timeline, sửa và đọc lại hoặc thay tệp âm thanh. Nếu thời lượng quá khác, hãy thu lại câu hoặc điều chỉnh cảnh. Kiểm tra bản xem trước, xuất lại MP4 sau khi thay. |
 

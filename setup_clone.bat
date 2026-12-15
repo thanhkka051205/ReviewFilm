@@ -12,7 +12,9 @@ where nvidia-smi >nul 2>&1
 if not errorlevel 1 set "MODE=gpu"
 if /i "%~1"=="gpu" set "MODE=gpu"
 :mode_set
-echo Review Studio 7.22 - OmniVoice isolated environment (%MODE%)
+if /i "%~1"=="auto" if exist ".venv_omnivoice\device.txt" set /p MODE=<".venv_omnivoice\device.txt"
+if /i not "%MODE%"=="gpu" set "MODE=cpu"
+echo Review Studio 7.27 - OmniVoice isolated environment (%MODE%)
 echo Khong thay doi .venv, API key, du an, VibeVoice hoac cache giong.
 if exist "%PY%" goto install
 where py >nul 2>&1
@@ -63,7 +65,7 @@ if errorlevel 1 goto failed
 "%PY%" -c "import config,subprocess;[subprocess.run([p,'-version'],check=True,stdout=subprocess.DEVNULL,timeout=20) for p in ('ffmpeg','ffprobe')]"
 if errorlevel 1 goto failed
 echo %MODE%>".venv_omnivoice\device.txt"
-echo 7.22>"%READY%"
+echo 7.27>"%READY%"
 echo OK: Thu vien clone import thanh cong. Chua tai / test model giong thuc te.
 echo Tat Studio cu, chay CHAY_STUDIO_CLONE.bat de dung OmniVoice.
 if /i not "%~1"=="auto" pause

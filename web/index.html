@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 7.25 | Story Edit</title>
+    <title>Review Studio 7.29 | Story Edit</title>
     <link rel="stylesheet" href="/web/studio.css?v=722" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.25</b></a
+          Studio <b>7.29</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -339,13 +339,11 @@
                   nguyên tên trong TXT và SRT.
                 </p>
                 <label class="check"
-                  ><input type="checkbox" id="ai_audit" checked />AI duyệt từng
-                  câu và sửa câu thiếu ý</label
+                  ><input type="checkbox" id="ai_audit" />Rà lời AI chuyên sâu
+                  (tùy chọn, chậm hơn)</label
                 >
                 <p class="hint">
-                  Áp dụng khi AI viết kịch bản. Tốn thêm lượt gọi. Nếu còn câu
-                  chưa xác minh, tự động dừng ở bản nháp để bạn duyệt trước khi
-                  đọc.
+                  Mặc định viết nhanh: vẫn kiểm tra mã cảnh, dẫn chứng và độ dài. Bật nếu muốn thêm lượt biên tập AI; có thể chậm hơn. Cảnh chưa xác minh không tự đánh dấu đạt.
                 </p>
                 <label
                   >Tiếng thoại gốc<select id="dialogue_lang">
@@ -887,14 +885,11 @@
                 <button type="button" data-voice-mode="vieneu_clone">
                   Nhân bản
                 </button>
-                <button type="button" data-voice-mode="cit_tts">
-                  Kết nối CIT
-                </button>
                 <button type="button" data-voice-mode="vibevoice_tts">
                   VibeVoice
                 </button>
                 <button type="button" data-voice-mode="voicebox_tts">
-                  Voicebox
+                  Voicebox Offline
                 </button>
                 <button type="button" data-voice-mode="external">
                   Bản thu ngoài
@@ -924,15 +919,11 @@
                   thanh ở 48 kHz, Nano ở 24 kHz. Timeline dùng WAV 24 kHz.
                 </p>
               </div>
-              <div id="citConnect" class="v7panel" hidden>
-                <strong>CIT Voice Studio trên máy tính</strong>
-                <p>
-                  Mở CIT, chọn model và nạp danh sách để dùng cả giọng đã lưu.
-                </p>
-                <button type="button" id="fetchCIT" class="small">
-                  Nạp giọng CIT
-                </button>
-                <p id="citStatus" role="status"></p>
+              <div id="voiceboxConnect" class="v7panel" hidden>
+                <strong>Voicebox Studio · Offline</strong>
+                <p>Cài bộ chạy bằng nút Cài đặt bên dưới. Tải model và nhập profile một lần bằng <code>setup_voicebox_offline.bat</code> (đóng Studio trước khi chuẩn bị model). Sau đó Studio tự chạy bộ máy Voicebox riêng, không cần mở app hoặc nhập API key.</p>
+                <button type="button" id="fetchVoicebox" class="small">Khởi động &amp; nạp giọng Voicebox</button>
+                <p id="voiceboxStatus" role="status">Chọn đúng ngôn ngữ của giọng. Không tự đổi giọng hoặc tải model khi đọc.</p>
               </div>
               <div id="fullTake" class="v7panel" hidden>
                 <strong>Căn hình theo bản thu cả bài</strong>
@@ -1165,7 +1156,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
               <label>Chọn model đọc hình<select id="catalogVision"></select></label>
               <p class="hint">Danh sách lấy từ API, không thử gọi tính phí. Nhãn chưa rõ giá chỉ hiện trong Tất cả. Model có tên trong danh sách chưa chắc còn quota.</p>
             </div>
-            <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest">Auto · Mới nhất trước</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
+            <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest">Auto · Mới nhất trước, giữ model chạy tốt</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
             <div class="between">
               <label for="model">Mã model viết</label
               ><button id="fetchModels" class="small">Nạp danh sách</button>
@@ -1185,7 +1176,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             /></label>
             <datalist id="visionModelList"></datalist>
             <div id="geminiAuto" class="v7panel">
-              <button id="preferLatest" class="small" type="button">Auto · mới nhất trước</button>
+              <button id="preferLatest" class="small" type="button">Auto · mới nhất trước, giữ model chạy tốt</button>
               <p class="hint">Áp dụng cho viết lời và đọc hình. Auto nạp danh sách theo từng khóa, ưu tiên model mới trong nhóm chi phí đã chọn, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Nút Nạp danh sách làm mới ngay.</p>
             </div>
             <button id="connect" class="primary">
@@ -1495,6 +1486,6 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <button id="mrApproveAllResume" class="primary" type="button">Duyệt tất cả &amp; Chạy tiếp</button>
       </div>
     </dialog>
-    <script src="/web/studio.js?v=725"></script>
+    <script src="/web/studio.js?v=729"></script>
   </body>
 </html>

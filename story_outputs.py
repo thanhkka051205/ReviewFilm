@@ -92,6 +92,11 @@ def units(parent, language):
     info.pop("parts", None)
     info.pop("original", None)
     info["paragraph"] = parent.segment_id
+    if info.get("event729"):
+        # A whole story beat is spoken in one continuous take. Its source
+        # window may contain several natural shot changes.
+        yield text, parent.clip_indices, {**info,"sentence_code":f"{parent.segment_id}.1"}, parent.pause_ms
+        return
     if parts:
         for n, part in enumerate(parts):
             yield (

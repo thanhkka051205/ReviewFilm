@@ -95,13 +95,13 @@ class ApiModelsTests(unittest.TestCase):
         gem_reply = Mock()
         gem_reply.json.return_value = {
             "models": [
-                {"name": "models/gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.6-flash", "supportedGenerationMethods": ["generateContent"]},
                 {"name": "models/imagen-3.0-generate-002", "supportedGenerationMethods": ["generateContent"]},
             ]
         }
         with patch("studio_models.requests.get", return_value=gem_reply) as get_mock:
             res = studio_models.discover({"writer": "gemini", "writer_key": "k"}, "model")
-        self.assertEqual(res["items"], [["auto", "auto (Tự chọn model khả dụng)"], ["gemini-3.8-flash", "gemini-3.8-flash"]])
+        self.assertEqual(res["items"], [["auto", "auto (Tự chọn model khả dụng)"], ["gemini-3.6-flash", "gemini-3.6-flash"]])
         self.assertEqual(get_mock.call_args.kwargs["params"], {"pageSize": 1000})
 
     def test_post_audio_retries_429_with_retry_after(self):

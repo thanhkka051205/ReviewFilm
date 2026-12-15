@@ -50,3 +50,7 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+voicebox_local/
+
+.venv_vibevoice/

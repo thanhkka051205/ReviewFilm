@@ -41,11 +41,11 @@ class Anime723(unittest.TestCase):
         cfg=config.ReviewConfig(input_video=self.p/'source.mp4',edit_profile='lucia_story_v1')
         self.assertFalse(server.review_strict({'strict':True,'review_policy':'manual'},cfg))
         self.assertFalse(server.review_strict({'strict':True},cfg))
-        self.assertTrue(server.review_strict({'strict':True,'review_policy':'manual','review_policy_version':23},cfg))
+        self.assertTrue(server.review_strict({'strict':True,'review_policy':'manual','review_policy_version':29},cfg))
         self.assertTrue(server.review_strict({'strict':True},config.ReviewConfig(input_video=self.p/'source.mp4')))
         self.assertEqual(cfg.duration_mode,'auto')
 
-    def test_server_error_circuit_keeps_newest_order_and_recovers(self):
+    def test_server_error_circuit_keeps_working_model_after_recovery(self):
         seen=[]
         keys=['test723-a','test723-b','test723-c','test723-d']
         models=['gemini-4-hydrogen','gemini-3.8-flash','gemini-3.5-flash-lite']
@@ -60,7 +60,7 @@ class Anime723(unittest.TestCase):
             self.assertEqual(q.ai_call(cfg,'Kịch bản',fake)['model'],models[1]); self.assertEqual(seen,[models[0],models[0],models[1]])
             seen.clear();q.ai_call(cfg,'Kịch bản',fake);self.assertEqual(seen,[models[1]])
             fail=False;job.transport_lanes.clear();job.transport_accounts.clear();seen.clear()
-            self.assertEqual(q.ai_call(cfg,'Kịch bản',fake)['model'],models[0]);self.assertEqual(seen,[models[0]])
+            self.assertEqual(q.ai_call(cfg,'Kịch bản',fake)['model'],models[1]);self.assertEqual(seen,[models[1]])
 
     def test_timeout_falls_back_without_splitting(self):
         seen=[]; models=['gemini-3.8-flash','gemini-3.5-flash-lite']

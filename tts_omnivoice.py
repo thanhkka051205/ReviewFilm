@@ -671,98 +671,6 @@ def _cit_proxies(url: str) -> Optional[dict]:
     return None
 
 
-def list_cit_voices(base_url: str = "http://127.0.0.1:8001", api_key: Optional[str] = None) -> dict:
-    """Query a running CIT Voice Studio server for health and all built-in + cloned voices."""
-    url = (base_url or "http://127.0.0.1:8001").rstrip("/")
-    headers = {"X-API-Key": api_key} if api_key else {}
-    proxies = _cit_proxies(url)
-    try:
-        h = requests.get(f"{url}/health", headers=headers, proxies=proxies, timeout=(2, 4))
-        if not h.ok:
-            return {"ok": False, "voices": [], "error": f"HTTP {h.status_code}"}
-        info = h.json()
-        if info.get("status") not in ("ok", None):
-            return dict(ok=False, voices=[], error=info.get("message", "CIT đang tải model."))
-        v = requests.get(f"{url}/voices", headers=headers, proxies=proxies, timeout=(2, 6))
-        v.raise_for_status()
-        data = v.json()
-        raw_list = data.get("voices", data) if isinstance(data, dict) else data
-        voices = []
-        for item in raw_list if isinstance(raw_list, list) else []:
-            if isinstance(item, str):
-                voices.append({"id": item, "label": item, "cloned": False})
-            elif isinstance(item, dict):
-                vid = str(item.get("voice_id") or item.get("id") or item.get("name") or "").strip()
-                if vid:
-                    desc = str(item.get("description") or item.get("label") or item.get("name") or vid).strip()
-                    is_clone = bool(
-                        item.get("isCloned") or item.get("is_cloned") or item.get("cloned") or item.get("custom")
-                    )
-                    voices.append({"id": vid, "label": desc, "cloned": is_clone})
-        return {"ok": True, "voices": voices, "engine": info.get("engine", "")}
-    except Exception as exc:
-        return {"ok": False, "voices": [], "error": str(exc)}
-
-
-_CIT_COOLDOWN_UNTIL = 0.0
-_CIT_COOLDOWN_LOCK = threading.Lock()
-
-
-def _fallback_from_cit(
-    text: str,
-    voice_id: str,
-    speed: float,
-    base_url: str,
-    out_wav: Path,
-    cancel_event: Optional[threading.Event],
-    last_exc: Optional[Exception],
-) -> Tuple[np.ndarray, float]:
-    import logging
-
-    try:
-        import vieneu  # noqa: F401
-
-        logging.getLogger(__name__).warning(
-            "CIT Voice Studio (%s) không khả dụng — tự động chuyển sang VieNeu-TTS cục bộ.", base_url
-        )
-        return v7.synthesize(text, voice_id, None, out_wav, cancel_event, speed)
-    except ImportError:
-        try:
-            logging.getLogger(__name__).warning(
-                "CIT Voice Studio (%s) không khả dụng và chưa cài vieneu — tự động chuyển sang Edge TTS.", base_url
-            )
-            return _synth_edge_tts_wav(text, "vi-VN-NamMinhNeural", speed, out_wav, cancel_event)
-        except Exception:
-            status = type(last_exc).__name__ if last_exc is not None else "ConnectionError"
-            raise RuntimeError(
-                f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước hoặc chạy setup_all.bat."
-            ) from last_exc
-
-
-
-def list_voicebox_profiles(base_url: str = "http://127.0.0.1:17493") -> dict:
-    """Discover profiles from a local jamiepine/voicebox FastAPI server."""
-    url = (base_url or "http://127.0.0.1:17493").rstrip("/")
-    try:
-        r = requests.get(f"{url}/profiles", timeout=5, proxies=_cit_proxies(url))
-        if r.status_code == 200:
-            data = r.json()
-            raw = data if isinstance(data, list) else (data.get("profiles") or data.get("items") or [])
-            voices = []
-            for item in raw:
-                if isinstance(item, dict):
-                    vid = str(item.get("id") or item.get("profile_id") or item.get("name") or "").strip()
-                    name = str(item.get("name") or vid).strip()
-                    if vid:
-                        voices.append({"id": vid, "name": name})
-                elif isinstance(item, str) and item.strip():
-                    voices.append({"id": item.strip(), "name": item.strip()})
-            return {"ok": True, "voices": voices}
-        return {"ok": False, "error": f"HTTP {r.status_code}", "voices": []}
-    except Exception as exc:
-        return {"ok": False, "error": safe_error(exc), "voices": []}
-
-
 def _synth_vibevoice_wav(
     text: str,
     voice_id: str,
@@ -805,138 +713,9 @@ def _synth_vibevoice_wav(
     ) from last_exc
 
 
-def _synth_voicebox_wav(
-    text: str,
-    voice_id: str,
-    speed: float,
-    base_url: str,
-    out_wav: Path,
-    language: str,
-    cancel_event: Optional[threading.Event],
-) -> Path:
-    """Synthesize speech via jamiepine/voicebox local REST API (/speak or /generate)."""
-    check_cancelled(cancel_event)
-    url = (base_url or "http://127.0.0.1:17493").rstrip("/")
-    pid = (voice_id or "").strip()
-    if pid.lower() in ("default", ""):
-        prof = list_voicebox_profiles(url)
-        if prof.get("ok") and prof.get("voices"):
-            pid = prof["voices"][0]["id"]
-    payload = {
-        "text": text,
-        "profile_id": pid or "default",
-        "voice": pid or "default",
-        "language": language or "vi",
-        "speed": speed,
-    }
-    last_exc: Optional[Exception] = None
-    for ep in ("/speak", "/generate", "/api/generate"):
-        try:
-            resp = requests.post(
-                f"{url}{ep}",
-                json=payload,
-                timeout=90,
-                proxies=_cit_proxies(url),
-            )
-            if resp.status_code == 200 and resp.content:
-                ct = (resp.headers.get("content-type") or "").lower()
-                if "json" in ct:
-                    data = resp.json()
-                    gen_id = data.get("id") or data.get("generation_id")
-                    audio_url = data.get("audio_url") or (f"/audio/{gen_id}" if gen_id else "")
-                    if audio_url:
-                        dl = requests.get(
-                            audio_url if audio_url.startswith("http") else f"{url}{audio_url}",
-                            timeout=60,
-                            proxies=_cit_proxies(url),
-                        )
-                        if dl.status_code == 200 and dl.content:
-                            return _read_audio(dl.content, out_wav, cancel_event)
-                return _read_audio(resp.content, out_wav, cancel_event)
-            if resp.status_code not in (404, 405):
-                last_exc = RuntimeError(f"Voicebox HTTP {resp.status_code}")
-        except requests.RequestException as exc:
-            last_exc = exc
-    raise RuntimeError(
-        f"Chưa kết nối được Voicebox tại {url}. Hãy mở app Voicebox hoặc chạy backend `python -m backend` (cổng 17493)."
-    ) from last_exc
-
-
-def _synth_cit_tts_wav(
-    text: str,
-    voice_id: str,
-    speed: float,
-    base_url: str,
-    api_key: Optional[str],
-    out_wav: Path,
-    cancel_event: Optional[threading.Event] = None,
-) -> Tuple[np.ndarray, float]:
-    global _CIT_COOLDOWN_UNTIL
-    with _CIT_COOLDOWN_LOCK:
-        in_cooldown = time.monotonic() < _CIT_COOLDOWN_UNTIL
-    if in_cooldown:
-        return _fallback_from_cit(text, voice_id, speed, base_url, out_wav, cancel_event, None)
-
-    clean_base = (base_url or "http://127.0.0.1:8001").rstrip("/")
-    headers = {"X-API-Key": api_key} if api_key else {}
-    payload = {
-        "text": text,
-        "voice_id": voice_id or "Thiện Minh",
-        "speed": round(max(0.75, min(1.50, float(speed))), 2),
-        "format": "wav",
-    }
-    candidates = [clean_base]
-    if "127.0.0.1" in clean_base:
-        candidates.append(clean_base.replace("127.0.0.1", "localhost"))
-    elif "localhost" in clean_base:
-        candidates.append(clean_base.replace("localhost", "127.0.0.1"))
-
-    resp = None
-    last_exc: Optional[Exception] = None
-    for attempt in range(2):
-        for cand in candidates:
-            url = f"{cand}/api/tts/generate"
-            proxies = _cit_proxies(url)
-            try:
-                check_cancelled(cancel_event)
-                with requests.Session() as client:
-                    client.trust_env = proxies is None
-                    resp = client.post(url, json=payload, headers=headers, timeout=(2, 75), allow_redirects=False)
-                if resp.status_code in (502, 503, 504):
-                    raise requests.exceptions.HTTPError(f"HTTP {resp.status_code}", response=resp)
-                resp.raise_for_status()
-                last_exc = None
-                break
-            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout, requests.exceptions.HTTPError) as exc:
-                last_exc = exc
-                if isinstance(exc, requests.exceptions.HTTPError) and exc.response is not None and exc.response.status_code not in (429, 502, 503, 504):
-                    raise RuntimeError(
-                        f"CIT Voice Studio tại {base_url} trả lỗi HTTP {exc.response.status_code}."
-                    ) from exc
-                continue
-            except requests.exceptions.RequestException as exc:
-                last_exc = exc
-                continue
-        if last_exc is None and resp is not None:
-            break
-        if attempt == 0:
-            if cancel_event:
-                cancel_event.wait(0.8)
-            else:
-                time.sleep(0.8)
-
-    if last_exc is not None or resp is None:
-        with _CIT_COOLDOWN_LOCK:
-            _CIT_COOLDOWN_UNTIL = time.monotonic() + 30.0
-        return _fallback_from_cit(text, voice_id, speed, base_url, out_wav, cancel_event, last_exc)
-    check_cancelled(cancel_event)
-    raw = out_wav.with_suffix(".cit_raw.wav")
-    if not resp.content.startswith((b"RIFF", b"RF64")):
-        raise ValueError("CIT chưa trả âm thanh WAV hợp lệ.")
-    raw.write_bytes(resp.content)
-    audio, _ = _read_audio(raw, out_wav, cancel_event)
-    audio = v7.pace(audio)
-    return audio, len(audio) / 24000
+def _synth_voicebox_wav(text, voice_id, speed, out_wav, language, cancel_event):
+    from voicebox_local import synthesize
+    return synthesize(text, voice_id, speed, out_wav, language, cancel_event)
 
 
 def _synth_vieneu_tts_wav(text, voice_id, ref_audio, ref_text, out_wav, cancel_event=None):
@@ -1179,24 +958,8 @@ class OmniVoiceSynthesizer:
                 text,
                 voice,
                 eff_speed,
-                self.cfg.voicebox_base_url,
                 out_wav,
                 language,
-                cancel_event,
-            )
-        if self.cfg.mode == "cit_tts":
-            voice = (
-                profile.voice_id
-                if profile.voice_id and profile.voice_id != "default"
-                else (self.cfg.cit_voice_id or "Thiện Minh")
-            )
-            return _synth_cit_tts_wav(
-                text,
-                voice,
-                eff_speed,
-                self.cfg.cit_base_url,
-                self.cfg.cit_api_key,
-                out_wav,
                 cancel_event,
             )
         if self.cfg.mode in v7.NATIVE:
@@ -1356,6 +1119,7 @@ class OmniVoiceSynthesizer:
         out_wav: Path,
         cancel_event: Optional[threading.Event] = None,
         language: str = "vi",
+        *, continuous: bool = False,
     ) -> Tuple[float, List[dict]]:
         """Synthesize complete phrases in batches and estimate cues within each batch."""
         out_wav.parent.mkdir(parents=True, exist_ok=True)
@@ -1367,7 +1131,6 @@ class OmniVoiceSynthesizer:
             raise ValueError("Đoạn lời dẫn trống sau khi chuẩn hóa.")
         sentences = _split_sentences_for_pacing(clean_text) or [clean_text]
         limit = {
-            "cit_tts": 650,
             "vibevoice_tts": 650,
             "voicebox_tts": 650,
             "vieneu_tts": 600,
@@ -1393,7 +1156,7 @@ class OmniVoiceSynthesizer:
                 sentence = sentence[split_at:].lstrip()
                 groups.append([])
                 group_length = 0
-            if groups[-1] and (group_length + len(sentence) + 1 > limit or self.cfg.mode in v7.CIT):
+            if groups[-1] and (group_length + len(sentence) + 1 > limit or (self.cfg.mode in v7.CIT and not continuous)):
                 groups.append([])
                 group_length = 0
             if sentence:
@@ -1565,6 +1328,7 @@ def synthesize_script_audio(
                     seg.emotion_tag,
                     seg.pause_ms,
                     script.notes.get("takes", {}).get(str(seg.segment_id)),
+                    *(["continuous729"] if seg.editorial.get("event729") else []),
                 ]
             ).encode("utf-8")
         ).hexdigest()[:24]
@@ -1597,6 +1361,7 @@ def synthesize_script_audio(
                     raw,
                     cancel_event,
                     script.language,
+                    **({"continuous": True} if seg.editorial.get("event729") else {}),
                 )
             if output_name_prefix and seg.pause_ms:
                 data, sr = sf.read(raw, dtype="float32")
@@ -1699,7 +1464,7 @@ def synthesize_script_audio(
                 future.result()
                 submit()
     elif (
-        cfg.mode in ("cit_tts", "vibevoice_tts", "voicebox_tts", "gemini_tts", "openai_tts", "elevenlabs_tts", "azure_tts", "api")
+        cfg.mode in ("vibevoice_tts", "voicebox_tts", "gemini_tts", "openai_tts", "elevenlabs_tts", "azure_tts", "api")
         and len(missing) > 1
     ):
         from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -1710,7 +1475,7 @@ def synthesize_script_audio(
             if cfg.mode == "gemini_tts"
             else 2
         )
-        max_workers = 1 if cfg.mode in ("cit_tts", "vibevoice_tts", "voicebox_tts") else min(4, max(2, key_cnt * 2), len(missing))
+        max_workers = 1 if cfg.mode in ("vibevoice_tts", "voicebox_tts") else min(4, max(2, key_cnt * 2), len(missing))
         guard = threading.Lock()
         pending = set()
         it = iter(missing)

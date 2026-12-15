@@ -41,7 +41,8 @@ class Studio4(unittest.TestCase):
         self.assertIn("Dựng phim", self.client.get("/").text)
         c = self.client.get("/api/init").json()
         self.assertEqual(set(c["voices"]), set(models.VOICES))
-        self.assertIn("cit_tts", c["voices"])
+        self.assertNotIn("cit_tts", c["voices"])
+        self.assertIn("voicebox_tts", c["voices"])
         self.assertIn("vieneu_tts", c["voices"])
         for name, provider in c["voices"].items():
             for mod, voices in provider["models"].items():

@@ -12,8 +12,8 @@ import requests
 
 AS_OF = '2026-12-15'
 # Exact published model families. Unknown suffixes/previews are not assumed free.
-GEMINI_DUAL = frozenset('gemini-4-hydrogen gemini-3.8-flash gemini-3.7-flash gemini-3.6-flash gemini-3.5-flash-lite gemini-3.5-flash gemini-3.1-flash-lite'.split())
-GEMINI_PAID = frozenset('gemini-4-neon gemini-4-carbon gemini-4-argon gemini-3.1-pro-preview gemini-3.1-pro-preview-customtools'.split())
+GEMINI_DUAL = frozenset('gemini-3.6-flash gemini-3.5-flash-lite gemini-3.5-flash gemini-3.1-flash-lite'.split())
+GEMINI_PAID = frozenset('gemini-3.1-pro-preview gemini-3.1-pro-preview-customtools'.split())
 LABELS = {'dual': 'Free Tier / Paid Tier', 'free': 'Miễn phí', 'paid': 'Trả phí', 'local': 'Chạy trên PC', 'unknown': 'Chưa rõ giá'}
 MODES = {'free': 'Miễn phí', 'paid': 'Trả phí', 'all': 'Tất cả'}
 GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta'
@@ -83,7 +83,7 @@ def _inactive(entry):
 
 
 def _google_rows(data):
-    from config import GEMINI_EXCLUDE_RE
+    from config import GEMINI_EXCLUDE_RE, studio_gemini_allowed
     for entry in data.get('models', []):
         if _inactive(entry): continue
         name = str(entry.get('name','')).removeprefix('models/')
@@ -91,7 +91,7 @@ def _google_rows(data):
             continue
         if 'generateContent' not in (entry.get('supportedGenerationMethods') or []):
             continue
-        if re.search(GEMINI_EXCLUDE_RE, name) or _RETIRED_GOOGLE.match(name):
+        if not studio_gemini_allowed(name, google_only=True) or re.search(GEMINI_EXCLUDE_RE, name) or _RETIRED_GOOGLE.match(name):
             continue
         # Gemini text-generation multimodal families; Gemma variants need a live vision check.
         yield _row(name, google_price(name), True if name.startswith('gemini-') else None,
@@ -99,11 +99,11 @@ def _google_rows(data):
 
 
 def _other_rows(kind, data):
-    from config import openai_model_eligible
+    from config import openai_model_eligible, studio_gemini_allowed
     for entry in data.get('data', []):
         if _inactive(entry): continue
         name = str(entry.get('id',''))
-        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}', name) or _SPECIAL.search(name):
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._:/@-]{0,199}', name) or _SPECIAL.search(name) or not studio_gemini_allowed(name):
             continue
         if kind == 'openai':
             # This Studio uses Chat Completions, not Responses-only pro/specialized routes.
@@ -184,8 +184,11 @@ def per_key(provider, base, keys, *, refresh=False):
 
 def combined(provider, base, pools):
     all_rows={}
+    from config import studio_gemini_allowed
     for rows in pools.values():
         for r in rows:
+            if not studio_gemini_allowed(r['id'], google_only=provider == 'gemini'):
+                continue
             if r['id'] not in all_rows:
                 all_rows[r['id']]=dict(r, listed_keys=0)
             old=all_rows[r['id']]
@@ -203,7 +206,7 @@ def discovery(cfg, *, refresh=True):
         raise ValueError('Không nạp được danh sách API. Kiểm tra kết nối và khóa; chưa thử gọi model.')
     rows=combined(cfg.provider,cfg.base_url,pools)
     selected=[r for r in rows if allowed(cfg.billing_mode,r['price'])]
-    return dict(models=rows,items=([['auto','Auto · mới nhất trước']] if selected else [])+[[r['id'],r['id']+' · '+r['label']] for r in selected],
+    return dict(models=rows,items=([['auto','Auto · mới nhất trước, giữ model chạy tốt']] if selected else [])+[[r['id'],r['id']+' · '+r['label']] for r in selected],
         mode=cfg.billing_mode, as_of=AS_OF, failures=failures, keys=len(keys),
         counts={m:sum(allowed(m,r['price']) for r in rows) for m in MODES},
         message=f'API liệt kê {len(rows)} model; {len(selected)} phù hợp nhóm {MODES[cfg.billing_mode]}. {failures} khóa chưa nạp được. Chưa xác minh quota/quyền gọi.')
@@ -232,6 +235,7 @@ def routes(cfg, requested, stage, auto_fallback, prioritize):
         knd=kind_of(provider,base)
         keys=split_api_keys(raw_keys) or ([''] if knd=='local' else [])
         if not keys: continue
+        original_keys=list(keys)
         keys=prioritize(keys,'_GOOD_GEMINI_KEY' if provider=='gemini' else '_GOOD_OPENAI_KEY') if provider in ('gemini','openai') else keys
         pools,_=per_key(provider,base,keys)
         rows=combined(provider,base,pools)
@@ -247,7 +251,7 @@ def routes(cfg, requested, stage, auto_fallback, prioritize):
         for model in ranked:
             for key in keys:
                 if any(r['id']==model and allowed(mode,r['price']) and (not vision or r['vision'] is not False) for r in pools.get(key,[])):
-                    label=('dự phòng ' if backup else '')+f'khóa {keys.index(key)+1}'
+                    label=('dự phòng ' if backup else '')+f'khóa {original_keys.index(key)+1}'
                     result.append((provider,services[knd],base,model,key,knd=='local',label))
     if not result:
         raise ValueError('Không có model khả dụng trong nhóm '+MODES[mode]+'. Nạp danh sách hoặc kiểm tra quyền API; không tự chuyển sang nhóm giá khác.')

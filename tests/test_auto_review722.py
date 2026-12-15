@@ -42,7 +42,7 @@ class AutoReview722(unittest.TestCase):
             ans=server.single(self.p,dict(self.opts),'auto',lambda *a:None,threading.Event())
         writer.assert_not_called();speech.assert_not_called();render.assert_called_once();self.assertTrue(render.call_args.kwargs['allow_draft']);self.assertEqual(ans['pending_count'],54);self.assertTrue(ans['draft']);self.assertTrue(ans['automatic_review']);self.assertFalse(server.state(self.p)['review_pending']);self.assertEqual(before,(self.p/'script.json').read_bytes());self.assertEqual(timeline,(self.p/'timeline.json').read_bytes());self.assertFalse(any(c.approved for c in Timeline.load(self.p/'timeline.json').cuts))
     def test_manual_mode_still_blocks(self):
-        self.make(2);opts={**self.opts,'review_policy':'manual','review_policy_version':23}
+        self.make(2);opts={**self.opts,'review_policy':'manual','review_policy_version':29}
         with patch.object(server,'export_timeline') as render:
             with self.assertRaises(server.quota.ScriptPause) as exc:server.single(self.p,opts,'auto',lambda *a:None,threading.Event())
         self.assertEqual(exc.exception.stage,'Duyệt lời');render.assert_not_called()

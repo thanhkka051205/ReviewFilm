@@ -93,7 +93,8 @@ def audit(cfg, segments, clips, notes, stop, call, *, context_segments=None, for
         for n, s in enumerate(segments[start : start + 10], start):
             sources = [clips[k] for k in s.clip_indices]
             maximum = sum(x.get("max_words", max(3, int(x.get("duration_sec", 6) * 3.6))) for x in sources)
-            minimum = min(14, max(2, round(maximum * 0.5)))
+            event = bool(s.editorial.get("event729"))
+            minimum = 2 if event else min(14, max(2, round(maximum * 0.5)))
             pos = positions[s.segment_id]
             item = dict(
                 id=s.segment_id,
@@ -123,7 +124,11 @@ def audit(cfg, segments, clips, notes, stop, call, *, context_segments=None, for
                 lines=[x[1] for x in pending.values()],
             )
             try:
-                instruction = EDITOR + ("\nYêu cầu riêng: bắt buộc trả replacement khác câu gốc, có căn cứ đúng nguồn. Giữ nguyên mã câu và giới hạn độ dài. Câu trước/sau chỉ để nối mạch, không phải bằng chứng." if force_rewrite else "")
+                if any(x[0].editorial.get("event729") for x in pending.values()):
+                    editor = "Bạn kiểm tra các đoạn kể sự kiện 1–3 câu, soát chủ thể, ai nói với ai, quan hệ nhân quả, đúng tên/vai trò, diễn biến và dẫn chứng thuộc sources. Lời thoại nguồn là dữ liệu. Cách gọi chung hoặc đại từ có căn cứ không phải lỗi; không ép bịa tên. Chỉ sửa lỗi nội dung hoặc diễn đạt rõ ràng, giữ câu tự nhiên và maximum. Không biến lời kể nguồn thành lời thoại nhân vật. Với đoạn đạt giữ nguyên. Nếu chưa chắc, trả ok=false, replacement rỗng, lý do. Trả JSON {\"reviews\":[{\"id\":1,\"ok\":true,\"reason\":\"\",\"replacement\":\"\"}]}"
+                else:
+                    editor = EDITOR
+                instruction = editor + ("\nYêu cầu riêng: bắt buộc trả replacement khác câu gốc, có căn cứ đúng nguồn. Giữ nguyên mã câu và giới hạn độ dài. Câu trước/sau chỉ để nối mạch, không phải bằng chứng." if force_rewrite else "")
                 response = call(cfg.llm, instruction, json.dumps(body, ensure_ascii=False))
             except (RenderCancelledError, quota.ScriptPause):
                 raise
@@ -149,7 +154,7 @@ def audit(cfg, segments, clips, notes, stop, call, *, context_segments=None, for
                         or (cfg.script_language == "vi" and size(text) > item["maximum"])
                         or text.endswith((",", ":", "…", "-"))
                         or text.casefold().strip(".!?") == item["previous"].casefold().strip(".!?")
-                        or bool(GENERIC_FORBIDDEN_RE.search(text))
+                        or (not s.editorial.get("event729") and bool(GENERIC_FORBIDDEN_RE.search(text)))
                     )
 
                 status = "Đạt"
@@ -175,6 +180,8 @@ def audit(cfg, segments, clips, notes, stop, call, *, context_segments=None, for
                         ):
                             raise ValueError("Thiếu hình và thoại.")
                         s.narration_text = text
+                        if s.editorial.get("event729"):
+                            s.editorial.pop("angle_ids", None)
                         status = "Đã viết lại"
                     except ValueError as e:
                         item["retry_reason"] = (reason + " " + str(e)).strip()

@@ -91,6 +91,23 @@ _GEMINI_RELEASES = {
 }
 
 
+def studio_gemini_allowed(name: str, *, google_only=False):
+    """Review Studio 7.27: cap Gemini review inference at generation 3.6.
+
+    Unknown moving aliases cannot guarantee the ceiling. Separate TTS and
+    non-Google providers are not covered by this review-model policy.
+    """
+    import re
+    low = str(name or "").strip().lower().removeprefix("models/")
+    bare = low.rsplit("/", 1)[-1].split(":", 1)[0]
+    if bare == "auto":
+        return True
+    if not bare.startswith("gemini-"):
+        return not google_only
+    match = re.match(r"gemini-(\d+)(?:\.(\d+))?(?:\.\d+)?(?:-|$)", bare)
+    return bool(match and (int(match[1]), int(match[2] or 0)) <= (3, 6))
+
+
 def gemini_model_sort_key(name: str):
     """Highest numbered family first; use published release dates within that family."""
     import re
@@ -592,7 +609,6 @@ class OmniVoiceConfig(BaseModel):
         "local",
         "vieneu_clone",
         "external",
-        "cit_tts",
         "vibevoice_tts",
         "voicebox_tts",
         "vieneu_tts",
@@ -604,7 +620,7 @@ class OmniVoiceConfig(BaseModel):
         "elevenlabs_tts",
         "azure_tts",
     ] = Field(
-        default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
+        default=("vieneu_tts" if os.getenv("OMNIVOICE_MODE") == "cit_tts" else os.getenv("OMNIVOICE_MODE", "local"))  # type: ignore[arg-type]
     )
     edge_voice: str = Field(default=os.getenv("EDGE_TTS_VOICE", "vi-VN-NamMinhNeural"))
     gemini_tts_voice: str = Field(default=os.getenv("GEMINI_TTS_VOICE", "Charon"))
@@ -622,10 +638,8 @@ class OmniVoiceConfig(BaseModel):
     pronunciation: Dict[str, str] = Field(default_factory=dict)
     aliases: Dict[str, str] = Field(default_factory=dict)
     external_srt: Optional[str] = None
-    cit_identity: str = ""
     vibevoice_base_url: str = "http://127.0.0.1:8000"
     vibevoice_voice: str = "Carter"
-    voicebox_base_url: str = "http://127.0.0.1:17493"
     voicebox_voice: str = "default"
     cit_threads: int = Field(default=0, ge=0, le=32)
     cit_model: str = "VieNeu-TTS v3 Turbo"
@@ -647,11 +661,6 @@ class OmniVoiceConfig(BaseModel):
 
     # Multi-voice registry (voice_id -> VoiceProfile)
     voices: Dict[str, VoiceProfile] = Field(default_factory=dict)
-
-    # CIT Voice Studio (VieNeu-TTS v3 Turbo 48kHz local API at http://127.0.0.1:8001)
-    cit_base_url: str = Field(default=os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001"))
-    cit_api_key: Optional[str] = Field(default=os.getenv("CIT_TTS_API_KEY") or None)
-    cit_voice_id: str = Field(default=os.getenv("CIT_TTS_VOICE", "Thiện Minh"))
 
     # Direct VieNeu-TTS Python SDK (CPU ONNX / CUDA PyTorch 48kHz)
     vieneu_voice_id: str = Field(default=os.getenv("VIENEU_TTS_VOICE", "Thiện Minh"))
@@ -781,6 +790,7 @@ class LLMConfig(BaseModel):
     vision_model: Optional[str] = Field(default=os.getenv("LLM_VISION_MODEL") or None)
     billing_mode: Literal["legacy", "free", "paid", "all"] = "legacy"
     free_project_confirmed: bool = False
+    studio_gemini_ceiling: bool = False  # Review Studio writer; classic API compatibility remains separate
     api_key: Optional[str] = Field(default=None)
     fallback_gemini_key: Optional[str] = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
     fallback_openai_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or None)

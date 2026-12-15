@@ -4,7 +4,7 @@ from pathlib import Path
 import hashlib, os, re, threading, time
 from tempfile import TemporaryDirectory
 import requests
-from config import GEMINI_EXCLUDE_RE, GEMINI_MODEL_CASCADE, OPENAI_MODEL_CASCADE, LLMConfig, OmniVoiceConfig, gemini_model_sort_key, openai_model_sort_key
+from config import GEMINI_EXCLUDE_RE, GEMINI_MODEL_CASCADE, OPENAI_MODEL_CASCADE, studio_gemini_allowed, LLMConfig, OmniVoiceConfig, gemini_model_sort_key, openai_model_sort_key
 from script_generator import _call_llm_json
 from vision_analyzer import _describe_batch_openai, _describe_batch_gemini
 from tts_omnivoice import OmniVoiceSynthesizer, _MODEL_LOCK, voice_report
@@ -18,7 +18,7 @@ WRITERS = {
         "Google Gemini",
         "GEMINI_API_KEY",
         "https://generativelanguage.googleapis.com/v1beta",
-        ["auto", *GEMINI_MODEL_CASCADE],
+        ["auto", *(m for m in GEMINI_MODEL_CASCADE if studio_gemini_allowed(m, google_only=True))],
     ),
     "openai": (
         "OpenAI",
@@ -30,7 +30,7 @@ WRITERS = {
         "OpenRouter",
         "OPENROUTER_API_KEY",
         "https://openrouter.ai/api/v1",
-        ["google/gemini-4-neon", "openai/gpt-6.3-astra", "google/gemini-3.8-flash", "openai/gpt-5.4-mini"],
+        ["auto", "google/gemini-3.6-flash", "google/gemini-3.5-flash-lite", "openai/gpt-6.3-astra", "openai/gpt-5.4-mini"],
     ),
     "mistral": (
         "Mistral",
@@ -73,7 +73,6 @@ CIT_VOICES = ["Thiện Minh"] + [name for name in v7.CATALOG[v7.TURBO] if name !
 VOICES = {
     "vieneu_tts": ("VieNeu · CPU miễn phí", "", {v7.TURBO: CIT_VOICES, v7.NANO: list(v7.CATALOG[v7.NANO])}),
     "vieneu_clone": ("VieNeu · nhân bản CPU", "", {k: ["Giọng mẫu cá nhân"] for k in v7.CATALOG}),
-    "cit_tts": ("CIT Voice Studio · trên PC", "", {"Theo model đang mở": CIT_VOICES}),
     "vibevoice_tts": (
         "VibeVoice · Microsoft",
         "",
@@ -82,7 +81,7 @@ VOICES = {
             "VibeVoice-1.5B": ["Alice", "Carter", "Emma"],
         },
     ),
-    "voicebox_tts": ("Voicebox · Studio", "", {"Voicebox Local API": ["default"]}),
+    "voicebox_tts": ("Voicebox Studio · Offline", "", {"Voicebox Offline": [""]}),
     "external": ("Bản thu ngoài · cả bài", "", {"Theo SRT hoặc Whisper": ["Lời đã thu"]}),
     "edge_tts": (
         "Microsoft Edge",
@@ -235,6 +234,13 @@ def writer(s):
         fallback_openai_model=fb_openai_model,
         fallback_gemini_model=fb_gemini_model,
     )
+    cfg.studio_gemini_ceiling = True
+    # Old saved manual selections above the ceiling migrate to Auto without changing billing mode.
+    for field in ("model", "vision_model", "fallback_gemini_model", "fallback_openai_model"):
+        value = getattr(cfg, field)
+        google_only = field == "fallback_gemini_model" or (kind == "gemini" and field in ("model", "vision_model"))
+        if value and not studio_gemini_allowed(value, google_only=google_only):
+            setattr(cfg, field, None if field == "vision_model" else "auto")
     cfg.api_key = key or None
     return cfg
 
@@ -249,12 +255,14 @@ def voice_key(s, mode):
 
 def voice(s, ref=None):
     mode = s.get("voice_provider", "edge_tts")
+    if mode == "cit_tts":
+        raise ValueError("CIT Voice Studio API đã được bỏ. Chọn lại giọng VieNeu hoặc Voicebox Offline; WAV cũ không bị xóa.")
     if mode not in VOICES:
         raise ValueError("Chọn dịch vụ giọng đọc.")
     models = VOICES[mode][2]
     mod = s.get("voice_model") or next(iter(models))
-    if mode == "cit_tts" and str(mod).startswith("VieNeu-"):
-        mod = next(iter(models))
+    if mode == "voicebox_tts" and mod == "Voicebox Local API":
+        mod = "Voicebox Offline"
     if mod not in models:
         raise ValueError("Model giọng đọc không thuộc dịch vụ đang chọn.")
     v = str(s.get("voice") or next(iter(models[mod]), "")).strip()
@@ -305,12 +313,10 @@ def voice(s, ref=None):
     fields["aliases"] = {r["aliases"]: r["name"] for r in names if r["aliases"]}
     if mode in v7.FITTED and s.get("edit_profile") != "lucia_story_v1":
         fields["sentence_pause_ms"] = max(500, min(1000, int(s.get("pause") or 500)))
-    if mode == "cit_tts":
-        fields.update(cit_voice_id=v or "Thiện Minh", cit_identity=str(s.get("cit_identity", ""))[:160])
     if mode == "vibevoice_tts":
         fields.update(vibevoice_voice=v or "Carter", vibevoice_base_url=str(s.get("vibevoice_base_url") or "http://127.0.0.1:8000").strip())
     if mode == "voicebox_tts":
-        fields.update(voicebox_voice=v or "default", voicebox_base_url=str(s.get("voicebox_base_url") or "http://127.0.0.1:17493").strip())
+        fields.update(voicebox_voice=v)
     if mode in v7.NATIVE:
         fields.update(vieneu_voice_id=v, cit_model=mod, cit_threads=int(s.get("cit_threads") or 0))
     if mode == "api":
@@ -325,14 +331,9 @@ def require_voice(cfg):
 
         if not find_spec("vieneu"):
             raise ValueError("Chạy setup_cit_vieneu.bat trước khi dùng VieNeu.")
-    if mode == "cit_tts" and cfg.cit_identity:
-        from tts_omnivoice import list_cit_voices
-
-        r = list_cit_voices(cfg.cit_base_url, cfg.cit_api_key)
-        if r.get("ok") and (
-            r.get("engine") != cfg.cit_identity or cfg.cit_voice_id not in {v["id"] for v in r["voices"]}
-        ):
-            raise ValueError("Giọng hoặc model đã đổi trong CIT. Hãy nạp lại danh sách.")
+    if mode == "voicebox_tts":
+        from voicebox_local import selected_voice
+        selected_voice(cfg.voicebox_voice, None)
     if mode == "piper_tts" and not catalog()["piper"]:
         raise ValueError("Mở Giọng đọc và tải dữ liệu Piper trước.")
     if mode == "local":
@@ -520,7 +521,9 @@ def discover(s, which):
                     failures += 1
             if not ids:
                 raise ValueError("Không nạp được model Gemini. Kiểm tra khóa, quyền API hoặc kết nối.")
-            filtered = sorted(ids, key=gemini_model_sort_key)
+            filtered = sorted((m for m in ids if studio_gemini_allowed(m, google_only=True)), key=gemini_model_sort_key)
+            if not filtered:
+                raise ValueError("API không liệt kê Gemini 3.6 trở xuống đang hỗ trợ.")
             items = [["auto", "auto (Tự chọn model khả dụng)"]] + [[x, x] for x in filtered]
             note = f" · {failures} khóa chưa đọc được danh sách" if failures else ""
             return {"items": items, "message": f"Đã nạp {len(filtered)} model · Ưu tiên {filtered[0]} trong Auto{note}."}
@@ -541,7 +544,7 @@ def discover(s, which):
         r = requests.get(cfg.base_url.rstrip("/") + "/models", headers=headers, params=None, timeout=(8, 18))
         r.raise_for_status()
         ids = [it["id"] for it in r.json()["data"]]
-        items = [[x, x] for x in sorted(set(ids)) if not re.search(GEMINI_EXCLUDE_RE, x.lower())]
+        items = [[x, x] for x in sorted(set(ids)) if not re.search(GEMINI_EXCLUDE_RE, x.lower()) and studio_gemini_allowed(x)]
     if not items:
         raise ValueError("Không tìm thấy mục phù hợp trong tài khoản.")
     return {"items": items, "message": f"Đã nạp {len(items)} lựa chọn. Chạy thử để kiểm tra khả năng sử dụng."}

@@ -411,13 +411,16 @@ def prepare_timeline(
                 new.sub_timings = old.sub_timings
                 new.editorial["uploaded"] = True
     quota.units("match", 0, len(groups), span=12)
-    suggestions = (
-        {}
-        if original.notes.get("imported")
-        else _match_sentences(
-            cfg.model_copy(update={"content_type": original.content_type}), groups, evidence, progress
+    if original.notes.get("story_engine729") and cfg.edit_profile == "lucia_story_v1":
+        from story_engine729 import local_matches
+        suggestions = local_matches(groups,evidence)
+        if progress: progress(.68,"Tự căn mốc theo dẫn chứng đã có; không gọi AI ghép lại")
+    else:
+        suggestions = (
+            {} if original.notes.get("imported") else _match_sentences(
+                cfg.model_copy(update={"content_type": original.content_type}), groups, evidence, progress
+            )
         )
-    )
     saved = {}
     if existing and existing.source_signature == source_signature:
         for segment, cut in zip(existing.script.segments, existing.cuts):
@@ -608,6 +611,10 @@ def prepare_timeline(
                                 default_start,
                                 "Cần duyệt cảnh chồng hoặc thiếu hình",
                             )
+            if (original.notes.get("story_engine729") and not cut.approved
+                and abs(cut_source_duration(cut) - exact_lengths.get(sentence.segment_id, sentence.actual_audio_sec)) <= 1/cfg.video.fps + .002
+                and not cut.match.startswith(("Cần kiểm tra lời", "Cần duyệt mạch phim", "Hook chưa xác minh", "Cần duyệt cảnh thiếu hình"))):
+                cut.match = "Tự căn theo vùng sự kiện · chưa xác minh độc lập" + (" · nhiều góc" if cut.shots else "")
             last_end = max(cut.source_out, last_end)
             cuts.append(cut)
     timeline = Timeline(
@@ -669,7 +676,7 @@ def audio_differences(expected, observed):
     ]
 
 
-def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_files_only=False, engine=None):
+def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_files_only=False, engine=None, align_words=False):
     """Optional ASR audit. Never overwrite the approved narration with ASR output."""
     import soundfile as sf
     from faster_whisper import WhisperModel
@@ -680,6 +687,7 @@ def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_f
 
     lines = timeline.script.segments
     observed = [[] for _ in lines]
+    timed = [[] for _ in lines]
     ends = np.cumsum([seg.actual_audio_sec for seg in lines])
     with tempfile.TemporaryDirectory(dir=cfg.output_dir) as folder, _ASR_LOCK:
         path = Path(folder) / "check.wav"
@@ -713,8 +721,19 @@ def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_f
             for word in chunk.words or []:
                 pos = min(len(lines) - 1, bisect_right(ends, (word.start + word.end) / 2))
                 observed[pos].append(word.word.strip())
+                if align_words:
+                    offset = float(ends[pos-1]) if pos else 0.
+                    timed[pos].append((word.word.strip(),word.start-offset,word.end-offset))
     differences = []
-    for seg, heard in zip(lines, observed):
+    for pos,(seg, heard) in enumerate(zip(lines, observed)):
+        if align_words:
+            from story_engine729 import align_event_cues
+            cues = align_event_cues(seg.narration_text,timed[pos],seg.actual_audio_sec)
+            if cues:
+                seg.sub_timings = cues
+                seg.editorial["timing_basis"] = "asr_exact_lexical_match"
+            else:
+                seg.editorial["timing_basis"] = "estimated_within_measured_WAV"
         changes = audio_differences(seg.narration_text, " ".join(heard))
         if changes:
             differences.append(
@@ -1082,9 +1101,10 @@ def _inspect_final_video_qa(media: Path) -> list[tuple[float, float, str]]:
     return bad
 
 
-def _reference_media_ok(path, duration, fps):
+def _reference_media_ok(path, duration, fps, streams=None):
     try:
-        streams = _probe_streams(path, None)
+        if streams is None:
+            streams = _probe_streams(path, None)
         video = next(x for x in streams if x["codec_type"] == "video")
         frames = video.get("nb_frames")
         if frames not in (None, "N/A"):
@@ -1118,28 +1138,55 @@ def render_cut(
         clip = HighlightClip(cut.sentence_id, cut.source_in, cut.source_out, 0.0)
         if cut.shots:
             from tempfile import TemporaryDirectory
-            from video_assembler import _concat_parts
             with TemporaryDirectory(dir=cache) as scratch:
-                paths=[]; lengths=[]; frames=0
+                paths=[]; lengths=[]; video_streams=[]; frames=0
                 for i,(a,b) in enumerate(cut.shots):
                     n=round((b-a)*cfg.video.fps) if i+1<len(cut.shots) else round(duration*cfg.video.fps)-frames
                     if n<=0 or abs((b-a)-n/cfg.video.fps)>1/cfg.video.fps+.002:
                         raise ValueError(f"Câu {cut.sentence_id}: số khung từng góc không hợp lệ.")
                     dest=Path(scratch)/f"angle_{i}.mp4"
                     _cut_normalized_clip(cfg.input_video,HighlightClip(cut.sentence_id,a,b,0.0),n/cfg.video.fps,dest,cfg,override_speed=1.0,has_source_audio=has_audio,cancel_event=cancel_event)
-                    if not _reference_media_ok(dest,n/cfg.video.fps,cfg.video.fps):
+                    streams = _probe_streams(dest, cancel_event)
+                    if not _reference_media_ok(dest,n/cfg.video.fps,cfg.video.fps,streams):
                         raise ValueError(f"Câu {cut.sentence_id}: thiếu khung ở góc {i+1}.")
+                    video_streams.append(next(x for x in streams if x["codec_type"] == "video"))
                     paths.append(dest); lengths.append(n/cfg.video.fps); frames+=n
-                # Use frame-exact video concat and regenerate continuous source audio by filter
-                # to avoid AAC padding at internal angle boundaries.
-                args=["ffmpeg","-y","-v","error"]
-                for f in paths: args += ["-i",str(f)]
-                graph=";".join(f"[{i}:v]setpts=PTS-STARTPTS[v{i}];[{i}:a]atrim=duration={d:.6f},asetpts=PTS-STARTPTS[a{i}]" for i,d in enumerate(lengths))
-                graph+=";"+"".join(f"[v{i}][a{i}]" for i in range(len(paths)))+f"concat=n={len(paths)}:v=1:a=1[v][a]"
-                _run_ffmpeg(args+["-filter_complex_threads","1","-filter_complex",graph,"-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","18","-threads","2","-c:a","aac","-t",f"{duration:.6f}",str(pending)],cancel_event=cancel_event)
+                # No original audio is mixed for the normal anime preset. Copy the already
+                # encoded angles, and generate fresh silent audio on the sentence clock.
+                # Validate exact frame count and fall back to the previous filter route on failure.
+                copied = False
+                if cfg.edit_profile == "lucia_story_v1" and not cfg.video.orig_audio_volume:
+                    from config import RenderCancelledError
+                    try:
+                        # Reject mixed encoders or incompatible codec headers.
+                        sigs = [tuple(stream.get(k) for k in ("codec_name", "profile", "width", "height", "pix_fmt", "time_base", "level", "has_b_frames", "extradata_hash")) for stream in video_streams]
+                        if len(set(sigs)) != 1 or not sigs[0][-1]:
+                            raise ValueError("Mixed or unknown video encoder parameters")
+                        concat_list = Path(scratch) / "angles.ffconcat"
+                        lines = []
+                        for media, length in zip(paths, lengths):
+                            escaped = media.resolve().as_posix().replace("'", "'\\''")
+                            lines.extend([f"file '{escaped}'", f"duration {length:.6f}"])
+                        concat_list.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                        _run_ffmpeg(["ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(concat_list),"-f","lavfi","-i","anullsrc=channel_layout=stereo:sample_rate=48000","-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-t",f"{duration:.6f}",str(pending)],cancel_event=cancel_event)
+                        copied = _reference_media_ok(pending, duration, cfg.video.fps)
+                    except RenderCancelledError:
+                        raise
+                    except Exception:
+                        copied = False
+                if not copied:
+                    # Use frame-exact video concat and regenerate continuous source audio by filter
+                    # to avoid AAC padding at internal angle boundaries.
+                    args=["ffmpeg","-y","-v","error"]
+                    for f in paths: args += ["-i",str(f)]
+                    graph=";".join(f"[{i}:v]setpts=PTS-STARTPTS[v{i}];[{i}:a]atrim=duration={d:.6f},asetpts=PTS-STARTPTS[a{i}]" for i,d in enumerate(lengths))
+                    graph+=";"+"".join(f"[v{i}][a{i}]" for i in range(len(paths)))+f"concat=n={len(paths)}:v=1:a=1[v][a]"
+                    _run_ffmpeg(args+["-filter_complex_threads","1","-filter_complex",graph,"-map","[v]","-map","[a]","-c:v","libx264","-preset","veryfast","-crf","18","-threads","2","-c:a","aac","-t",f"{duration:.6f}",str(pending)],cancel_event=cancel_event)
         else:
             _cut_normalized_clip(cfg.input_video,clip,duration,pending,cfg,override_speed=speed,has_source_audio=has_audio,cancel_event=cancel_event)
-        qa = _inspect_cut_qa(pending, duration)
+        # The anime path does not heal or change source windows based on cut QA.
+        # Full final scan covers those same frames once, after muxing; exact frames checked here.
+        qa = {"ok": True, "issues": []} if cfg.edit_profile == "lucia_story_v1" else _inspect_cut_qa(pending, duration)
         if cfg.edit_profile == "lucia_story_v1":
             if not _reference_media_ok(pending, duration, cfg.video.fps):
                 raise ValueError(f"Câu {cut.sentence_id}: đoạn xuất thiếu khung hình, kiểm tra mốc nguồn.")

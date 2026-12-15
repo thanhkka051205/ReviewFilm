@@ -71,7 +71,7 @@ def bind_scene(row, group, grounded):
     row["clip_indices"] = ids
 
 
-def writer_contract(body):
+def writer_contract(body, *, compact=False):
     """Shape only the block writer call, leaving all other AI tasks untouched."""
     try:
         data = json.loads(body)
@@ -86,6 +86,7 @@ def writer_contract(body):
         return "", None
     allowed = [c["clip_index"] for c in group]
     grounded = all("evidence_ids" in c for c in group)
+    event = grounded and all(c.get("event729") for c in group)
     rule = (
         "\nMã cảnh gốc được phép theo thứ tự là "
         + json.dumps(allowed)
@@ -117,7 +118,7 @@ def writer_contract(body):
         pause_ms={"type": "INTEGER"},
     )
     segment["required"] = ["clip_indices", "narration_text"]
-    if grounded and len(group) == 1 and data.get("repair") and group[0]["evidence_ids"]:
+    if grounded and not event and len(group) == 1 and data.get("repair") and group[0]["evidence_ids"]:
         # The request itself locks the shot. Ask for a local proof token,
         # never a second copy of the immutable source index.
         rule = (
@@ -135,8 +136,8 @@ def writer_contract(body):
     if grounded:
         limits = {c["clip_index"]: c.get("max_words", 27) for c in group}
         rule += ("\nGIỚI HẠN BẮT BUỘC theo mã cảnh (đếm tiếng cách nhau bởi khoảng trắng): "
-                 + json.dumps(limits) + ". Mỗi cảnh chỉ một câu; ưu tiên hành động chính, không buộc đủ số tiếng. "
-                 "Nếu giới hạn ngắn, rút ý phụ nhưng giữ đúng chủ thể và diễn biến. Không chép mốc giờ vào lời.")
+                 + json.dumps(limits) + (". Mỗi vùng một đoạn 1–3 câu liền ý; ưu tiên diễn biến và đối đáp. " if event else ". Mỗi cảnh chỉ một câu; ưu tiên hành động chính, không buộc đủ số tiếng. ")
+                 + "Nếu giới hạn ngắn, rút ý phụ nhưng giữ đúng chủ thể và diễn biến. Không chép mốc giờ vào lời.")
         if data.get("repair"):
             rule += "\nLỗi cần sửa của lượt này: " + str(data["repair"])[:900]
     rule += ("\nKhi một nhân vật xuất hiện lần đầu, chỉ giới thiệu tên và vai trò đã có bằng chứng tại mốc đó; "
@@ -153,4 +154,13 @@ def writer_contract(body):
         segments={"type": "ARRAY", "minItems": 1, "maxItems": len(group), "items": segment},
     )
     result["required"] = ["segments"]
+    if compact and grounded and not (len(group) == 1 and data.get("repair")):
+        # No duplicated editorial descriptions or voice tags in every row.
+        segment["properties"] = {k: v for k, v in segment["properties"].items() if k in ("clip_indices", "narration_text", "evidence_id", "evidence", "visible", "pivot")}
+        # evidence_id is shorter than verbatim quotations; machine validation still applies.
+        segment["required"] = ["clip_indices", "narration_text", "evidence_id"]
+    if event:
+        segment["properties"].update(support_ids={"type":"ARRAY","items":string,"maxItems":4}, angle_ids={"type":"ARRAY","items":string,"maxItems":3})
+        segment["required"] = ["clip_indices", "narration_text", "evidence_id"]
+        rule += " Mỗi mã vùng là một đoạn kể liền ý; không tách theo từng ảnh. Dùng mã dẫn chứng thật, support_ids/angle_ids tùy chọn."
     return rule, result

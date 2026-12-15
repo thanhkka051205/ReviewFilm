@@ -265,23 +265,23 @@ class Models(TestCase):
             "requests.get",
             side_effect=[
                 self.page(["gemini-3-flash"]),
-                self.page(["gemini-4-hydrogen"]),
-                self.page(["gemini-4-neon"]),
-                self.page(["gemini-3.8-flash"]),
+                self.page(["gemini-3.5-flash"]),
+                self.page(["gemini-3.6-flash"]),
+                self.page(["gemini-3.5-flash"]),
             ],
         ) as req:
             res = models.discover(dict(writer="gemini", writer_key=keys), "model")
-            self.assertEqual([x[0] for x in res["items"]], ["auto", "gemini-4-hydrogen", "gemini-3-flash"])
+            self.assertEqual([x[0] for x in res["items"]], ["auto", "gemini-3.5-flash", "gemini-3-flash"])
             self.assertEqual(
-                config.gemini_pairs("auto", [self.key, self.key2])[0], ("gemini-4-hydrogen", self.key2)
+                config.gemini_pairs("auto", [self.key, self.key2])[0], ("gemini-3.5-flash", self.key2)
             )
             models.discover(dict(writer="gemini", writer_key=keys), "model")
-            self.assertEqual(config.gemini_pairs("auto", [self.key, self.key2])[0], ("gemini-4-neon", self.key))
+            self.assertEqual(config.gemini_pairs("auto", [self.key, self.key2])[0], ("gemini-3.6-flash", self.key))
             self.assertEqual(
                 [c.kwargs["headers"]["x-goog-api-key"] for c in req.call_args_list], [self.key, self.key2] * 2
             )
 
-    def test_auto_cooldown_expires_during_job(self):
+    def test_auto_keeps_success_after_other_model_cooldown_expires(self):
         cfg = LLMConfig(provider="gemini", model="auto", api_key=self.key)
         clock = [1000]
         seen = []
@@ -302,7 +302,7 @@ class Models(TestCase):
             clock[0] += 60
             quota.ai_call(cfg, "Kịch bản", call)
         self.assertEqual(
-            seen, ["gemini-4-hydrogen", "gemini-3.5-flash", "gemini-3.5-flash", "gemini-4-hydrogen"]
+            seen, ["gemini-4-hydrogen", "gemini-3.5-flash", "gemini-3.5-flash", "gemini-3.5-flash"]
         )
 
 

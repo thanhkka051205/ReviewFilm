@@ -38,41 +38,41 @@ class ModelAccess725(unittest.TestCase):
              'fallback_openai_key':'backup-paid-725','fallback_openai_model':'auto','fallback_gemini_key':None},**kwargs))
 
     def test_complete_catalog_pages_and_retired_and_unknown(self):
-        p1=page({'models':[g('gemini-4-hydrogen'),g('gemini-4-neon'),g('gemini-2.5-flash'),g('gemini-3.8-flash-tts')],'nextPageToken':'p2'})
-        p2=page({'models':[g('gemini-3.8-flash'),g('gemini-4-carbon'),g('gemini-5.0-flash'),g('gemma-4-31b-it'),g('gemini-2.5-flash-lite'),g('gemini-4-other',('embedContent',))]})
+        p1=page({'models':[g('gemini-3.6-flash'),g('gemini-4-neon'),g('gemini-2.5-flash'),g('gemini-3.8-flash-tts')],'nextPageToken':'p2'})
+        p2=page({'models':[g('gemini-3.5-flash-lite'),g('gemini-3.1-pro-preview'),g('gemini-3.6-other'),g('gemini-3.8-flash'),g('gemini-4-carbon'),g('gemini-5.0-flash'),g('gemma-4-31b-it'),g('gemini-2.5-flash-lite'),g('gemini-4-other',('embedContent',))]})
         with patch('model_access.requests.get',side_effect=[p1,p2]) as get:
             rows=m.catalog('gemini',m.GEMINI_URL,'test-725',refresh=True)
         d={x['id']:x for x in rows}
         self.assertEqual(get.call_count,2); self.assertEqual(get.call_args.kwargs['params']['pageToken'],'p2')
-        self.assertEqual(set(d),{'gemini-4-hydrogen','gemini-4-neon','gemini-3.8-flash','gemini-4-carbon','gemini-5.0-flash','gemma-4-31b-it','gemini-2.5-flash-lite'})
-        self.assertEqual(d['gemini-5.0-flash']['price'],'unknown'); self.assertEqual(d['gemini-4-hydrogen']['price'],'dual')
-        self.assertEqual(d['gemini-4-neon']['price'],'paid'); self.assertEqual(d['gemma-4-31b-it']['price'],'free')
+        self.assertEqual(set(d),{'gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-pro-preview','gemini-3.6-other','gemini-2.5-flash-lite'})
+        self.assertEqual(d['gemini-3.6-other']['price'],'unknown'); self.assertEqual(d['gemini-3.6-flash']['price'],'dual')
+        self.assertEqual(d['gemini-3.1-pro-preview']['price'],'paid')
         self.assertEqual(d['gemini-2.5-flash-lite']['status'],'restricted_legacy')
 
     def test_live_counts_and_no_price_probe(self):
-        response=page({'models':[g('gemini-4-neon'),g('gemini-4-hydrogen'),g('gemini-3.8-flash'),g('gemini-5.0-flash')]})
+        response=page({'models':[g('gemini-3.1-pro-preview'),g('gemini-3.6-flash'),g('gemini-3.5-flash-lite'),g('gemini-3.6-other'),g('gemini-4-neon')]})
         with patch('model_access.requests.get',return_value=response) as get:
             result=sm.discover({'writer':'gemini','writer_key':'test-725','billing_mode':'free'},'model')
         self.assertEqual(result['counts'],{'free':2,'paid':3,'all':4})
-        self.assertEqual([v[0] for v in result['items']],['auto','gemini-4-hydrogen','gemini-3.8-flash'])
+        self.assertEqual([v[0] for v in result['items']],['auto','gemini-3.6-flash','gemini-3.5-flash-lite'])
         self.assertEqual(get.call_count,1)
         self.assertNotIn('test-725',str(result))
 
     def test_free_exhaustion_never_calls_paid_or_backup(self):
         cfg=self.gemini(); seen=[]
-        response=page({'models':[g('gemini-4-neon'),g('gemini-4-hydrogen'),g('gemini-3.8-flash'),g('gemini-5.0-flash')]})
+        response=page({'models':[g('gemini-3.1-pro-preview'),g('gemini-3.6-flash'),g('gemini-3.5-flash-lite'),g('gemini-3.6-other'),g('gemini-4-neon')]})
         def fail():
             seen.append((q.current_provider(),q.current_model(),q.current_key())); raise RuntimeError('429 RESOURCE_EXHAUSTED daily')
         with patch('model_access.requests.get',return_value=response) as get, q.session({'ai_rpm':0},self.dir):
             with self.assertRaises(q.QuotaStop): q.ai_call(cfg,'Kịch bản',fail)
-        self.assertEqual([x[1] for x in seen],['gemini-4-hydrogen']*2+['gemini-3.8-flash']*2)
+        self.assertEqual([x[1] for x in seen],['gemini-3.6-flash']*2+['gemini-3.5-flash-lite']*2)
         self.assertTrue(all(x[0]=='gemini' for x in seen)); self.assertEqual(get.call_count,2)
         self.assertTrue(all('googleapis' in c.args[0] for c in get.call_args_list))
 
     def test_manual_paid_not_allowed_even_when_no_auto_fallback(self):
-        cfg=self.gemini(model='gemini-4-neon')
+        cfg=self.gemini(model='gemini-3.1-pro-preview')
         cb=Mock()
-        with patch('model_access.requests.get',return_value=page({'models':[g('gemini-4-neon'),g('gemini-4-hydrogen')]})):
+        with patch('model_access.requests.get',return_value=page({'models':[g('gemini-3.1-pro-preview'),g('gemini-3.6-flash')]})):
             with self.assertRaisesRegex(ValueError,'phù hợp nhóm giá'): q.ai_call(cfg,'Kịch bản',cb,auto_fallback=False)
         cb.assert_not_called()
 
@@ -84,12 +84,12 @@ class ModelAccess725(unittest.TestCase):
 
     def test_paid_newest_per_key_and_no_unknown(self):
         cfg=self.gemini('paid',fallback_openai_key=None)
-        one=page({'models':[g('gemini-4-hydrogen'),g('gemini-5.0-flash')]})
-        two=page({'models':[g('gemini-4-neon'),g('gemini-4-hydrogen')]})
+        one=page({'models':[g('gemini-3.5-flash-lite'),g('gemini-3.6-other')]})
+        two=page({'models':[g('gemini-3.1-pro-preview'),g('gemini-3.6-flash')]})
         seen=[]
         with patch('model_access.requests.get',side_effect=[one,two]), q.session({'ai_rpm':0},self.dir):
             self.assertEqual(q.ai_call(cfg,'Kịch bản',lambda: seen.append((q.current_model(),q.current_key())) or 'ok'),'ok')
-        self.assertEqual(seen,[('gemini-4-neon','catalog-725-two')])
+        self.assertEqual(seen,[('gemini-3.6-flash','catalog-725-two')])
 
     def test_catalog_failure_does_not_guess_or_generate(self):
         cfg=self.gemini(fallback_openai_key=None); cb=Mock()
@@ -137,7 +137,7 @@ class ModelAccess725(unittest.TestCase):
         self.assertTrue(m.allowed('all',rows[0]['price']))
 
     def test_failed_refresh_invalidates_cached_catalog(self):
-        with patch('model_access.requests.get',return_value=page({'models':[g('gemini-4-hydrogen')]})):
+        with patch('model_access.requests.get',return_value=page({'models':[g('gemini-3.6-flash')]})):
             self.assertEqual(len(m.catalog('gemini',m.GEMINI_URL,'refresh725')),1)
         with patch('model_access.requests.get',side_effect=requests.Timeout('offline')) as get:
             with self.assertRaises(requests.Timeout): m.catalog('gemini',m.GEMINI_URL,'refresh725',refresh=True)
@@ -147,6 +147,6 @@ class ModelAccess725(unittest.TestCase):
     def test_inactive_removed_and_old_text_only_model(self):
         rows=list(m._other_rows('openai',{'data':[{'id':'gpt-4'},{'id':'gpt-6.2-sol','active':False},{'id':'gpt-6.3-astra','status':'retired'}]}))
         self.assertEqual([r['id'] for r in rows],['gpt-4']); self.assertIs(rows[0]['vision'],False)
-        self.assertEqual(list(m._google_rows({'models':[dict(g('gemini-4-hydrogen'),state='RETIRED')]})),[])
+        self.assertEqual(list(m._google_rows({'models':[dict(g('gemini-3.6-flash'),state='RETIRED')]})),[])
 
 if __name__=='__main__': unittest.main()

@@ -187,7 +187,7 @@ async function refreshSysDeps() {
   try {
     const res = await request("/api/system/deps");
     const items = res.items || [];
-    const missing = items.filter((x) => x.can_install && !x.installed);
+    const missing = items.filter((x) => x.bulk_install !== false && x.can_install && !x.installed);
     if ($("missingDepsBanner")) {
       vis("missingDepsBanner", missing.length > 0);
       if (missing.length > 0) {
@@ -197,7 +197,7 @@ async function refreshSysDeps() {
         );
         put(
           "missingDepsDesc",
-          `Chưa cài: ${missing.map((x) => x.name).join(", ")}. Bấm Cài đặt ngay để tự động tải bản mới nhất.`,
+          `Chưa cài: ${missing.map((x) => x.name).join(", ")}. Có thể cài từng mục; bộ cài dùng phiên bản tương thích.`,
         );
       }
     }
@@ -211,8 +211,8 @@ async function refreshSysDeps() {
         const badge = item.installed
           ? `<span class="depBadge">${esc(item.version ? "Đã cài · " + item.version : "Đã cài")}</span>`
           : `<span class="depBadge missing">Chưa cài</span>`;
-        const btn = item.can_install
-          ? `<button type="button" class="${item.installed ? "small" : "primary small"} sysDepActionBtn" data-dep="${esc(item.id)}">${item.installed ? "Cập nhật" : "Cài đặt"}</button>`
+        const btn = (item.installed ? item.can_update : item.can_install)
+          ? `<button type="button" class="${item.installed ? "small" : "primary small"} sysDepActionBtn" data-dep="${esc(item.id)}" data-operation="${item.installed ? "update" : "install"}">${item.installed ? "Cập nhật" : "Cài đặt"}</button>`
           : "";
         return `<div class="sysDepRow"><div class="sysDepInfo"><strong>${esc(item.name)}</strong><small>${esc(item.detail)}</small></div><div class="sysDepRight">${badge}${btn}</div></div>`;
       })
@@ -220,13 +220,17 @@ async function refreshSysDeps() {
     $("sysDepsList")
       .querySelectorAll(".sysDepActionBtn")
       .forEach((btn) => {
-        btn.onclick = () => runSysInstall(btn.dataset.dep);
+        btn.onclick = () => runSysInstall(btn.dataset.dep, btn.dataset.operation);
       });
   } catch (err) {
     put("sysDepsList", "Không kiểm tra được trạng thái hệ thống.");
   }
 }
-async function runSysInstall(target) {
+let sysInstalling = false;
+async function runSysInstall(target, operation = "install") {
+  if (sysInstalling) return;
+  sysInstalling = true;
+  all(".sysDepActionBtn, #installMissingDeps, #installAllDeps").forEach(b => b.disabled = true);
   const box = $("sysInstallLogBox");
   const pre = $("sysInstallLogPre");
   if (box) {
@@ -236,7 +240,7 @@ async function runSysInstall(target) {
   put("sysInstallStatus", "Đang bắt đầu cài đặt / cập nhật...");
   if (pre) pre.textContent = "";
   try {
-    const start = await request("/api/system/install", { target }, "POST");
+    const start = await request("/api/system/install", { target, operation }, "POST");
     let st;
     do {
       await new Promise((r) => setTimeout(r, 900));
@@ -252,6 +256,9 @@ async function runSysInstall(target) {
   } catch (err) {
     put("sysInstallStatus", "Lỗi cài đặt: " + (err.message || err));
     toast(err.message || "Cài đặt thất bại.");
+  } finally {
+    sysInstalling = false;
+    all(".sysDepActionBtn, #installMissingDeps, #installAllDeps").forEach(b => b.disabled = false);
   }
 }
 function icon(n) {
@@ -672,13 +679,14 @@ function renderCuts(i) {
   const flagged = lines
     .map((x, pos) => ({ x, pos }))
     .filter(({ x }) => needsReview(x));
-  put("summary", `${lines.length} đoạn · ${flagged.length} cần duyệt`);
+  const autoReview = val("edit_profile") === "lucia_story_v1" && !$("strict").checked;
+  put("summary", `${lines.length} đoạn · ${flagged.length} ${autoReview ? "chưa xác minh" : "cần duyệt"}`);
   if ($("reviewAlertBox")) {
     vis("reviewAlertBox", flagged.length > 0);
     if (flagged.length > 0) {
       put(
         "reviewAlertTitle",
-        `⚠ Có ${flagged.length} đoạn cần kiểm tra / duyệt${cur.review_pending ? " trước khi xuất video" : ""}`,
+        autoReview ? `Có ${flagged.length} đoạn chưa xác minh độc lập · không chặn xuất nếu hình và WAV hợp lệ` : `⚠ Có ${flagged.length} đoạn cần kiểm tra / duyệt${cur.review_pending ? " trước khi xuất video" : ""}`,
       );
       $("reviewPills").innerHTML = flagged
         .map(
@@ -812,7 +820,15 @@ function syncModelPolicy() {
   }
   for (const id of ["model", "vision_model", "backup_model"]) $(id).disabled = latest;
 }
+function reviewModelAllowed(id, googleOnly=false) {
+  const name=String(id||"").toLowerCase().replace(/^models\//, "").split("/").pop().split(":")[0];
+  if (!name || name === "auto") return true;
+  if (!name.startsWith("gemini-")) return !googleOnly;
+  const m=name.match(/^gemini-(\d+)(?:\.(\d+))?(?:\.\d+)?(?:-|$)/);
+  return !!m && (+m[1] < 3 || (+m[1] === 3 && +(m[2]||0) <= 6));
+}
 function modelMenu(ids) {
+  ids=ids.filter(id=>reviewModelAllowed(id,val("writer")==="gemini"));
   opts("modelList", ids);
   opts("visionModelList", ids);
   $("modelChips").innerHTML = ids.slice(0, 6).map((v) => `<button class="chip small" type="button">${esc(v)}</button>`).join("");
@@ -823,6 +839,11 @@ function modelMenu(ids) {
 }
 function renderBillingCatalog() {
   const mode=val("billing_mode"), provider=val("writer");
+  if (!reviewModelAllowed(val("model"),provider==="gemini")) {
+    $("model_policy").value="latest"; syncModelPolicy();
+  }
+  if (!reviewModelAllowed(val("vision_model"),provider==="gemini")) $("vision_model").value="";
+  if (!reviewModelAllowed(val("backup_model"))) $("backup_model").value="";
   vis("freeProjectBox", mode === "free" && provider === "gemini");
   put("billingHint", mode === "free" ? (provider === "gemini" ? "Chỉ model có Free Tier; phải dùng khóa dự án chưa bật billing. Danh sách API không xác định được loại dự án. Không tự chuyển sang trả phí hoặc dùng tìm kiếm AI tính phí." : "Chỉ model được xác minh giá $0 / chạy trên PC. Không chuyển sang nhóm trả phí. Chi phí giọng TTS cài riêng.") : mode === "paid" ? "Dùng model có gói trả phí (gồm model hỗ trợ cả hai gói). API có thể tính phí. Tự chuyển chỉ trong nhóm phù hợp." : "Hiển thị cả model chưa rõ giá; API có thể tính phí. Không dùng nhóm này nếu cần giới hạn chi phí.");
   if (!liveModels || liveModelStamp !== modelStamp()) {
@@ -830,10 +851,10 @@ function renderBillingCatalog() {
     // Before discovery there is no reliable entitlement/price list. Keep Auto and allow explicit IDs.
     modelMenu(["auto"]); return;
   }
-  const all=liveModels.models || [], rows=all.filter(r=>allowedPrice(mode,r.price));
+  const all=(liveModels.models || []).filter(r=>reviewModelAllowed(r.id,provider==="gemini")), rows=all.filter(r=>allowedPrice(mode,r.price));
   const q=val("catalogSearch").toLowerCase().trim();
   const shown=rows.filter(r=>r.id.toLowerCase().includes(q));
-  const entries=(arr)=>[["auto","Auto · mới nhất trước"],...arr.map(r=>[r.id,r.id+" · "+r.label+(r.vision===true?" · ảnh":r.vision===false?" · chữ":" · ảnh chưa rõ")+(r.status==="deprecated"?" · sắp ngừng":r.status==="restricted_legacy"?" · dự án cũ":"")])];
+  const entries=(arr)=>[["auto","Auto · mới nhất trước, giữ model chạy tốt"],...arr.map(r=>[r.id,r.id+" · "+r.label+(r.vision===true?" · ảnh":r.vision===false?" · chữ":" · ảnh chưa rõ")+(r.status==="deprecated"?" · sắp ngừng":r.status==="restricted_legacy"?" · dự án cũ":"")])];
   vis("liveModelPanel", true);
   put("liveModelSummary", `${rows.length}/${all.length} model phù hợp · Miễn phí: ${all.filter(r=>allowedPrice("free",r.price)).length} · Trả phí: ${all.filter(r=>allowedPrice("paid",r.price)).length} · Chưa rõ giá: ${all.filter(r=>r.price==="unknown").length} · ${liveModels.failures || 0} khóa chưa nạp được.`);
   modelMenu(["auto",...rows.map(r=>r.id)]);
@@ -874,8 +895,7 @@ function writerChanged() {
   setmode(false);
 }
 let wholeTake = "",
-  wholeSrt = "",
-  citEngine = "";
+  wholeSrt = "";
 const ticket = { ref: 0, music: 0, take: 0, take_srt: 0 };
 function listen(id, token) {
   let el = $(id);
@@ -887,7 +907,7 @@ function voiceInfo() {
   let mode = val("voice_provider"),
     label = data.voices[mode].name;
   let who =
-    val("voice_id") && ["api", "elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(mode)
+    val("voice_id") && ["api", "elevenlabs_tts", "vibevoice_tts", "voicebox_tts"].includes(mode)
       ? val("voice_id")
       : val("speaker");
   if (mode === "edge_tts" && who === "vi-VN-NamMinhNeural") who = "Nam Minh";
@@ -929,7 +949,7 @@ function chooseVoiceModel(v) {
     v,
   );
   vis("voiceBox", m.length);
-  vis("idBox", ["elevenlabs_tts", "api", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(kind));
+  vis("idBox", ["elevenlabs_tts", "api", "vibevoice_tts", "voicebox_tts"].includes(kind));
   $("voice_id").value = v || "";
   if (kind === "elevenlabs_tts" && v && m.length === 0) $("voice_id").value = v;
   voiceInfo();
@@ -943,7 +963,7 @@ function voiceChanged(restoreModel, speaker) {
   opts("voice_model", Object.keys(d.models), restoreModel);
   vis("refBox", ["local", "vieneu_clone"].includes(k));
   vis("cpuBox", ["vieneu_tts", "vieneu_clone"].includes(k));
-  vis("citConnect", k === "cit_tts");
+  vis("voiceboxConnect", k === "voicebox_tts");
   vis("fullTake", k === "external");
   vis("sampleBtn", k !== "external");
   vis("quickSample", k !== "external");
@@ -954,7 +974,6 @@ function voiceChanged(restoreModel, speaker) {
       ? "VieNeu nhận mẫu 3–15 giây. Lời mẫu có thể để trống."
       : "OmniVoice cần nhập đúng lời trong bản ghi.",
   );
-  if (k !== "cit_tts") citEngine = "";
   if (k === "external" && !restoreModel)
     $("speed").value = $("tempo").value = "1";
   vis("piperBox", k == "piper_tts");
@@ -964,7 +983,7 @@ function voiceChanged(restoreModel, speaker) {
   vis("directionBox", ["openai_tts", "gemini_tts"].includes(k));
   put(
     "voiceHint",
-    d.configured
+    k === "voicebox_tts" ? "Không cần khóa API; cần model đã tải trên máy." : d.configured
       ? "Đã có khóa cấu hình trên PC."
       : k === "api"
         ? "Dùng OMNIVOICE_API_URL trong .env. Khóa tùy theo máy chủ."
@@ -1008,7 +1027,7 @@ const ids =
     );
 function settings() {
   let k = val("voice_provider"),
-    v = ["api", "elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(k)
+    v = ["api", "elevenlabs_tts", "vibevoice_tts", "voicebox_tts"].includes(k)
       ? val("voice_id").trim()
       : val("speaker");
   let s = {
@@ -1023,7 +1042,6 @@ function settings() {
     translation_writer: val("writer"),
     take: k === "external" ? wholeTake : "",
     take_srt: k === "external" ? wholeSrt : "",
-    cit_identity: k === "cit_tts" ? citEngine : "",
     music,
     ref,
   };
@@ -1031,7 +1049,7 @@ function settings() {
   for (let id of flags) s[id] = $(id).checked;
   if (s.edit_profile === "lucia_story_v1") {
     s.grounded = true;
-    s.review_policy_version = 23;
+    s.review_policy_version = 29;
     s.review_policy = s.strict ? "manual" : "automatic";
     s.intro = s.outro = s.zoom = false;
     s.crop = s.color = "off"; s.cropfit = "fit";
@@ -1054,7 +1072,6 @@ function loadSettings(s) {
   ++ticket.take_srt;
   wholeTake = s.take || "";
   wholeSrt = s.take_srt || "";
-  citEngine = s.cit_identity || "";
   $("take").value = $("take_srt").value = "";
   put("takeState", wholeTake ? "Đang dùng bản thu đã lưu." : "");
   put("take_srtState", wholeSrt ? "Đang dùng SRT của bản thu." : "");
@@ -1065,7 +1082,7 @@ function loadSettings(s) {
   }
   $("name_map").value = s.name_map || "";
   $("dialogue_lang").value = s.dialogue_lang || "auto";
-  $("ai_audit").checked = s.ai_audit !== false;
+  $("ai_audit").checked = s.ai_audit === true || (s.edit_profile !== "lucia_story_v1" && s.ai_audit !== false);
   $("cit_threads").value = s.cit_threads || "0";
   $("profile").value = "";
   if (!ref && data?.defaults?.default_voice)
@@ -1078,8 +1095,14 @@ function loadSettings(s) {
     writerChanged();
   }
   if (s.voice_provider) {
-    $("voice_provider").value = s.voice_provider;
-    voiceChanged(s.voice_model, s.voice);
+    if (s.voice_provider === "cit_tts") {
+      $("voice_provider").value = "vieneu_tts";
+      voiceChanged();
+      toast("CIT API đã bỏ. Chọn lại giọng trước khi tạo lời đọc mới. WAV đã lưu không đổi.");
+    } else if (data.voices[s.voice_provider]) {
+      $("voice_provider").value = s.voice_provider;
+      voiceChanged(s.voice_model === "Voicebox Local API" ? "Voicebox Offline" : s.voice_model, s.voice);
+    }
   }
   $("edit_profile").value = s.edit_profile || "legacy";
   for (let id of ids) if (s[id] !== undefined) $(id).value = s[id];
@@ -1096,7 +1119,7 @@ function loadSettings(s) {
   $("search_names").checked = s.search_names !== false;
   $("grounded").checked = s.grounded !== false;
   for (let id of flags) if (id !== "free_project_confirmed" && s[id] !== undefined) $(id).checked = s[id];
-  if (val("edit_profile") === "lucia_story_v1") $("strict").checked = s.review_policy_version === 23 && s.review_policy === "manual";
+  if (val("edit_profile") === "lucia_story_v1") $("strict").checked = s.review_policy_version === 29 && s.review_policy === "manual";
   $("audio_track").value = s.audio_track || 1;
   $("perspective").value = s.perspective || "story";
   $("focus").value = s.focus || "";
@@ -1598,7 +1621,7 @@ function describeProfile() {
       "vieneu_clone",
       "vieneu_tts",
       "external",
-      "cit_tts",
+      "voicebox_tts",
     ].includes(v)
   )
     info += " Giọng API có thể tính phí theo lượt dùng.";
@@ -1768,6 +1791,7 @@ function updateReferenceUI(reset = false) {
     $("strict").checked = false;
     $("durMode").value = "auto";
     $("style").value = "storyteller";
+    $("ai_audit").checked = false;
   }
   if (active) {
     for (const id of ["intro", "outro", "zoom"]) $(id).checked = false;
@@ -1780,7 +1804,7 @@ function updateReferenceUI(reset = false) {
   const g = data?.reference_genres?.[val("genre")];
   const advice = g ? ` Nhịp hình gợi ý ${g.target_shot_sec_advisory}s, không ép mọi cảnh. ${g.editorial_rule_vi}` : "";
   put("referenceInfo", active
-    ? "Mẫu review anime TikTok: lấy nhịp dựng tham khảo, không ép 3:29. Tự tách viền đen ổn định, nhận diện góc máy, nhiều góc/câu nếu có bằng chứng, nghe lại WAV và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
+    ? "Mẫu review anime TikTok 7.29: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
     : "Giữ hành vi cũ của v7.17. Các tùy chọn hiệu ứng và nhịp nghỉ được mở lại.");
 }
 function bind() {
@@ -1822,25 +1846,22 @@ function bind() {
     $("take_srt").value = "";
     return setAudio(null, "take_srt");
   });
-  click("fetchCIT", async () => {
-    put("citStatus", "Đang đọc danh sách…");
-    const r = await request("/api/cit/voices");
-    if (val("voice_provider") !== "cit_tts") return;
-    if (!r.ok || !r.voices?.length) {
-      put(
-        "citStatus",
-        "Chưa kết nối được. Kiểm tra CIT trên PC hoặc chọn VieNeu chạy trực tiếp.",
-      );
-      return;
-    }
-    citEngine = r.engine || "";
-    const voices = r.voices.map((v) => [
-      v.id,
-      v.id + (v.cloned ? " · clone" : "") + " · " + v.label,
-    ]);
-    opts("speaker", voices, val("voice_id") || val("speaker"));
-    $("speaker").onchange();
-    put("citStatus", citEngine + " · " + voices.length + " giọng");
+  click("fetchVoicebox", async () => {
+    const b = $("fetchVoicebox");
+    b.disabled = true;
+    put("voiceboxStatus", "Đang khởi động bộ chạy cục bộ…");
+    try {
+      const r = await request("/api/voicebox/profiles", {});
+      if (val("voice_provider") !== "voicebox_tts") return;
+      if (!r.ok) { put("voiceboxStatus", r.error || r.detail || "Voicebox chưa sẵn sàng."); return; }
+      const lang = val("language").split("-")[0];
+      const rows = (r.voices || []).filter(v => v.language.split("-")[0] === lang);
+      const old = val("voice_id");
+      opts("speaker", [["", "Chọn giọng"], ...rows.map(v => [v.id, `${v.name} · ${v.language} · ${v.engine}`])], old);
+      $("voice_id").value = val("speaker");
+      voiceInfo();
+      put("voiceboxStatus", rows.length ? `Offline · ${rows.length} giọng khớp ${lang}. Chọn giọng rồi nghe thử.` : `Không có giọng ${lang} trong catalog. Chọn ngôn ngữ khác hoặc dùng VieNeu/Piper cho tiếng Việt.`);
+    } finally { b.disabled = false; }
   });
   $("source_audio").onchange = describeProfile;
   $("grounded").onchange = describeProfile;
@@ -2044,7 +2065,7 @@ function bind() {
   $("speaker").onchange = () => {
     if (val("voice_provider") === "edge_tts")
       $("language").value = val("speaker").slice(0, 2);
-    if (["elevenlabs_tts", "cit_tts", "vibevoice_tts", "voicebox_tts"].includes(val("voice_provider")))
+    if (["elevenlabs_tts", "vibevoice_tts", "voicebox_tts"].includes(val("voice_provider")))
       $("voice_id").value = val("speaker");
     voiceInfo();
   };
@@ -2249,7 +2270,7 @@ function bind() {
     const stamp=modelStamp();
     return test("fetchModels", "models", r => {
       if (stamp !== modelStamp()) return;
-      if (!r.models) { put("testResult", "Máy chủ chưa hỗ trợ bộ lọc mới. Tắt và mở lại Studio 7.25."); return; }
+      if (!r.models) { put("testResult", "Máy chủ chưa hỗ trợ bộ lọc mới. Tắt và mở lại Studio 7.26."); return; }
       liveModels=r; liveModelStamp=stamp; $("catalogSearch").value="";
       renderBillingCatalog(); put("testResult", r.message);
     });

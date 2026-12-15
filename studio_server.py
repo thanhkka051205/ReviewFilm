@@ -85,7 +85,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads cit_identity take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -282,6 +282,8 @@ def defaults():
     selected = public_model("LLM_MODEL", models[0])
     dv = load_default_voice()
     mode = dv["voice_provider"] if dv else os.getenv("OMNIVOICE_MODE", "edge_tts")
+    if mode == "cit_tts":
+        mode = "vieneu_tts"
     if mode not in VOICES:
         mode = "edge_tts"
     table = VOICES[mode][2]
@@ -291,8 +293,8 @@ def defaults():
         model = dv.get("voice_model")
     model = model if model in table else next(iter(table))
     name = os.getenv(var + "_VOICE" if var else "EDGE_TTS_VOICE")
-    if mode in ("vieneu_tts", "cit_tts"):
-        name = os.getenv("VIENEU_TTS_VOICE" if mode == "vieneu_tts" else "CIT_TTS_VOICE", "Thiện Minh")
+    if mode == "vieneu_tts":
+        name = os.getenv("VIENEU_TTS_VOICE", "Thiện Minh")
     return dict(
         writer=writer_kind,
         model_policy="latest" if writer_kind in ("gemini", "openai", "openrouter") else "manual",
@@ -322,7 +324,7 @@ def init():
     storage()
     items = [state(p) for p in ROOT.iterdir() if (p / "state.json").is_file()]
     return dict(
-        version="7.25",
+        version="7.29",
         **catalog(),
         defaults=defaults(),
         genres=LABELS,
@@ -867,7 +869,7 @@ def new_script(p, s, cfg, cb, stop, context):
         if not cfg.llm.api_key:
             raise ValueError("Nhập khóa ở Kết nối AI hoặc chọn Tự nhập lời.")
         if cfg.edit_profile == "lucia_story_v1" and not cfg.llm.enable_vision:
-            raise ValueError("Preset Kể nối cảnh cần bật Đọc hình trong Kết nối AI để gán hình có căn cứ.")
+            raise ValueError("Mẫu review anime TikTok cần bật Đọc hình trong Kết nối AI để gán hình có căn cứ.")
         cfg.series_context = context
         if cfg.story_url:
             import http.client
@@ -965,6 +967,7 @@ def new_script(p, s, cfg, cb, stop, context):
         if shot_map:
             from smart_review import sample_times
             shot_times = {c.index:sample_times(c.start,c.end,shot_map["boundaries"]) for c in clips}
+        vision_started = time.monotonic()
         visuals = analyze_clips_with_vision(
             cfg.input_video,
             clips,
@@ -977,6 +980,7 @@ def new_script(p, s, cfg, cb, stop, context):
             **({"content_rect": cfg.video.content_rect} if cfg.video.content_rect else {}),
             **({"shot_times":shot_times} if shot_times else {}),
         )
+        quota.progress(f"Đọc hình hoàn tất trong {time.monotonic()-vision_started:.1f}s · {len(clips)} nhóm cảnh (gồm dữ liệu đã lưu).")
         check_cancelled(stop)
         quota.units("context", 0, 1)
         cb(0.27, "Đối chiếu phụ đề và viết lời dẫn")
@@ -1053,7 +1057,7 @@ def bundle(p, files):
 def review_strict(s, cfg):
     if cfg.edit_profile == "lucia_story_v1":
         # Older releases forced strict=true even when the user wanted Auto.
-        return s.get("review_policy") == "manual" and s.get("review_policy_version") == 23
+        return s.get("review_policy") == "manual" and s.get("review_policy_version") == 29
     return bool(s.get("strict"))
 
 
@@ -1067,7 +1071,8 @@ def single(p, s, action, cb, stop, context=""):
     strict_review = review_strict(s, cfg)
     reference_auto = cfg.edit_profile == "lucia_story_v1" and not strict_review
     if cfg.edit_profile == "lucia_story_v1":
-        s["review_policy_version"] = 23
+        quota.progress("Preset anime TikTok · " + ("Duyệt thủ công (đã chọn)" if strict_review else "Auto · không bắt duyệt từng mục"))
+        s["review_policy_version"] = 29
         s["review_policy"] = "manual" if strict_review else "automatic"
         s["strict"] = strict_review
     if action == "voice_srt":
@@ -1489,13 +1494,16 @@ def single(p, s, action, cb, stop, context=""):
         # Reuse previously checked recording; never reread an existing/imported take.
         speech_report = auto_audit(cfg, tl, lambda x,m: cb(.70+.02*x,m), stop,
             allow_retake=action=="auto" and not cached_audio and not use_saved and not s.get("use_saved_timing"))
-        if speech_report.get("retaken"):
+        if speech_report.get("retaken") or speech_report.get("aligned_ids"):
             tl.save(p / "timeline.json")
             update(p, spans=output_spans(cfg,tl))
         if speech_report.get("status") == "unavailable":
             cb(.71,"Whisper kiểm tra WAV chưa sẵn sàng; tiếp tục xuất, ghi báo cáo")
         elif speech_report.get("differences"):
             cb(.71,f"Nghe lại: {len(speech_report['differences'])} câu có khác biệt ASR; giữ lời gốc, xem báo cáo")
+    if cfg.edit_profile == "lucia_story_v1" and action in ("auto","export"):
+        from story_engine729 import acoustic_report
+        write_json(p / "audio_qa729.json", acoustic_report(tl))
     if cfg.subtitles.extra_langs and s.get("writer") == "manual" and s.get("translation_writer"):
         cfg.llm = writer(dict(s, writer=s["translation_writer"]))
     quota.units("render", 0, len(tl.cuts), span=3)
@@ -1511,7 +1519,7 @@ def single(p, s, action, cb, stop, context=""):
         *(v for k, v in tracks.items() if not k.startswith("_")),
         *existing_documents(film),
         *([txt_script] if txt_script.is_file() else []),
-        *([p / x for x in ("video_qa724.json","speech_audit724.json","source_analysis724.json","shot_map724.json") if (p/x).is_file()] if cfg.edit_profile=="lucia_story_v1" else []),
+        *([p / x for x in ("video_qa724.json","speech_audit724.json","source_analysis724.json","shot_map724.json","audio_qa729.json","event_map729.json","story_qa729.json","speech_check.json") if (p/x).is_file()] if cfg.edit_profile=="lucia_story_v1" else []),
     ]
     warn = []
     if tracks.get("_warnings"):
@@ -1631,6 +1639,7 @@ def work(j, s):
                     opts, p / "_ai_cache", j["stop"], lambda text: row.update(message=text), blocked
                 ) as runtime:
                     runtime.meter = clock
+                    quota.progress("Studio 7.29 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn")
                     previous = before.get("settings") or {}
                     if (opts.get("resume") and before.get("recovery")
                         and previous.get("writer") == opts.get("writer") == "gemini"):
@@ -1830,6 +1839,8 @@ def run(action: str, s: dict):
         )
     rows = [dict(name=state(folder(pid))["name"], message="Đang chờ", percent=0) for pid in ids]
     with mutex:
+        if any(not job["done"] for job in _install_jobs.values()):
+            raise ValueError("Đang cài thư viện. Chờ hoàn tất trước khi dựng phim.")
         if set(ids) & locked:
             raise ValueError("Dự án đang chạy. Đợi hoàn tất hoặc dừng tác vụ hiện tại.")
         for key in list(jobs):
@@ -1852,21 +1863,13 @@ def run(action: str, s: dict):
     return {"id": jid}
 
 
-@app.get("/api/voicebox/profiles")
-def voicebox_profiles(url: str = "http://127.0.0.1:17493"):
-    from tts_omnivoice import list_voicebox_profiles
-
-    return list_voicebox_profiles(url)
-
-
-@app.get("/api/cit/voices")
-def get_cit_voices():
-    from tts_omnivoice import list_cit_voices
-
-    return list_cit_voices(
-        os.getenv("CIT_TTS_BASE_URL", "http://127.0.0.1:8001"), os.getenv("CIT_TTS_API_KEY") or None
-    )
-
+@app.post("/api/voicebox/profiles")
+def voicebox_profiles():
+    from voicebox_local import voices, status
+    try:
+        return dict(ok=True, voices=voices(), **status())
+    except Exception as exc:
+        return dict(ok=False, voices=[], error=safe_error(exc), **status())
 
 
 @app.post("/api/project/{pid}/export-capcut")
@@ -2197,6 +2200,19 @@ def _pkg_version(name: str) -> str:
         return ""
 
 
+def _isolated_package(folder_name, package):
+    env = BASE / folder_name
+    py = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    if not py.is_file():
+        return ""
+    try:
+        result = subprocess.run([str(py), "-c", "from importlib.metadata import version; print(version("+repr(package)+"))"],
+                                capture_output=True, text=True, timeout=5)
+        return result.stdout.strip()[:80] if result.returncode == 0 else ""
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def _inspect_system_deps() -> dict:
     import shutil
 
@@ -2217,11 +2233,15 @@ def _inspect_system_deps() -> dict:
     vieneu_v = _pkg_version("vieneu")
     piper_pkg_v = _pkg_version("piper-tts")
     piper_model_ok = catalog()["piper"]
-    omni_v = _pkg_version("omnivoice")
-    torch_v = _pkg_version("torch")
+    isolated_omni = (BASE / ".venv_omnivoice" / "studio_clone.ready").is_file()
+    omni_v = _isolated_package(".venv_omnivoice", "omnivoice") if isolated_omni else ""
+    torch_v = _isolated_package(".venv_omnivoice", "torch") if omni_v else ""
+    vibe_isolated = _isolated_package(".venv_vibevoice", "vibevoice") if (BASE / ".venv_vibevoice" / "studio_vibevoice.ready").is_file() else ""
+    vibe_main = _pkg_version("vibevoice")
     from clone_dependency import transformer_conflicts
     clone_conflicts = transformer_conflicts()
-    cit_res = get_cit_voices()
+    from voicebox_local import status as voicebox_status
+    vb = voicebox_status()
 
     items = [
         {
@@ -2271,43 +2291,37 @@ def _inspect_system_deps() -> dict:
         {
             "id": "omnivoice",
             "name": "OmniVoice Clone (Nhân bản giọng)",
-            "installed": bool(omni_v and torch_v and not clone_conflicts),
+            "installed": bool(omni_v and torch_v),
             "version": ", ".join(
                 x for x in (omni_v and f"omnivoice {omni_v}", torch_v and f"torch {torch_v}") if x
             ),
-            "detail": "Dùng setup_clone_cpu.bat / setup_clone.bat và CHAY_STUDIO_CLONE.bat; cài trong môi trường riêng. " + "; ".join(clone_conflicts),
-            "can_install": False,
-            "can_update": False,
-        },
-        {
-            "id": "cit_tts",
-            "name": "CIT Voice Studio API (127.0.0.1:8001)",
-            "installed": bool(cit_res.get("ok")),
-            "version": f"{len(cit_res.get('voices') or [])} giọng" if cit_res.get("ok") else "Chưa kết nối",
-            "detail": "Mở app desktop CIT Voice Studio để dùng trực tiếp (hoặc dùng VieNeu-TTS thay thế).",
-            "can_install": False,
-            "can_update": False,
+            "detail": "Cài riêng .venv_omnivoice; sau khi cài chạy CHAY_STUDIO_CLONE.bat. Không sửa .venv chính. " + ("Xung đột môi trường hiện tại: " + "; ".join(clone_conflicts) if clone_conflicts else ""),
+            "can_install": True,
+            "can_update": True,
+            "bulk_install": False,
         },
         {
             "id": "vibevoice",
             "name": "Microsoft VibeVoice (github.com/microsoft/VibeVoice)",
-            "installed": bool(_pkg_version("vibevoice")),
-            "version": _pkg_version("vibevoice") or "Chưa cài (hoặc chạy API :8000)",
-            "detail": "Chạy VibeVoice API server riêng tại 127.0.0.1:8000; không cài chung Transformers với OmniVoice.",
-            "can_install": False,
-            "can_update": False,
+            "installed": bool(vibe_isolated or vibe_main),
+            "version": (vibe_isolated + " · môi trường riêng") if vibe_isolated else (vibe_main + " · thư viện cũ" if vibe_main else ""),
+            "detail": "Cài/cập nhật thư viện chính thức vào .venv_vibevoice. Giọng vẫn cần API VibeVoice tương thích đang chạy ở cổng 8000; cài thư viện không đồng nghĩa API đã chạy.",
+            "can_install": True,
+            "can_update": True,
+            "bulk_install": False,
         },
         {
             "id": "voicebox",
-            "name": "Voicebox Studio (github.com/jamiepine/voicebox)",
-            "installed": False,
-            "version": "API 127.0.0.1:17493",
-            "detail": "Mở app Voicebox hoặc chạy `python -m backend` tại 127.0.0.1:17493.",
-            "can_install": False,
-            "can_update": False,
+            "name": "Voicebox Studio (Offline)",
+            "installed": vb["installed"],
+            "version": "Backend riêng đang chạy" if vb["running"] else "Có bộ chạy" if vb["installed"] else "Chưa cài",
+            "detail": vb["detail"] + " Nút cài/cập nhật bộ chạy tương thích; tải model/profile qua setup_voicebox_offline.bat một lần.",
+            "can_install": True,
+            "can_update": True,
+            "bulk_install": False,
         },
     ]
-    missing_count = sum(1 for x in items if x["can_install"] and not x["installed"])
+    missing_count = sum(1 for x in items if x.get("bulk_install", True) and x["can_install"] and not x["installed"])
     return {"items": items, "missing_count": missing_count}
 
 
@@ -2316,16 +2330,25 @@ def get_system_deps():
     return _inspect_system_deps()
 
 
+def _windows_install_supported():
+    return os.name == "nt"
+
+
 @app.post("/api/system/install")
 async def start_system_install(req: Request):
     body = await req.json()
     target = str((body or {}).get("target") or "missing").strip()
-    if target not in ("missing", "all", "core", "ffmpeg", "vieneu", "piper", "omnivoice", "vibevoice"):
+    operation = str((body or {}).get("operation") or "install")
+    if operation not in ("install", "update") or target not in ("missing", "all", "core", "ffmpeg", "vieneu", "piper", "omnivoice", "vibevoice", "voicebox"):
         raise HTTPException(400, "Mục cài đặt không hợp lệ.")
-    if target in ("omnivoice", "vibevoice"):
-        raise HTTPException(400, "OmniVoice và VibeVoice cần môi trường riêng. Dùng setup_clone_cpu.bat + CHAY_STUDIO_CLONE.bat hoặc chạy VibeVoice API riêng.")
+    if target in ("omnivoice", "vibevoice", "voicebox") and not _windows_install_supported():
+        raise HTTPException(400, "Trình cài đặt môi trường riêng này dành cho Windows.")
+    if target == "omnivoice" and Path(sys.prefix).resolve() == (BASE / ".venv_omnivoice").resolve():
+        raise HTTPException(409, "Hãy mở Studio thường (CHAY_STUDIO.bat) để cập nhật môi trường clone không đang sử dụng.")
     jid = uuid4().hex
-    with _install_lock:
+    with mutex, _install_lock:
+        if any(not job["done"] for job in jobs.values()):
+            raise HTTPException(409, "Hãy dừng hoặc chờ phim đang xử lý hoàn tất trước khi cài thư viện.")
         if any(not job["done"] for job in _install_jobs.values()):
             raise HTTPException(409, "Đang cài một gói. Đợi tác vụ hoàn tất trước khi cài tiếp.")
         for k in list(_install_jobs):
@@ -2346,12 +2369,15 @@ async def start_system_install(req: Request):
             del job["logs"][: len(job["logs"]) - 300]
 
     def run_pip(args: list[str], label: str) -> bool:
+        return run_command([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *args], label)
+
+    def run_command(cmd, label):
         append_log(f"==> {label}...")
         job["message"] = label
-        cmd = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *args]
         proc = subprocess.Popen(
             cmd,
             cwd=BASE,
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
@@ -2373,7 +2399,7 @@ async def start_system_install(req: Request):
     def worker():
         try:
             deps = _inspect_system_deps()
-            missing_ids = {x["id"] for x in deps["items"] if x["can_install"] and not x["installed"]}
+            missing_ids = [x["id"] for x in deps["items"] if x.get("bulk_install", True) and x["can_install"] and not x["installed"]]
             targets = (
                 list(missing_ids)
                 if target == "missing"
@@ -2408,6 +2434,17 @@ async def start_system_install(req: Request):
                     except Exception as exc:
                         ok_all = False
                         append_log(f"[LỖI] Không tải được model Piper VAIS: {exc}")
+                elif t == "omnivoice":
+                    ok_all &= run_command(["cmd.exe", "/d", "/c", "setup_clone.bat", "auto"], "OmniVoice · môi trường riêng")
+                    append_log("Sau khi hoàn tất, chạy CHAY_STUDIO_CLONE.bat để dùng giọng OmniVoice.")
+                elif t == "vibevoice":
+                    ok_all &= run_command(["cmd.exe", "/d", "/c", "setup_vibevoice.bat", "auto"], "VibeVoice · môi trường riêng")
+                    append_log("Cần khởi động API VibeVoice tương thích riêng; chưa kiểm tra tổng hợp giọng.")
+                elif t == "voicebox":
+                    from voicebox_local import stop as stop_voicebox
+                    stop_voicebox()
+                    ok_all &= run_command(["powershell.exe", "-NoProfile", "-File", str(BASE / "setup_voicebox_offline.ps1"), "-RuntimeOnly", *(["-Update"] if operation == "update" else [])], "Voicebox · bộ chạy offline tương thích")
+                    append_log("Chạy setup_voicebox_offline.bat để tải model/import profile nếu chưa có.")
             job["done"] = True
             job["ok"] = bool(ok_all)
             job["message"] = (
@@ -2470,7 +2507,9 @@ def launch():
                 if not ip.startswith("127."):
                     print(f"Trên điện thoại mở http://{ip}:{port}")
     url = f"http://127.0.0.1:{port}"
-    print("Review Studio 7.25 ·", url)
+    print("Review Studio 7.29 ·", url)
+    print("Program directory:", BASE)
+    print("Gemini review <= 3.6; compact sentence repair enabled")
     if not a.no_browser:
         threading.Timer(1.3, lambda: webbrowser.open(url)).start()
     if os.name == "nt":

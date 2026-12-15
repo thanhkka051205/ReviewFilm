@@ -29,13 +29,13 @@ class Checks(unittest.TestCase):
                         model_policy="manual",
                         model="gemini-3.5-flash-lite",
                         writer_key="test",
-                        vision_model="gemini-3.8-flash",
+                        vision_model="gemini-3.6-flash",
                         vision=True,
                     )
                 )
                 self.assertEqual(not result.get("partial"), ok)
                 call = gen.call_args.kwargs
-                self.assertEqual(call["model"], "gemini-3.8-flash")
+                self.assertEqual(call["model"], "gemini-3.6-flash")
                 self.assertIn("dominant color", call["contents"][0])
                 self.assertNotRegex(call["contents"][0].lower(), r"\bred\b|dialogue|scene")
                 self.assertTrue(call["contents"][-1].inline_data.data.startswith(b"\xff\xd8"))

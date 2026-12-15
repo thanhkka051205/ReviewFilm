@@ -407,7 +407,7 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
 
     if llm_cfg.billing_mode == "free":
         return ""
-    if llm_cfg.billing_mode == "legacy" and llm_cfg.provider == "gemini" and llm_cfg.api_key:
+    if llm_cfg.billing_mode == "legacy" and not llm_cfg.studio_gemini_ceiling and llm_cfg.provider == "gemini" and llm_cfg.api_key:
         from config import build_gemini_model_candidates, split_api_keys
 
         keys = split_api_keys(llm_cfg.api_key) or [llm_cfg.api_key]
@@ -471,6 +471,7 @@ def _call_llm_json(
 ) -> dict:
     stage = "Kịch bản"
     for needle, title in (
+        ("Rút riêng lời bình", "Rút câu quá dài"),
         ("Dò ranh giới", "Lọc đầu và cuối phim"),
         ("Ghi lại các sự kiện", "Đọc phụ đề"),
         ("Ghép từng câu", "Ghép câu với cảnh"),
@@ -499,8 +500,16 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
     from config import extract_json_object, chat_json
     from studio_scene_ids import writer_contract
 
-    # Append after the cache lookup to preserve compatible V7 checkpoints.
-    rule, schema = writer_contract(user_prompt)
+    # Compact only the wire request, after cache lookup. Exact old checkpoints
+    # remain readable and are still validated against current source evidence.
+    compact = False
+    if quota.reference_job() and llm_cfg.studio_gemini_ceiling:
+        from fast_writer728 import prepare
+        before = len(system_prompt) + len(user_prompt)
+        system_prompt, user_prompt, compact = prepare(system_prompt, user_prompt, perspective=quota.perspective())
+        if compact:
+            quota.progress(f"Viết nhanh · prompt {before:,} → {len(system_prompt)+len(user_prompt):,} ký tự (chưa tính schema); giữ nguyên dữ kiện cảnh.")
+    rule, schema = writer_contract(user_prompt, compact=compact)
     system_prompt += rule
 
     active_provider = quota.current_provider(llm_cfg.provider)
@@ -833,7 +842,10 @@ def _story_bounds(cfg, clips, transcript, visual):
             mark,
         ):
             zones.append((t["start"], length))
-    if cfg.llm.api_key and (frames or edge) and not quota.economy():
+    short_reference = cfg.edit_profile == "lucia_story_v1" and cfg.llm.studio_gemini_ceiling and length <= 480
+    if short_reference:
+        quota.progress("Nguồn ngắn · lọc đầu/cuối bằng dấu hiệu cục bộ; giữ đoạn chưa chắc, không gọi AI riêng.")
+    if cfg.llm.api_key and (frames or edge) and not quota.economy() and not short_reference:
         try:
             response = _call_llm_json(
                 cfg.llm,
@@ -865,6 +877,73 @@ def _story_bounds(cfg, clips, transcript, visual):
             if cfg.edit_profile == "lucia_story_v1":
                 quota.warn("Lọc đầu/cuối tạm không khả dụng; giữ nguyên cảnh có thể chứa nội dung.")
     return sorted(set(zones))
+
+
+def _compact_grounded_row(cfg, row, clip, names, previous_text, cancel_event):
+    """Short, local rewrite. Never slice words or relax the evidence/time budget.
+
+    Retain the original group response for resume; invalidate only unsuccessful
+    compact replies. A compact result must independently pass scene validation.
+    """
+    from source_context import references, validate_rows
+    from studio_scene_ids import bind_scene
+    from script_quality import canonical
+    limit = int(clip.get("max_words", 27))
+    cid = clip["clip_index"]
+    refs = references(clip)
+    # This exact window and validated quote are the only new-event evidence.
+    local = {k: clip[k] for k in ("clip_index", "max_words", "dialogue_context", "visual_description") if k in clip}
+    local["evidence_ids"] = list(refs)
+    local["max_words"] = limit
+    base_prompt = (
+        "Rút riêng lời bình thành đúng một câu kể ngôi ba, dễ đọc. "
+        "Chỉ dùng dữ kiện của cảnh được cung cấp. Giữ đúng chủ thể, tên, hành động, phủ định và kết quả. "
+        "Không thêm tình tiết hoặc lấy dữ kiện từ lời trước. Không chép số mốc giờ vào lời. "
+        "Trả JSON segments gồm một narration_text và evidence_id của chính cảnh. "
+        "Đếm tiếng cách nhau bằng khoảng trắng trước khi trả lời. "
+        f"Ngôn ngữ lời đọc: {cfg.script_language}."
+    )
+    for attempt in range(2):
+        check_cancelled(cancel_event)
+        target = max(1, limit - (2 if not attempt else 4))
+        request = {
+            "available_clips": [local], "previous_text": previous_text[-350:],
+            "draft_text": row["narration_text"], "draft_evidence": row.get("evidence", ""),
+            "target_total_words": target,
+            "repair": (f"Cảnh {cid}: tối đa {limit} tiếng, mục tiêu không quá {target} tiếng. "
+                       + ("Giữ một mệnh đề chính. Bỏ toàn bộ từ dẫn và ý phụ; không bỏ phủ định. " if attempt else "Bỏ từ đệm và ý lặp. ")
+                       + "Chỉ trả câu đã đếm tiếng, không giải thích."),
+        }
+        body = json.dumps(request, ensure_ascii=False)
+        cache_key = [cfg.llm.provider, cfg.llm.base_url, cfg.llm.model, cfg.llm.temperature, base_prompt, body]
+        quota.progress(f"Rút riêng cảnh {cid} · {len(row['narration_text'].split())}/{limit} tiếng · lần {attempt+1}/2")
+        try:
+            # The second compact attempt may try a different eligible Auto model.
+            with quota.alternate_repair(attempt > 0):
+                result = _call_llm_json(cfg.llm, base_prompt, body)
+            segments = result.get("segments")
+            if not isinstance(segments, list) or len(segments) != 1 or not isinstance(segments[0], dict):
+                raise ValueError("Cần đúng một câu rút gọn.")
+            replacement = dict(segments[0])
+            if not isinstance(replacement.get("narration_text"), str):
+                raise ValueError("Thiếu lời dẫn narration_text.")
+            replacement["narration_text"] = _sanitize_for_tts_and_platform(canonical(replacement["narration_text"], names), cfg.script_language)
+            bind_scene(replacement, [clip], True)
+            validate_rows([replacement], [clip])
+            # Old shot/word anchors may refer to text removed by the rewrite.
+            clean = {k: v for k, v in row.items() if k in ("emotion_tag", "voice_id", "pause_ms")}
+            clean.update({k: replacement[k] for k in ("narration_text", "clip_indices", "evidence", "evidence_id") if k in replacement})
+            quota.progress(f"Cảnh {cid} đã rút còn {len(clean['narration_text'].split())}/{limit} tiếng · giữ các câu khác")
+            return clean
+        except (quota.QuotaStop, RenderCancelledError, quota.ScriptPause):
+            raise
+        except Exception as exc:
+            quota.invalidate("ai", cache_key)
+            if not isinstance(exc, (ValueError, TypeError, KeyError, AttributeError)) and not quota.retryable(exc):
+                raise
+            if attempt:
+                raise quota.ScriptPause("Viết lời", f"Cảnh {cid} chưa rút được câu đúng căn cứ trong {limit} tiếng sau hai lượt sửa riêng; không cắt cụt lời.") from exc
+    raise AssertionError("unreachable")
 
 
 def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
@@ -909,7 +988,8 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             else []
         )
 
-    size = 7 if cfg.grounded else 14
+    event_mode = bool(all_clips) and all(c.get("event729") for c in all_clips)
+    size = (5 if event_mode else 7) if cfg.grounded else 14
     pending = [(pos, all_clips[pos : pos + size], 0) for pos in range(0, len(all_clips), size)]
     transport_failures = 0
     while pending:
@@ -955,6 +1035,16 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             if cfg.script_language == "vi":
                 prompt += " narration_text chỉ chứa tiếng Việt dễ đọc. Phiên âm tên theo tác phẩm. Giữ chữ nguồn chỉ trong evidence."
 
+        if event_mode:
+            from story_engine729 import CORE as event_core, enrich
+            from fast_writer728 import GENRE
+            prompt = event_core + "\n" + GENRE.get(cfg.content_type, GENRE["movie_review"]) + guidance(perspective, focus) + "\nStory engine 7.29 · Giữ các mốc nguồn và tên đã xác nhận. "
+            group = [enrich(c) for c in group]
+            request = {k:v for k,v in request.items() if k not in ("instructions","task","review_style_guidance")}
+            request["available_clips"] = group
+            if isinstance(request.get("source_analysis"), dict):
+                prompt += "\n" + request["source_analysis"].get("instruction", "")
+            request["target_total_words"] = min(budget,sum(c["aim_words"] for c in group))
         allowed = {c["clip_index"] for c in group}
         block = str(min(allowed)) if len(group) == 1 else f"{min(allowed)}–{max(allowed)}"
         quota.units("write", i, len(all_clips), span=len(group))
@@ -1004,17 +1094,43 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
                 if len(group) >= 5 and (ids[0] not in sorted(allowed)[:2] or ids[-1] not in sorted(allowed)[-2:]):
                     raise ValueError("Bỏ sót nhiều cảnh hoặc phần kết.")
                 if cfg.grounded:
-                    from source_context import validate_rows
+                    from source_context import NarrationLengthError, validate_rows
 
                     for row in rows:
                         row["narration_text"] = _sanitize_for_tts_and_platform(
                             row["narration_text"], cfg.script_language
                         )
-                    validate_rows(rows, group)
                     if len(group) >= 4 and len(ids) < len(group) // 2:
                         raise ValueError("Thiếu mạch truyện ở giữa. Chọn đủ các sự kiện có căn cứ.")
+                    compacted = False
+                    if cfg.edit_profile == "lucia_story_v1":
+                        too_long = []
+                        for idx, row in enumerate(rows):
+                            try:
+                                validate_rows([row], group)
+                            except NarrationLengthError as exc:
+                                too_long.append((idx, next(c for c in group if c["clip_index"] == exc.scene_id)))
+                        # Check every other row first. Only length-only defects use the fast path.
+                        if event_mode and too_long:
+                            from story_engine729 import repair_rows
+                            rows = repair_rows(cfg, rows, too_long, names, request["previous_text"], cancel_event, _call_llm_json)
+                            response["segments"] = rows
+                            compacted = True
+                        for idx, clip in ([] if event_mode else too_long):
+                            prior_text = " ".join(x["narration_text"] for x in (out + rows[:idx])[-3:])
+                            rows[idx] = _compact_grounded_row(cfg, rows[idx], clip, names, prior_text, cancel_event)
+                            compacted = True
+                        validate_rows(rows, group)
+                        if compacted:
+                            notes["checks"].append(f"Cảnh {block}: rút riêng {len(too_long)} câu vượt giới hạn, giữ nguyên các câu khác.")
+                            # Overwrite the original raw cache only after all rows pass.
+                            quota.invalidate("ai", split_key)
+                            quota.cache("ai", split_key, lambda: response)
+                    else:
+                        validate_rows(rows, group)
                 if attempt and "repair" in request:
                     # Only validated repairs can replace the failed original on resume.
+                    quota.invalidate("ai", split_key)
                     quota.cache("ai", split_key, lambda: response)
                 break
             except (quota.QuotaStop, RenderCancelledError, quota.ScriptPause):
@@ -1022,6 +1138,10 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
             except Exception as exc:
                 quota.invalidate("ai", [*split_key[:-1], body])
                 if quota.retryable(exc):
+                    if cfg.edit_profile == "lucia_story_v1" and cfg.llm.studio_gemini_ceiling and quota.transport_error(exc):
+                        # Router already exhausted eligible routes/time budget. A server
+                        # outage is not repaired by recursively splitting healthy scenes.
+                        raise quota.ScriptPause("Viết lời", f"Các model khả dụng đang lỗi/chờ quá lâu ở cảnh {block}. Giữ nguyên phần đã viết; tiếp tục khi API hoạt động.") from exc
                     transport_failures += 1
                     reason = "Mất kết nối, quá thời gian hoặc JSON bị ngắt"
                     if transport_failures >= 2 and (len(group) <= 1 or depth >= 3):
@@ -1038,7 +1158,7 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
                             + '. Ví dụ trường hợp lệ ' + json.dumps({"clip_indices": [min(allowed)]})
                             + (". Ưu tiên evidence_id từ danh sách mỗi cảnh; không chép trường evidence khi dùng mã." if cfg.edit_profile == "lucia_story_v1" else "")
                         )
-                        if cfg.grounded and len(group) == 1:
+                        if cfg.grounded and not event_mode and len(group) == 1:
                             request["repair"] = (
                                 f"Sửa riêng cảnh {block}. Studio đã giữ mã cảnh. "
                                 "Trả một phần tử trong segments gồm narration_text và evidence_id."
@@ -1192,6 +1312,8 @@ def editorial_details(raw, text, indices, language):
     result = {**details(raw, text), "original": text, "genre": raw.get("_genre", "")}
     if raw.get("evidence"):
         result["evidence"] = str(raw["evidence"])[:360]
+    if raw.get("_event729"):
+        result.update(event729=True, evidence_id=raw.get("evidence_id", ""), support_ids=raw.get("support_ids", []), angle_ids=raw.get("angle_ids", []))
     parts = raw.get("parts")
     if not isinstance(parts, list) or not 2 <= len(parts) <= 3:
         return result
@@ -1296,7 +1418,7 @@ def load_source_dialogue(cfg, cancel_event=None):
                     )
 
             lines = quota.cache(
-                "asr", [stamp.st_mtime_ns, stamp.st_size, cfg.whisper_model, cfg.dialogue_lang, "v7"], recognize
+                "asr", [stamp.st_mtime_ns, stamp.st_size, cfg.whisper_model, cfg.dialogue_lang, "v7"], recognize, reuse=True
             )
             asr_lang = _detect_transcript_language(lines) if lines else "unknown"
             lang_mismatch = bool(
@@ -1351,6 +1473,15 @@ def generate_review_script(
         raise ValueError("Không còn dữ kiện sau khi lọc trailer. Hãy xem lại vùng cắt.")
     if not clips:
         raise ValueError("Không còn cảnh để kể. Kiểm tra lại các vùng loại trừ.")
+    from story_engine729 import enabled as event_enabled, group_windows, word_budget
+    event_mode = event_enabled(cfg)
+    event_members = {}
+    if event_mode:
+        old_count = len(clips)
+        combined, visual_descriptions, event_members = group_windows(clips, visual_descriptions, transcript or [], cfg.clips.max_clip_sec)
+        clips[:] = combined
+        (cfg.output_dir / "event_map729.json").write_text(json.dumps({"version":"event729","source_windows":old_count,"events":event_members},ensure_ascii=False,indent=2),encoding="utf-8")
+        quota.progress(f"Mạch sự kiện 7.29 · {old_count} cửa sổ hình → {len(clips)} vùng kể; giữ mốc gốc và thoại.")
     (cfg.output_dir / "clips.json").write_text(
         json.dumps([c.to_dict() for c in clips], ensure_ascii=False), encoding="utf-8"
     )
@@ -1387,10 +1518,13 @@ def generate_review_script(
         if shot_map:
             from smart_review import shot_ranges, sample_times
             summary_item["shot_ranges"] = shot_ranges(c.start,c.end,shot_map.get("boundaries",[]))
-            summary_item["sample_times_sec"] = sample_times(c.start,c.end,shot_map.get("boundaries",[]))
+            summary_item["sample_times_sec"] = (sorted({t for m in event_members[c.index] for t in sample_times(m["start"],m["end"],shot_map.get("boundaries",[]))}) if event_mode else sample_times(c.start,c.end,shot_map.get("boundaries",[])))
         if source_analysis.get("kind") in ("probable_review","declared_dubbed"):
             summary_item["source_audio_role"] = "Lời dẫn nguồn; không phải lời thoại nhân vật"
-        if cfg.grounded:
+        if event_mode:
+            aim, hard = word_budget(c.duration,cfg.omnivoice.speed)
+            summary_item.update(event729=True, event_members=[m["id"] for m in event_members[c.index]], aim_words=aim, max_words=hard)
+        elif cfg.grounded:
             if cfg.edit_profile == "lucia_story_v1":
                 summary_item["max_words"] = max(2, min(26, int(max(0.25, c.duration - cfg.omnivoice.sentence_pause_ms / 1000) * 3.15 * min(cfg.omnivoice.speed or 1.0, 1.3))))
             else:
@@ -1526,6 +1660,10 @@ def generate_review_script(
     raw_segments = _write_blocks(cfg, system_prompt, payload, target_words, cancel_event)
     notes = json.loads((cfg.output_dir / "story_notes.json").read_text(encoding="utf-8"))
     notes["edit_profile"] = cfg.edit_profile
+    if event_mode:
+        notes["story_engine729"] = True
+        notes["original_scene_count"] = sum(len(x) for x in event_members.values())
+        notes["checks"].append("Mạch sự kiện: trích dẫn đã kiểm tra thuộc vùng nguồn; ngữ nghĩa và chủ thể vẫn cần đối chiếu. Thời lượng theo WAV, SRT trong đoạn ước lượng nếu chưa có mốc ASR.")
     if cfg.grounded:
         notes["grounded"] = True
         notes["scene_count"] = len(clip_map)
@@ -1611,7 +1749,7 @@ def generate_review_script(
                 voice_id=raw.get("voice_id")
                 if cfg.multi_voice_dialogue and raw.get("voice_id") in available_voices
                 else "default",
-                pause_ms=(min(max(300, cfg.omnivoice.sentence_pause_ms), pause_length(raw.get("pause_ms"), cfg.omnivoice.sentence_pause_ms))
+                pause_ms=(cfg.omnivoice.sentence_pause_ms if event_mode else min(max(300, cfg.omnivoice.sentence_pause_ms), pause_length(raw.get("pause_ms"), cfg.omnivoice.sentence_pause_ms))
                           if is_reference else pause_length(raw.get("pause_ms"), cfg.omnivoice.sentence_pause_ms)),
                 editorial=editorial_details(raw, text, indices, cfg.script_language),
             )
@@ -1639,20 +1777,35 @@ def generate_review_script(
             _audit_and_refine_segments(
                 cfg, group, clip_map, lore_context, cancel_event, known_cast=notes.get("cast") or []
             )
-        elif has_generic or has_slow_open:
-            _audit_and_refine_segments(
-                cfg, group, clip_map, lore_context, cancel_event, known_cast=notes.get("cast") or []
-            )
+        elif (has_generic or has_slow_open) and not event_mode:
+            if not (cfg.edit_profile == "lucia_story_v1" and cfg.llm.studio_gemini_ceiling and not cfg.ai_audit):
+                _audit_and_refine_segments(
+                    cfg, group, clip_map, lore_context, cancel_event, known_cast=notes.get("cast") or []
+                )
+            else:
+                notes["checks"].append("Viết nhanh: giữ lời đã qua kiểm tra dữ kiện; chưa rà lại tên/hook bằng AI chuyên sâu.")
             if any(GENERIC_FORBIDDEN_RE.search(s.narration_text) for s in group):
                 notes["checks"].append(
                     "Đối chiếu danh tính ở đoạn "
                     + ", ".join(str(s.segment_id) for s in group if GENERIC_FORBIDDEN_RE.search(s.narration_text))
                     + ". Giữ mô tả khi chưa rõ tên."
                 )
-    segments = _deduplicate_adjacent_sentences(segments)
-    segments = _trim_edge_credit_segments(segments, clip_map)
+    if not event_mode:
+        segments = _deduplicate_adjacent_sentences(segments)
+        segments = _trim_edge_credit_segments(segments, clip_map)
+    else:
+        # Do not merge unrelated evidence IDs or delete a similar-looking clause:
+        # similar words may describe different actions or negations.
+        for prev, cur in zip(segments, segments[1:]):
+            if prev.narration_text.casefold() == cur.narration_text.casefold():
+                notes["checks"].append(f"Đoạn {cur.segment_id}: lời trùng đoạn trước, xem lại sự kiện.")
     if cfg.ai_audit:
         _critic_and_rewrite_segments(cfg, segments, clip_map, lore_context, cancel_event, notes=notes)
+    if event_mode and segments:
+        from story_engine729 import story_report
+        report = story_report(segments, clip_map)
+        (cfg.output_dir / "story_qa729.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+        notes["checks"].extend(report["warnings"])
     for seg in segments:
         seg.estimated_duration_sec = round(len(seg.narration_text.split()) / words_per_sec, 3)
 
@@ -1660,6 +1813,7 @@ def generate_review_script(
         if seg.editorial.get("original") != seg.narration_text:
             seg.editorial.pop("parts", None)
             seg.editorial.pop("pivot", None)
+            seg.editorial.pop("angle_ids", None)
             seg.editorial["original"] = seg.narration_text
         for cid in seg.clip_indices:
             clip_map[cid]["people"] = seg.editorial.get("people", "")

@@ -28,6 +28,7 @@ class Runtime:
     transport_accounts: dict = field(default_factory=dict)
     transport_lanes: dict = field(default_factory=dict)
     transport_counts: dict = field(default_factory=dict)
+    successful_routes: dict = field(default_factory=dict)
 
 
 _active = ContextVar("studio_job", default=None)
@@ -53,6 +54,21 @@ _active_key = ContextVar("studio_active_key", default=None)
 _active_provider = ContextVar("studio_active_provider", default=None)
 _active_base_url = ContextVar("studio_active_base_url", default=None)
 _request_deadline = ContextVar("studio_request_deadline", default=None)
+_alternate_repair = ContextVar("studio_alternate_repair", default=False)
+
+
+@contextmanager
+def alternate_repair(enabled):
+    token = _alternate_repair.set(bool(enabled))
+    try:
+        yield
+    finally:
+        _alternate_repair.reset(token)
+
+
+def perspective():
+    job = _active.get()
+    return job.settings.get("perspective", "story") if job else "story"
 
 
 def reference_job():
@@ -532,9 +548,16 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
         local = False
         name = "Google Gemini" if provider == "gemini" else "OpenAI"
 
+    from config import studio_gemini_allowed
+    cap = getattr(cfg, "studio_gemini_ceiling", False) or getattr(cfg, "billing_mode", "legacy") != "legacy"
     requested_model = model or cfg.model
+    if cap and not studio_gemini_allowed(requested_model, google_only=provider == "gemini"):
+        if getattr(cfg, "studio_gemini_ceiling", False):
+            requested_model = "auto"
+        else:
+            raise ValueError("Model vượt giới hạn Gemini 3.6, không phù hợp nhóm giá/tác vụ. Chọn Auto.")
     restricted = getattr(cfg, "billing_mode", "legacy") != "legacy"
-    if not restricted and (not auto_fallback or (
+    if not restricted and not (cap and (provider == "gemini" or requested_model == "auto")) and (not auto_fallback or (
         provider not in ("gemini", "openai")
         and len(split_api_keys(cfg.api_key) or [""]) <= 1
         and not getattr(cfg, "fallback_openai_key", None)
@@ -608,11 +631,44 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", cand_model, key, False, key_label)
                 )
 
+    if cap:
+        candidates = [c for c in candidates if studio_gemini_allowed(c[3], google_only=c[0] == "gemini")]
+        if not auto_fallback and requested_model != "auto":
+            candidates = [c for c in candidates if c[0] == provider and c[3] == requested_model]
+        if not candidates:
+            raise ValueError("Không có model phù hợp giới hạn Gemini 3.6 trở xuống và nhóm chi phí đã chọn.")
     j = _active.get()
     stop = j.stop if j else None
+    # Sticky Auto is scoped to one job and current billing/provider credentials.
+    # Reorder ONLY candidates which passed the current capability/price filters.
+    auto = j is not None and str(requested_model or "").strip().lower() == "auto"
+    vision = bool(re.search(r"đọc (?:lại cảnh|hình|ảnh)|quét hardsub", stage, re.I))
+    scope = (provider, base, getattr(cfg, "billing_mode", "legacy"),
+             hashlib.sha256(str(cfg.api_key or "").encode()).digest(),
+             hashlib.sha256(str(getattr(cfg,"fallback_openai_key",None) or "").encode()).digest(),
+             hashlib.sha256(str(getattr(cfg,"fallback_gemini_key",None) or "").encode()).digest())
+    slot = (scope, vision)
+    def route_identity(c):
+        return (c[0], c[2], c[3], hashlib.sha256(str(c[4] or "").encode()).digest())
+    preferred = (j.successful_routes.get(slot) or
+                 (j.successful_routes.get((scope, True)) if not vision else None)) if auto else None
+    if preferred and not any(route_identity(c)[:3] == preferred[:3] for c in candidates):
+        preferred = None
+    if preferred:
+        candidates.sort(key=lambda c: 0 if route_identity(c) == preferred else
+                        1 if route_identity(c)[:3] == preferred[:3] else 2)
+    if auto and preferred and _alternate_repair.get():
+        # A second semantic repair may try a different eligible model once.
+        # Keep the original as fallback; do not globally block a healthy model.
+        candidates.sort(key=lambda c: route_identity(c)[:3] == preferred[:3])
+        _report(j, f"{stage} · Thử model hợp lệ khác cho lần sửa cuối.")
     fast_recovery = reference_job() and str(requested_model or "").lower() == "auto"
     optional = stage == "Lọc đầu và cuối phim"
-    deadline = time.monotonic() + (30 if optional else 110) if fast_recovery else None
+    compact = stage == "Rút câu quá dài"
+    # Give the next model a chance even after a slow upstream timeout.
+    per_attempt = (12 if optional else 16 if compact else 22 if vision else 32) if cap else (18 if optional else 45)
+    total_budget = (28 if optional else 45 if compact else 90 if vision else 105) if cap else (30 if optional else 110)
+    deadline = time.monotonic() + total_budget if fast_recovery else None
     transport_failures = 0
 
     def model_notice(identity, text):
@@ -622,7 +678,9 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
 
     if j and candidates:
         route = tuple(dict.fromkeys((c[1], c[3]) for c in candidates))
-        mode = "Auto · mới nhất trước" if str(requested_model).lower() == "auto" else "Ưu tiên thủ công"
+        mode = ("Auto · giữ model vừa thành công" if preferred else "Auto · mới nhất trước") if str(requested_model).lower() == "auto" else "Ưu tiên thủ công"
+        if auto and preferred and _alternate_repair.get():
+            mode = "Auto · sửa riêng, thử model khác"
         if restricted:
             from model_access import MODES
             mode += " · " + MODES[cfg.billing_mode]
@@ -692,7 +750,7 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
             t_m = _active_model.set(cand_model)
             t_k = _active_key.set(key)
             call_t0 = time.monotonic()
-            t_deadline = _request_deadline.set(min(deadline, call_t0 + (18 if optional else 45)) if fast_recovery else None)
+            t_deadline = _request_deadline.set(min(deadline, call_t0 + per_attempt) if fast_recovery else None)
             try:
                 def bounded_call():
                     if fast_recovery and time.monotonic() >= _request_deadline.get():
@@ -712,6 +770,11 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     j.transport_counts.pop(lane, None)
                     j.transport_accounts.pop(account, None)
                     j.transport_lanes.pop(lane, None)
+                if auto:
+                    identity = (cand_prov, cand_base, cand_model, account[1])
+                    if res and j.successful_routes.get(slot) != identity:
+                        j.successful_routes[slot] = identity
+                        _report(j, f"{stage} · Giữ {cand_model} ({key_label}) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.")
                 if j is not None and cand_prov == "gemini":
                     j.settings["_last_gemini_model"] = cand_model
                 with _guard:
@@ -761,7 +824,9 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     j.transport_counts[lane] = (count, now if count == 1 else since)
                     # Two separate service faults, or one timeout, indicate an
                     # unhealthy route; avoid re-hitting every API key per block.
-                    timed_out = isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower() or "timed out" in str(exc).lower()
+                    timed_out = (isinstance(exc, TimeoutError) or "timeout" in type(exc).__name__.lower()
+                                 or "timed out" in str(exc).lower()
+                                 or (cap and now-call_t0 >= per_attempt*0.88))
                     if count >= 2 or timed_out:
                         j.transport_lanes[lane] = now + 180
                         j.transport_counts.pop(lane, None)

@@ -45,12 +45,15 @@ class Recovery720(unittest.TestCase):
             with quota.session({'ai_rpm':0},notify=messages.append):
                 quota.ai_call(cfg,'Kịch bản',lambda: seen.append(quota.current_model()) or {'ok':True})
                 quota.ai_call(cfg,'Kịch bản',lambda: {'ok':True})
+                quota.ai_call(cfg,'Kịch bản',lambda: {'ok':True})
         self.assertEqual(seen,['gemini-3.5-flash-lite'])
         text='\n'.join(messages)
         self.assertIn('Bỏ qua gemini-4-neon',text)
         self.assertIn('daily',text)
         self.assertNotIn(key,text)
-        self.assertEqual(sum('Thứ tự ứng viên' in x for x in messages),1)
+        # One initial route and one changed sticky route; no per-call repetition.
+        self.assertEqual(sum('Thứ tự ứng viên' in x for x in messages),2)
+        self.assertEqual(sum('giữ model vừa thành công' in x for x in messages),1)
 
     def test_speed_is_locked_at_source_rate(self):
         from pydantic import ValidationError

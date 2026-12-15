@@ -29,8 +29,9 @@ def auto_audit(cfg,tl,progress=None,stop=None,*,allow_retake=False):
     import numpy as np
     out=cfg.output_dir/'speech_audit724.json'
     lines=tl.script.segments
+    event=bool(tl.script.notes.get('story_engine729'))
     def signature():
-        return [cfg.whisper_model,tl.script.language,[[s.segment_id,s.narration_text,digest(s.audio_path)] for s in tl.script.segments]]
+        return [cfg.whisper_model,tl.script.language,[[s.segment_id,s.narration_text,digest(s.audio_path)] for s in tl.script.segments]] + (['align729'] if event else [])
     check_cancelled(stop)
     sig=signature()
     try:
@@ -43,7 +44,7 @@ def auto_audit(cfg,tl,progress=None,stop=None,*,allow_retake=False):
         # Never initiate an unexpected multi-GB model download during export.
         engine=WhisperModel(cfg.whisper_model,device='cpu',compute_type='int8',local_files_only=True)
         if progress:progress(0,'Nghe lại WAV bằng Whisper cục bộ')
-        rows=verify_narration(cfg,tl,progress,cancel_event=stop,local_files_only=True,engine=engine)
+        rows=verify_narration(cfg,tl,progress,cancel_event=stop,local_files_only=True,engine=engine,**({"align_words":True} if event else {}))
         report.update(status='checked',differences=rows)
     except RenderCancelledError:raise
     except Exception as exc:
@@ -77,7 +78,7 @@ def auto_audit(cfg,tl,progress=None,stop=None,*,allow_retake=False):
                     fixed=temp/'exact.wav';sf.write(fixed,np.pad(wav[:n],(0,max(0,n-len(wav)))),sr)
                     new.audio_path=str(fixed);new.actual_audio_sec=n/sr
                     new.sub_timings=[{**x,'end_offset':min(new.actual_audio_sec,x['end_offset'])} for x in new.sub_timings if x['start_offset']<new.actual_audio_sec]
-                    after_rows=verify_narration(trial_cfg,SimpleNamespace(script=single),cancel_event=stop,local_files_only=True,engine=engine)
+                    after_rows=verify_narration(trial_cfg,SimpleNamespace(script=single),cancel_event=stop,local_files_only=True,engine=engine,**({"align_words":True} if event else {}))
                     after_row=after_rows[0] if after_rows else None
                     after=error_rate(after_row[1],after_row[2])[0] if after_row else 0
                     if after>=before or before-after<.15:continue
@@ -90,6 +91,7 @@ def auto_audit(cfg,tl,progress=None,stop=None,*,allow_retake=False):
             except RenderCancelledError:raise
             except Exception as exc:warn('Không đọc lại được câu '+str(old.segment_id)+'; giữ nguyên WAV.')
         report['differences']=list(remaining.values())
+    if event:report['aligned_ids']=[s.segment_id for s in tl.script.segments if s.editorial.get('timing_basis')=='asr_exact_lexical_match']
     report['signature']=signature()
     report['status']='differences' if report['differences'] else 'checked_no_differences'
     report['suspect_count']=len(report['differences'])

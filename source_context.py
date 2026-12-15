@@ -202,6 +202,13 @@ def references(clip):
     }
 
 
+class NarrationLengthError(ValueError):
+    """Only raised after the scene ID and local evidence have been validated."""
+    def __init__(self, scene_id, limit, actual):
+        self.scene_id, self.limit, self.actual = scene_id, limit, actual
+        super().__init__(f"Cảnh {scene_id} cần một câu gọn, tối đa {limit} tiếng.")
+
+
 def validate_rows(rows, group):
     """A citation has to exist in this shot's timed lines or its visual record, never in the synopsis."""
     available = {s["clip_index"]: s for s in group}
@@ -233,9 +240,12 @@ def validate_rows(rows, group):
         ):
             raise ValueError(f"Cảnh {cid} cần trích nguyên văn dữ kiện ở chính cảnh này.")
         max_words = clip.get("max_words", 27)
-        if len(text.split()) > max_words or re.search(r"[!?…]\s+|\.\s+(?=[A-ZÀ-Ỹ])", text):
-            raise ValueError(f"Cảnh {cid} cần một câu gọn, tối đa {max_words} tiếng.")
+        if len(text.split()) > max_words or (not clip.get("event729") and re.search(r"[!?…]\s+|\.\s+(?=[A-ZÀ-Ỹ])", text)):
+            raise NarrationLengthError(cid, max_words, len(text.split()))
         if not re.search(r"[^\W\d_]", text):
             raise ValueError(f"Cảnh {cid} thiếu lời kể.")
         row["clip_indices"] = [cid]
         row.pop("parts", None)
+        if clip.get("event729"):
+            from story_engine729 import validate_support
+            validate_support(row, clip)

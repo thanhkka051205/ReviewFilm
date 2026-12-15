@@ -1,4 +1,4 @@
-﻿REVIEW STUDIO 7.22: Xem HUONG_DAN_NANG_CAP_7_22.md để cập nhật và tiếp tục tự động. Các mục 7.2 dưới đây là tài liệu lịch sử.
+﻿REVIEW STUDIO 7.27: Xem HUONG_DAN_NANG_CAP_7_27.md để cập nhật và tiếp tục tự động. Các mục 7.2 dưới đây là tài liệu lịch sử.
 
 REVIEW STUDIO 7.2   |   HƯỚNG DẪN WINDOWS
 
@@ -42,7 +42,7 @@ Cài Python 3.12 x64 nếu chưa có Python. Giải nén và mở run_ui.bat. T�
 BẮT ĐẦU VỚI GIỌNG MIỄN PHÍ TRÊN CPU
 • Mở Giọng đọc, chọn thể loại để nghe mẫu. Chọn Giọng có sẵn rồi VieNeu-TTS v3 Turbo. Dùng Tạo mẫu mới để kiểm tra thực tế trên máy. Thử Nano nếu muốn so sánh hiệu năng và chất giọng.
 • Muốn dùng giọng của bạn, chọn Nhân bản. Dùng một giọng rõ, 3–8 giây, không nhạc, không tiếng vọng. Chỉ nhân bản giọng được phép dùng. Không cần chạy setup_clone.bat cho VieNeu.
-• Đã có giọng trong CIT Desktop thì mở CIT và bật API trên máy. Chọn Kết nối CIT rồi Nạp giọng CIT. Kiểm tra đúng tên giọng. Không cần mở CIT Desktop khi chọn Turbo hoặc Nano cục bộ.
+• Voicebox Offline: chạy setup_voicebox_offline.bat một lần, chọn model và nhập profile ZIP nếu có. Mở Studio, chọn Voicebox Offline và nạp giọng. Không cần CIT Desktop.
 • Có bản thuyết minh hoàn chỉnh thì dùng Bản thu ngoài. Chọn đúng một tập, tải bản thu và SRT của chính bản thu. Không dùng SRT thoại phim cho bước này. Để trống SRT nếu muốn căn bằng Whisper.
 • Với tên riêng, mỗi người một dòng. Ví dụ 王林 | Vương Lâm hoặc 五条悟 | Gojo Satoru | Gô jô Sa tô ru. Cột cuối chỉ dùng khi đọc.
 
