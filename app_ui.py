@@ -1,4 +1,4 @@
-"""Review Studio 7.30 starts the new interface. Classic is still available separately."""
+"""Review Studio 7.31 starts the new interface. Classic is still available separately."""
 
 from pathlib import Path
 import json

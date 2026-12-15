@@ -13117,3 +13117,502 @@ ValueError: Cần kiểm tra và lưu cảnh cho câu 1, 6, 8, 12, 25, 26, 27, 2
 [19:10:52] [INFO] [Pháp sư tiễn táng tập 1] 83% · Đang dựng đoạn 27/27
 [19:10:52] [INFO] [Pháp sư tiễn táng tập 1] 83% · Đang ghép timeline và kiểm tra thời lượng
 [19:11:16] [INFO] [Tiến trình] QA cuối: khung hình, thời lượng, A/V và thứ tự nguồn đã kiểm tra; nội dung xem trong báo cáo.
+[19:42:13] [INFO] [Kyoufu Collector Tập 1 VietSub HD - Animet] 1% · Chuẩn bị
+[19:42:13] [INFO] [Tiến trình] Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn
+[19:42:13] [INFO] [Tiến trình] Preset anime TikTok · Auto · không bắt duyệt từng mục
+[19:42:13] [INFO] [Kyoufu Collector Tập 1 VietSub HD - Animet] 10% · Kiểm tra phụ đề nhúng trong video gốc
+[19:42:14] [INFO] [Kyoufu Collector Tập 1 VietSub HD - Animet] 55% · Quét chữ hardsub trên 501 khung hình
+[19:43:46] [INFO] [Tiến trình] Quét hardsub 1–12 · Auto · mới nhất trước · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[19:43:46] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash · Lượt 1
+[19:43:48] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash (khóa 1) giới hạn (rate), chuyển luân phiên...
+[19:43:48] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash · Lượt 2
+[19:43:48] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash (khóa 2) giới hạn (rate), chuyển luân phiên...
+[19:43:48] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash · Lượt 3
+[19:43:49] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash (khóa 3) giới hạn (rate), chuyển luân phiên...
+[19:43:49] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash · Lượt 4
+[19:43:50] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.6-flash (khóa 4) giới hạn (rate), chuyển luân phiên...
+[19:43:50] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.5-flash-lite · Lượt 5
+[19:43:54] [INFO] [Tiến trình] Quét hardsub 1–12 · Giữ gemini-3.5-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[19:43:54] [INFO] [Quét hardsub 1–12] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 4.39s
+[19:43:54] [INFO] [Tiến trình] Quét hardsub 13–24 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[19:43:54] [INFO] [Tiến trình] Quét hardsub 13–24 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:00] [INFO] [Tiến trình] Quét hardsub 13–24 · Google Gemini · gemini-3.5-flash-lite · Lượt 6
+[19:44:04] [INFO] [Quét hardsub 13–24] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 9.92s
+[19:44:04] [INFO] [Tiến trình] Quét hardsub 25–36 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:10] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.5-flash-lite · Lượt 7
+[19:44:14] [INFO] [Quét hardsub 25–36] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 9.38s
+[19:44:14] [INFO] [Tiến trình] Quét hardsub 37–48 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:20] [INFO] [Tiến trình] Quét hardsub 37–48 · Google Gemini · gemini-3.5-flash-lite · Lượt 8
+[19:44:26] [INFO] [Quét hardsub 37–48] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.80s
+[19:44:26] [INFO] [Tiến trình] Quét hardsub 49–60 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:30] [INFO] [Tiến trình] Quét hardsub 49–60 · Google Gemini · gemini-3.5-flash-lite · Lượt 9
+[19:44:37] [INFO] [Quét hardsub 49–60] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.15s
+[19:44:37] [INFO] [Tiến trình] Quét hardsub 61–72 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:40] [INFO] [Tiến trình] Quét hardsub 61–72 · Google Gemini · gemini-3.5-flash-lite · Lượt 10
+[19:44:45] [INFO] [Tiến trình] Quét hardsub 73–84 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:44:50] [INFO] [Tiến trình] Quét hardsub 73–84 · Google Gemini · gemini-3.5-flash-lite · Lượt 11
+[19:44:53] [INFO] [Quét hardsub 73–84] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 7.98s
+[19:44:53] [INFO] [Tiến trình] Quét hardsub 85–96 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:00] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.5-flash-lite · Lượt 12
+[19:45:09] [INFO] [Quét hardsub 85–96] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 15.59s
+[19:45:09] [INFO] [Tiến trình] Quét hardsub 97–108 · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:10] [INFO] [Tiến trình] Quét hardsub 97–108 · Google Gemini · gemini-3.5-flash-lite · Lượt 13
+[19:45:14] [INFO] [Quét hardsub 97–108] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 5.16s
+[19:45:14] [INFO] [Tiến trình] Quét hardsub 109–120 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:20] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.5-flash-lite · Lượt 14
+[19:45:28] [INFO] [Quét hardsub 109–120] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 13.92s
+[19:45:28] [INFO] [Tiến trình] Quét hardsub 121–132 · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:30] [INFO] [Tiến trình] Quét hardsub 121–132 · Google Gemini · gemini-3.5-flash-lite · Lượt 15
+[19:45:33] [INFO] [Quét hardsub 121–132] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 5.19s
+[19:45:33] [INFO] [Tiến trình] Quét hardsub 133–144 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:40] [INFO] [Tiến trình] Quét hardsub 133–144 · Google Gemini · gemini-3.5-flash-lite · Lượt 16
+[19:45:43] [INFO] [Quét hardsub 133–144] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.35s
+[19:45:43] [INFO] [Tiến trình] Quét hardsub 145–156 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:45:50] [INFO] [Tiến trình] Quét hardsub 145–156 · Google Gemini · gemini-3.5-flash-lite · Lượt 17
+[19:45:56] [INFO] [Quét hardsub 145–156] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.10s
+[19:45:56] [INFO] [Tiến trình] Quét hardsub 157–168 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:00] [INFO] [Tiến trình] Quét hardsub 157–168 · Google Gemini · gemini-3.5-flash-lite · Lượt 18
+[19:46:05] [INFO] [Quét hardsub 157–168] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 9.71s
+[19:46:05] [INFO] [Tiến trình] Quét hardsub 169–180 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:10] [INFO] [Tiến trình] Quét hardsub 169–180 · Google Gemini · gemini-3.5-flash-lite · Lượt 19
+[19:46:14] [INFO] [Quét hardsub 169–180] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 8.69s
+[19:46:14] [INFO] [Tiến trình] Quét hardsub 181–192 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:20] [INFO] [Tiến trình] Quét hardsub 181–192 · Google Gemini · gemini-3.5-flash-lite · Lượt 20
+[19:46:25] [INFO] [Quét hardsub 181–192] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 11.41s
+[19:46:25] [INFO] [Tiến trình] Quét hardsub 193–204 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:30] [INFO] [Tiến trình] Quét hardsub 193–204 · Google Gemini · gemini-3.5-flash-lite · Lượt 21
+[19:46:37] [INFO] [Quét hardsub 193–204] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 11.43s
+[19:46:37] [INFO] [Tiến trình] Quét hardsub 205–216 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:40] [INFO] [Tiến trình] Quét hardsub 205–216 · Google Gemini · gemini-3.5-flash-lite · Lượt 22
+[19:46:45] [INFO] [Quét hardsub 205–216] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 7.75s
+[19:46:45] [INFO] [Tiến trình] Quét hardsub 217–228 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:46:50] [INFO] [Tiến trình] Quét hardsub 217–228 · Google Gemini · gemini-3.5-flash-lite · Lượt 23
+[19:46:53] [INFO] [Quét hardsub 217–228] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 8.76s
+[19:46:53] [INFO] [Tiến trình] Quét hardsub 229–240 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:00] [INFO] [Tiến trình] Quét hardsub 229–240 · Google Gemini · gemini-3.5-flash-lite · Lượt 24
+[19:47:06] [INFO] [Quét hardsub 229–240] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.63s
+[19:47:06] [INFO] [Tiến trình] Quét hardsub 241–252 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:10] [INFO] [Tiến trình] Quét hardsub 241–252 · Google Gemini · gemini-3.5-flash-lite · Lượt 25
+[19:47:13] [INFO] [Quét hardsub 241–252] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 7.12s
+[19:47:13] [INFO] [Tiến trình] Quét hardsub 253–264 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:20] [INFO] [Tiến trình] Quét hardsub 253–264 · Google Gemini · gemini-3.5-flash-lite · Lượt 26
+[19:47:25] [INFO] [Quét hardsub 253–264] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.04s
+[19:47:25] [INFO] [Tiến trình] Quét hardsub 265–276 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:30] [INFO] [Tiến trình] Quét hardsub 265–276 · Google Gemini · gemini-3.5-flash-lite · Lượt 27
+[19:47:35] [INFO] [Quét hardsub 265–276] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.13s
+[19:47:35] [INFO] [Tiến trình] Quét hardsub 277–288 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:40] [INFO] [Tiến trình] Quét hardsub 277–288 · Google Gemini · gemini-3.5-flash-lite · Lượt 28
+[19:47:45] [INFO] [Quét hardsub 277–288] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.07s
+[19:47:45] [INFO] [Tiến trình] Quét hardsub 289–300 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:47:50] [INFO] [Tiến trình] Quét hardsub 289–300 · Google Gemini · gemini-3.5-flash-lite · Lượt 29
+[19:47:54] [INFO] [Quét hardsub 289–300] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 8.71s
+[19:47:54] [INFO] [Tiến trình] Quét hardsub 301–312 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:00] [INFO] [Tiến trình] Quét hardsub 301–312 · Google Gemini · gemini-3.5-flash-lite · Lượt 30
+[19:48:06] [INFO] [Quét hardsub 301–312] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.30s
+[19:48:06] [INFO] [Tiến trình] Quét hardsub 313–324 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:10] [INFO] [Tiến trình] Quét hardsub 313–324 · Google Gemini · gemini-3.5-flash-lite · Lượt 31
+[19:48:18] [INFO] [Quét hardsub 313–324] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 11.38s
+[19:48:18] [INFO] [Tiến trình] Quét hardsub 325–336 · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:20] [INFO] [Tiến trình] Quét hardsub 325–336 · Google Gemini · gemini-3.5-flash-lite · Lượt 32
+[19:48:25] [INFO] [Quét hardsub 325–336] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 7.18s
+[19:48:25] [INFO] [Tiến trình] Quét hardsub 337–348 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:30] [INFO] [Tiến trình] Quét hardsub 337–348 · Google Gemini · gemini-3.5-flash-lite · Lượt 33
+[19:48:33] [INFO] [Quét hardsub 337–348] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 8.30s
+[19:48:33] [INFO] [Tiến trình] Quét hardsub 349–360 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:40] [INFO] [Tiến trình] Quét hardsub 349–360 · Google Gemini · gemini-3.5-flash-lite · Lượt 34
+[19:48:46] [INFO] [Quét hardsub 349–360] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.59s
+[19:48:47] [INFO] [Tiến trình] Quét hardsub 361–372 · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[19:48:50] [INFO] [Tiến trình] Quét hardsub 361–372 · Google Gemini · gemini-3.5-flash-lite · Lượt 35
+[19:48:54] [INFO] [Quét hardsub 361–372] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 6.98s
+[19:48:54] [INFO] [Tiến trình] Quét hardsub 373–384 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:49:00] [INFO] [Tiến trình] Quét hardsub 373–384 · Google Gemini · gemini-3.5-flash-lite · Lượt 36
+[19:49:07] [INFO] [Quét hardsub 373–384] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.62s
+[19:49:07] [INFO] [Tiến trình] Quét hardsub 385–396 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:49:10] [INFO] [Tiến trình] Quét hardsub 385–396 · Google Gemini · gemini-3.5-flash-lite · Lượt 37
+[19:49:13] [INFO] [Quét hardsub 385–396] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 6.50s
+[19:49:13] [INFO] [Tiến trình] Quét hardsub 397–408 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[19:49:20] [INFO] [Tiến trình] Quét hardsub 397–408 · Google Gemini · gemini-3.5-flash-lite · Lượt 38
+[19:49:26] [INFO] [Quét hardsub 397–408] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.34s
+[19:49:26] [INFO] [Tiến trình] Quét hardsub 409–420 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:49:30] [INFO] [Tiến trình] Quét hardsub 409–420 · Google Gemini · gemini-3.5-flash-lite · Lượt 39
+[19:49:37] [INFO] [Quét hardsub 409–420] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 11.60s
+[19:49:37] [INFO] [Tiến trình] Quét hardsub 421–432 · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[19:49:40] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash-lite · Lượt 40
+[19:49:43] [INFO] [Tiến trình] Quét hardsub 421–432 · gemini-3.5-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:49:43] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash-lite · Lượt 41
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · gemini-3.5-flash-lite (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.5-flash-lite (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.5-flash-lite (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.6-flash (khóa 1) · trạng thái đã lưu: rate.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.6-flash (khóa 2) · trạng thái đã lưu: rate.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.6-flash (khóa 3) · trạng thái đã lưu: rate.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Bỏ qua gemini-3.6-flash (khóa 4) · trạng thái đã lưu: rate.
+[19:49:46] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash · Lượt 42
+[19:49:47] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash (khóa 1) giới hạn (rate), chuyển luân phiên...
+[19:49:47] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash · Lượt 43
+[19:49:47] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash (khóa 2) giới hạn (rate), chuyển luân phiên...
+[19:49:47] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash · Lượt 44
+[19:49:48] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash (khóa 3) giới hạn (rate), chuyển luân phiên...
+[19:49:48] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash · Lượt 45
+[19:49:49] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.5-flash (khóa 4) giới hạn (rate), chuyển luân phiên...
+[19:49:49] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.1-flash-lite · Lượt 46
+[19:49:53] [INFO] [Tiến trình] Quét hardsub 421–432 · Giữ gemini-3.1-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[19:49:53] [INFO] [Quét hardsub 421–432] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 4.61s
+[19:49:53] [INFO] [Tiến trình] Quét hardsub 433–444 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.1-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash
+[19:49:53] [INFO] [Tiến trình] Quét hardsub 433–444 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[19:49:59] [INFO] [Tiến trình] Quét hardsub 433–444 · Google Gemini · gemini-3.1-flash-lite · Lượt 47
+[19:50:03] [INFO] [Quét hardsub 433–444] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.17s
+[19:50:03] [INFO] [Tiến trình] Quét hardsub 445–456 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[19:50:09] [INFO] [Tiến trình] Quét hardsub 445–456 · Google Gemini · gemini-3.1-flash-lite · Lượt 48
+[19:50:13] [INFO] [Quét hardsub 445–456] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 9.36s
+[19:50:13] [INFO] [Tiến trình] Quét hardsub 457–468 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[19:50:19] [INFO] [Tiến trình] Quét hardsub 457–468 · Google Gemini · gemini-3.1-flash-lite · Lượt 49
+[19:50:27] [INFO] [Quét hardsub 457–468] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 13.93s
+[19:50:27] [INFO] [Tiến trình] Quét hardsub 469–480 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[19:50:29] [INFO] [Tiến trình] Quét hardsub 469–480 · Google Gemini · gemini-3.1-flash-lite · Lượt 50
+[19:50:34] [INFO] [Quét hardsub 469–480] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 7.41s
+[19:50:34] [INFO] [Tiến trình] Quét hardsub 481–492 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[19:50:39] [INFO] [Tiến trình] Quét hardsub 481–492 · Google Gemini · gemini-3.1-flash-lite · Lượt 51
+[19:50:45] [INFO] [Quét hardsub 481–492] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.69s
+[19:50:45] [INFO] [Tiến trình] Quét hardsub 493–501 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[19:50:49] [INFO] [Tiến trình] Quét hardsub 493–501 · Google Gemini · gemini-3.1-flash-lite · Lượt 52
+[19:50:53] [INFO] [Quét hardsub 493–501] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 7.79s
+[19:50:53] [INFO] [Kyoufu Collector Tập 1 VietSub HD - Animet] 85% · Đang xuất 216 dòng SRT chuẩn
+[19:54:39] [INFO] [Kyoufu Collector Tập 2 VietSub HD - Animet] 1% · Chuẩn bị
+[19:54:39] [INFO] [Tiến trình] Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn
+[19:54:39] [INFO] [Tiến trình] Preset anime TikTok · Duyệt thủ công (đã chọn)
+[19:54:39] [INFO] [Kyoufu Collector Tập 2 VietSub HD - Animet] 10% · Kiểm tra phụ đề nhúng trong video gốc
+[19:54:40] [INFO] [Kyoufu Collector Tập 2 VietSub HD - Animet] 55% · Quét chữ hardsub trên 501 khung hình
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · Auto · mới nhất trước · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:56:10] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.5-flash-lite · Lượt 1
+[19:56:15] [INFO] [Tiến trình] Quét hardsub 1–12 · Giữ gemini-3.5-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[19:56:15] [INFO] [Quét hardsub 1–12] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 4.60s
+[19:56:15] [INFO] [Tiến trình] Quét hardsub 13–24 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[19:56:15] [INFO] [Tiến trình] Quét hardsub 13–24 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:56:20] [INFO] [Tiến trình] Quét hardsub 13–24 · Google Gemini · gemini-3.5-flash-lite · Lượt 2
+[19:56:27] [INFO] [Quét hardsub 13–24] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.19s
+[19:56:27] [INFO] [Tiến trình] Quét hardsub 25–36 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[19:56:30] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.5-flash-lite · Lượt 3
+[19:56:37] [INFO] [Quét hardsub 25–36] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.34s
+[19:56:37] [INFO] [Tiến trình] Quét hardsub 37–48 · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[19:56:40] [INFO] [Tiến trình] Quét hardsub 37–48 · Google Gemini · gemini-3.5-flash-lite · Lượt 4
+[19:56:44] [INFO] [Quét hardsub 37–48] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 6.98s
+[19:56:44] [INFO] [Tiến trình] Quét hardsub 49–60 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:56:50] [INFO] [Tiến trình] Quét hardsub 49–60 · Google Gemini · gemini-3.5-flash-lite · Lượt 5
+[19:56:54] [INFO] [Quét hardsub 49–60] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 9.97s
+[19:56:54] [INFO] [Tiến trình] Quét hardsub 61–72 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:57:00] [INFO] [Tiến trình] Quét hardsub 61–72 · Google Gemini · gemini-3.5-flash-lite · Lượt 6
+[19:57:06] [INFO] [Quét hardsub 61–72] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 11.41s
+[19:57:06] [INFO] [Tiến trình] Quét hardsub 73–84 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[19:57:10] [INFO] [Tiến trình] Quét hardsub 73–84 · Google Gemini · gemini-3.5-flash-lite · Lượt 7
+[19:57:15] [INFO] [Quét hardsub 73–84] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 9.26s
+[19:57:15] [INFO] [Tiến trình] Quét hardsub 85–96 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[19:57:20] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.5-flash-lite · Lượt 8
+[19:57:24] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:57:24] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.5-flash-lite · Lượt 9
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash-lite (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · Bỏ qua gemini-3.5-flash-lite (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · Bỏ qua gemini-3.5-flash-lite (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.5-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[19:57:27] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.1-flash-lite · Lượt 10
+[19:57:34] [INFO] [Tiến trình] Quét hardsub 85–96 · gemini-3.1-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:57:34] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.1-flash-lite · Lượt 11
+[19:57:38] [INFO] [Tiến trình] Quét hardsub 85–96 · Giữ gemini-3.1-flash-lite (khóa 2) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[19:57:38] [INFO] [Quét hardsub 85–96] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 3.59s
+[19:57:38] [INFO] [Tiến trình] Quét hardsub 97–108 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.1-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash
+[19:57:38] [INFO] [Tiến trình] Quét hardsub 97–108 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[19:57:44] [INFO] [Tiến trình] Quét hardsub 97–108 · Google Gemini · gemini-3.1-flash-lite · Lượt 12
+[19:57:49] [INFO] [Quét hardsub 97–108] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.75s
+[19:57:49] [INFO] [Tiến trình] Quét hardsub 109–120 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[19:57:54] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.1-flash-lite · Lượt 13
+[19:58:03] [INFO] [Quét hardsub 109–120] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 13.34s
+[19:58:03] [INFO] [Tiến trình] Quét hardsub 121–132 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[19:58:04] [INFO] [Tiến trình] Quét hardsub 121–132 · Google Gemini · gemini-3.1-flash-lite · Lượt 14
+[19:58:08] [INFO] [Quét hardsub 121–132] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 4.93s
+[19:58:08] [INFO] [Tiến trình] Quét hardsub 133–144 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[19:58:14] [INFO] [Tiến trình] Quét hardsub 133–144 · Google Gemini · gemini-3.1-flash-lite · Lượt 15
+[19:58:20] [INFO] [Quét hardsub 133–144] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.90s
+[19:58:20] [INFO] [Tiến trình] Quét hardsub 145–156 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[19:58:24] [INFO] [Tiến trình] Quét hardsub 145–156 · Google Gemini · gemini-3.1-flash-lite · Lượt 16
+[19:58:35] [INFO] [Quét hardsub 145–156] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 15.53s
+[19:58:35] [INFO] [Tiến trình] Quét hardsub 157–168 · Google Gemini · gemini-3.1-flash-lite · Lượt 17
+[19:58:49] [INFO] [Tiến trình] Quét hardsub 157–168 · gemini-3.1-flash-lite (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:58:49] [INFO] [Tiến trình] Quét hardsub 157–168 · Bỏ qua gemini-3.1-flash-lite (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 46 giây.
+[19:58:49] [INFO] [Tiến trình] Quét hardsub 157–168 · Google Gemini · gemini-3.1-flash-lite · Lượt 18
+[19:58:52] [INFO] [Tiến trình] Quét hardsub 157–168 · Giữ gemini-3.1-flash-lite (khóa 3) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[19:58:52] [INFO] [Quét hardsub 157–168] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 3.52s
+[19:58:52] [INFO] [Tiến trình] Quét hardsub 169–180 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[19:58:59] [INFO] [Tiến trình] Quét hardsub 169–180 · Google Gemini · gemini-3.1-flash-lite · Lượt 19
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · gemini-3.1-flash-lite (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · Bỏ qua gemini-3.1-flash-lite (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · Bỏ qua gemini-3.1-flash-lite (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · Bỏ qua gemini-3.1-flash-lite (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · Bỏ qua gemini-3.5-flash-lite (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 64 giây.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 169–180 · Bỏ qua gemini-3.5-flash-lite (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 64 giây.
+[19:59:24] [INFO] [Tiến trình] Quét hardsub 181–192 · Bỏ qua gemini-3.1-flash-lite (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[19:59:24] [INFO] [Kyoufu Collector Tập 2 VietSub HD - Animet] 85% · Đang xuất 94 dòng SRT chuẩn
+[19:59:38] [INFO] [Kyoufu Collector Tập 3 VietSub HD - Animet] 1% · Chuẩn bị
+[19:59:38] [INFO] [Tiến trình] Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn
+[19:59:38] [INFO] [Tiến trình] Preset anime TikTok · Duyệt thủ công (đã chọn)
+[19:59:38] [INFO] [Kyoufu Collector Tập 3 VietSub HD - Animet] 10% · Kiểm tra phụ đề nhúng trong video gốc
+[19:59:38] [INFO] [Kyoufu Collector Tập 3 VietSub HD - Animet] 55% · Quét chữ hardsub trên 501 khung hình
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · Auto · mới nhất trước · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:05] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.5-flash-lite · Lượt 1
+[20:01:14] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.5-flash-lite (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:01:14] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.5-flash-lite · Lượt 2
+[20:01:24] [INFO] [Tiến trình] Quét hardsub 1–12 · Giữ gemini-3.5-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:01:24] [INFO] [Quét hardsub 1–12] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 10.27s
+[20:01:26] [INFO] [Tiến trình] Quét hardsub 13–24 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[20:01:26] [INFO] [Tiến trình] Quét hardsub 13–24 · Google Gemini · gemini-3.5-flash-lite · Lượt 3
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · gemini-3.5-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · Bỏ qua gemini-3.5-flash-lite (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · Bỏ qua gemini-3.5-flash-lite (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · Bỏ qua gemini-3.5-flash-lite (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · gemini-3.5-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · gemini-3.5-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · gemini-3.5-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · gemini-3.5-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:01:50] [INFO] [Tiến trình] Quét hardsub 13–24 · Google Gemini · gemini-3.1-flash-lite · Lượt 4
+[20:02:02] [INFO] [Tiến trình] Quét hardsub 13–24 · Giữ gemini-3.1-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:02:02] [INFO] [Quét hardsub 13–24] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 12.80s
+[20:02:02] [INFO] [Tiến trình] Quét hardsub 25–36 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.1-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash
+[20:02:02] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.1-flash-lite · Lượt 5
+[20:02:12] [INFO] [Tiến trình] Quét hardsub 25–36 · gemini-3.1-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:02:12] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.1-flash-lite · Lượt 6
+[20:02:21] [INFO] [Tiến trình] Quét hardsub 25–36 · Giữ gemini-3.1-flash-lite (khóa 2) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:02:21] [INFO] [Quét hardsub 25–36] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.10s
+[20:02:21] [INFO] [Tiến trình] Quét hardsub 37–48 · Giãn nhịp 1 giây · Google Gemini · gemini-3.1-flash-lite
+[20:02:22] [INFO] [Tiến trình] Quét hardsub 37–48 · Google Gemini · gemini-3.1-flash-lite · Lượt 7
+[20:02:27] [INFO] [Quét hardsub 37–48] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 5.99s
+[20:02:27] [INFO] [Tiến trình] Quét hardsub 49–60 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:02:32] [INFO] [Tiến trình] Quét hardsub 49–60 · Google Gemini · gemini-3.1-flash-lite · Lượt 8
+[20:02:37] [INFO] [Quét hardsub 49–60] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.57s
+[20:02:37] [INFO] [Tiến trình] Quét hardsub 61–72 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:02:42] [INFO] [Tiến trình] Quét hardsub 61–72 · Google Gemini · gemini-3.1-flash-lite · Lượt 9
+[20:02:46] [INFO] [Quét hardsub 61–72] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.09s
+[20:02:46] [INFO] [Tiến trình] Quét hardsub 73–84 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[20:02:52] [INFO] [Tiến trình] Quét hardsub 73–84 · Google Gemini · gemini-3.1-flash-lite · Lượt 10
+[20:02:59] [INFO] [Quét hardsub 73–84] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 13.41s
+[20:02:59] [INFO] [Tiến trình] Quét hardsub 85–96 · Giãn nhịp 3 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:02] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.1-flash-lite · Lượt 11
+[20:03:08] [INFO] [Quét hardsub 85–96] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 8.12s
+[20:03:08] [INFO] [Tiến trình] Quét hardsub 97–108 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:12] [INFO] [Tiến trình] Quét hardsub 97–108 · Google Gemini · gemini-3.1-flash-lite · Lượt 12
+[20:03:17] [INFO] [Quét hardsub 97–108] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.37s
+[20:03:17] [INFO] [Tiến trình] Quét hardsub 109–120 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:22] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.1-flash-lite · Lượt 13
+[20:03:28] [INFO] [Quét hardsub 109–120] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.17s
+[20:03:28] [INFO] [Tiến trình] Quét hardsub 121–132 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:32] [INFO] [Tiến trình] Quét hardsub 121–132 · Google Gemini · gemini-3.1-flash-lite · Lượt 14
+[20:03:41] [INFO] [Quét hardsub 121–132] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 12.99s
+[20:03:41] [INFO] [Tiến trình] Quét hardsub 133–144 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:42] [INFO] [Tiến trình] Quét hardsub 133–144 · Google Gemini · gemini-3.1-flash-lite · Lượt 15
+[20:03:49] [INFO] [Quét hardsub 133–144] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 7.44s
+[20:03:49] [INFO] [Tiến trình] Quét hardsub 145–156 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:03:52] [INFO] [Tiến trình] Quét hardsub 145–156 · Google Gemini · gemini-3.1-flash-lite · Lượt 16
+[20:04:00] [INFO] [Quét hardsub 145–156] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.18s
+[20:04:00] [INFO] [Tiến trình] Quét hardsub 157–168 · Giãn nhịp 3 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:02] [INFO] [Tiến trình] Quét hardsub 157–168 · Google Gemini · gemini-3.1-flash-lite · Lượt 17
+[20:04:11] [INFO] [Quét hardsub 157–168] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.12s
+[20:04:11] [INFO] [Tiến trình] Quét hardsub 169–180 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:12] [INFO] [Tiến trình] Quét hardsub 169–180 · Google Gemini · gemini-3.1-flash-lite · Lượt 18
+[20:04:20] [INFO] [Quét hardsub 169–180] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 8.79s
+[20:04:20] [INFO] [Tiến trình] Quét hardsub 181–192 · Giãn nhịp 3 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:22] [INFO] [Tiến trình] Quét hardsub 181–192 · Google Gemini · gemini-3.1-flash-lite · Lượt 19
+[20:04:27] [INFO] [Quét hardsub 181–192] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 7.71s
+[20:04:27] [INFO] [Tiến trình] Quét hardsub 193–204 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:32] [INFO] [Tiến trình] Quét hardsub 193–204 · Google Gemini · gemini-3.1-flash-lite · Lượt 20
+[20:04:37] [INFO] [Quét hardsub 193–204] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.38s
+[20:04:37] [INFO] [Tiến trình] Quét hardsub 205–216 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:42] [INFO] [Tiến trình] Quét hardsub 205–216 · Google Gemini · gemini-3.1-flash-lite · Lượt 21
+[20:04:46] [INFO] [Quét hardsub 205–216] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 9.54s
+[20:04:46] [INFO] [Tiến trình] Quét hardsub 217–228 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[20:04:52] [INFO] [Tiến trình] Quét hardsub 217–228 · Google Gemini · gemini-3.1-flash-lite · Lượt 22
+[20:04:57] [INFO] [Quét hardsub 217–228] OK · Google Gemini · gemini-3.1-flash-lite (khóa 2) trong 11.06s
+[20:04:57] [INFO] [Tiến trình] Quét hardsub 229–240 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:02] [INFO] [Tiến trình] Quét hardsub 229–240 · Google Gemini · gemini-3.1-flash-lite · Lượt 23
+[20:05:06] [INFO] [Tiến trình] Quét hardsub 229–240 · gemini-3.1-flash-lite (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:05:06] [INFO] [Tiến trình] Quét hardsub 229–240 · Google Gemini · gemini-3.1-flash-lite · Lượt 24
+[20:05:12] [INFO] [Tiến trình] Quét hardsub 229–240 · Giữ gemini-3.1-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:05:12] [INFO] [Quét hardsub 229–240] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 5.80s
+[20:05:12] [INFO] [Tiến trình] Quét hardsub 241–252 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:16] [INFO] [Tiến trình] Quét hardsub 241–252 · Google Gemini · gemini-3.1-flash-lite · Lượt 25
+[20:05:24] [INFO] [Quét hardsub 241–252] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.82s
+[20:05:24] [INFO] [Tiến trình] Quét hardsub 253–264 · Giãn nhịp 3 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:26] [INFO] [Tiến trình] Quét hardsub 253–264 · Google Gemini · gemini-3.1-flash-lite · Lượt 26
+[20:05:33] [INFO] [Quét hardsub 253–264] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 9.30s
+[20:05:33] [INFO] [Tiến trình] Quét hardsub 265–276 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:36] [INFO] [Tiến trình] Quét hardsub 265–276 · Google Gemini · gemini-3.1-flash-lite · Lượt 27
+[20:05:42] [INFO] [Quét hardsub 265–276] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 8.59s
+[20:05:42] [INFO] [Tiến trình] Quét hardsub 277–288 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:46] [INFO] [Tiến trình] Quét hardsub 277–288 · Google Gemini · gemini-3.1-flash-lite · Lượt 28
+[20:05:52] [INFO] [Quét hardsub 277–288] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.46s
+[20:05:52] [INFO] [Tiến trình] Quét hardsub 289–300 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:05:56] [INFO] [Tiến trình] Quét hardsub 289–300 · Google Gemini · gemini-3.1-flash-lite · Lượt 29
+[20:06:06] [INFO] [Quét hardsub 289–300] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 13.56s
+[20:06:06] [INFO] [Tiến trình] Quét hardsub 301–312 · Google Gemini · gemini-3.1-flash-lite · Lượt 30
+[20:06:14] [INFO] [Quét hardsub 301–312] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 8.53s
+[20:06:14] [INFO] [Tiến trình] Quét hardsub 313–324 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[20:06:16] [INFO] [Tiến trình] Quét hardsub 313–324 · Google Gemini · gemini-3.1-flash-lite · Lượt 31
+[20:06:26] [INFO] [Quét hardsub 313–324] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.93s
+[20:06:27] [INFO] [Tiến trình] Quét hardsub 325–336 · Google Gemini · gemini-3.1-flash-lite · Lượt 32
+[20:06:31] [INFO] [Quét hardsub 325–336] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 4.06s
+[20:06:31] [INFO] [Tiến trình] Quét hardsub 337–348 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:06:37] [INFO] [Tiến trình] Quét hardsub 337–348 · Google Gemini · gemini-3.1-flash-lite · Lượt 33
+[20:06:43] [INFO] [Quét hardsub 337–348] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.72s
+[20:06:43] [INFO] [Tiến trình] Quét hardsub 349–360 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:06:47] [INFO] [Tiến trình] Quét hardsub 349–360 · Google Gemini · gemini-3.1-flash-lite · Lượt 34
+[20:06:53] [INFO] [Quét hardsub 349–360] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.13s
+[20:06:53] [INFO] [Tiến trình] Quét hardsub 361–372 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:06:57] [INFO] [Tiến trình] Quét hardsub 361–372 · Google Gemini · gemini-3.1-flash-lite · Lượt 35
+[20:07:04] [INFO] [Quét hardsub 361–372] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.77s
+[20:07:04] [INFO] [Tiến trình] Quét hardsub 373–384 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:07:07] [INFO] [Tiến trình] Quét hardsub 373–384 · Google Gemini · gemini-3.1-flash-lite · Lượt 36
+[20:07:17] [INFO] [Quét hardsub 373–384] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 13.44s
+[20:07:17] [INFO] [Tiến trình] Quét hardsub 385–396 · Google Gemini · gemini-3.1-flash-lite · Lượt 37
+[20:07:23] [INFO] [Quét hardsub 385–396] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 5.20s
+[20:07:23] [INFO] [Tiến trình] Quét hardsub 397–408 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:07:27] [INFO] [Tiến trình] Quét hardsub 397–408 · Google Gemini · gemini-3.1-flash-lite · Lượt 38
+[20:07:33] [INFO] [Quét hardsub 397–408] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.75s
+[20:07:33] [INFO] [Tiến trình] Quét hardsub 409–420 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:07:37] [INFO] [Tiến trình] Quét hardsub 409–420 · Google Gemini · gemini-3.1-flash-lite · Lượt 39
+[20:07:44] [INFO] [Quét hardsub 409–420] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.76s
+[20:07:44] [INFO] [Tiến trình] Quét hardsub 421–432 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:07:47] [INFO] [Tiến trình] Quét hardsub 421–432 · Google Gemini · gemini-3.1-flash-lite · Lượt 40
+[20:07:53] [INFO] [Quét hardsub 421–432] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 8.48s
+[20:07:53] [INFO] [Tiến trình] Quét hardsub 433–444 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:07:57] [INFO] [Tiến trình] Quét hardsub 433–444 · Google Gemini · gemini-3.1-flash-lite · Lượt 41
+[20:08:04] [INFO] [Quét hardsub 433–444] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.13s
+[20:08:04] [INFO] [Tiến trình] Quét hardsub 445–456 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:08:07] [INFO] [Tiến trình] Quét hardsub 445–456 · Google Gemini · gemini-3.1-flash-lite · Lượt 42
+[20:08:18] [INFO] [Quét hardsub 445–456] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 14.18s
+[20:08:18] [INFO] [Tiến trình] Quét hardsub 457–468 · Google Gemini · gemini-3.1-flash-lite · Lượt 43
+[20:08:25] [INFO] [Quét hardsub 457–468] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 6.84s
+[20:08:25] [INFO] [Tiến trình] Quét hardsub 469–480 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:08:28] [INFO] [Tiến trình] Quét hardsub 469–480 · Google Gemini · gemini-3.1-flash-lite · Lượt 44
+[20:08:35] [INFO] [Quét hardsub 469–480] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 10.55s
+[20:08:35] [INFO] [Tiến trình] Quét hardsub 481–492 · Giãn nhịp 3 giây · Google Gemini · gemini-3.1-flash-lite
+[20:08:38] [INFO] [Tiến trình] Quét hardsub 481–492 · Google Gemini · gemini-3.1-flash-lite · Lượt 45
+[20:08:43] [INFO] [Quét hardsub 481–492] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 7.80s
+[20:08:43] [INFO] [Tiến trình] Quét hardsub 493–501 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:08:48] [INFO] [Tiến trình] Quét hardsub 493–501 · Google Gemini · gemini-3.1-flash-lite · Lượt 46
+[20:08:53] [INFO] [Quét hardsub 493–501] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 9.43s
+[20:08:53] [INFO] [Kyoufu Collector Tập 3 VietSub HD - Animet] 85% · Đang xuất 270 dòng SRT chuẩn
+[20:08:59] [INFO] [Kyoufu Collector Tập 4 VietSub HD - Animet] 1% · Chuẩn bị
+[20:08:59] [INFO] [Tiến trình] Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn
+[20:08:59] [INFO] [Tiến trình] Preset anime TikTok · Duyệt thủ công (đã chọn)
+[20:08:59] [INFO] [Kyoufu Collector Tập 4 VietSub HD - Animet] 10% · Kiểm tra phụ đề nhúng trong video gốc
+[20:08:59] [INFO] [Kyoufu Collector Tập 4 VietSub HD - Animet] 55% · Quét chữ hardsub trên 501 khung hình
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · Auto · mới nhất trước · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · gemini-3.6-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:10:27] [INFO] [Tiến trình] Quét hardsub 1–12 · Google Gemini · gemini-3.5-flash-lite · Lượt 1
+[20:10:32] [INFO] [Tiến trình] Quét hardsub 1–12 · Giữ gemini-3.5-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:10:32] [INFO] [Quét hardsub 1–12] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 5.47s
+[20:10:32] [INFO] [Tiến trình] Quét hardsub 13–24 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite
+[20:10:32] [INFO] [Tiến trình] Quét hardsub 13–24 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[20:10:37] [INFO] [Tiến trình] Quét hardsub 13–24 · Google Gemini · gemini-3.5-flash-lite · Lượt 2
+[20:10:45] [INFO] [Quét hardsub 13–24] OK · Google Gemini · gemini-3.5-flash-lite (khóa 1) trong 12.79s
+[20:10:45] [INFO] [Tiến trình] Quét hardsub 25–36 · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[20:10:47] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.5-flash-lite · Lượt 3
+[20:10:52] [INFO] [Tiến trình] Quét hardsub 25–36 · gemini-3.5-flash-lite (khóa 1) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:10:52] [INFO] [Tiến trình] Quét hardsub 25–36 · Google Gemini · gemini-3.5-flash-lite · Lượt 4
+[20:10:57] [INFO] [Tiến trình] Quét hardsub 25–36 · Giữ gemini-3.5-flash-lite (khóa 2) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:10:57] [INFO] [Quét hardsub 25–36] OK · Google Gemini · gemini-3.5-flash-lite (khóa 2) trong 4.67s
+[20:10:57] [INFO] [Tiến trình] Quét hardsub 37–48 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:02] [INFO] [Tiến trình] Quét hardsub 37–48 · Google Gemini · gemini-3.5-flash-lite · Lượt 5
+[20:11:07] [INFO] [Quét hardsub 37–48] OK · Google Gemini · gemini-3.5-flash-lite (khóa 2) trong 10.14s
+[20:11:07] [INFO] [Tiến trình] Quét hardsub 49–60 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:12] [INFO] [Tiến trình] Quét hardsub 49–60 · Google Gemini · gemini-3.5-flash-lite · Lượt 6
+[20:11:18] [INFO] [Tiến trình] Quét hardsub 49–60 · gemini-3.5-flash-lite (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:11:18] [INFO] [Tiến trình] Quét hardsub 49–60 · Bỏ qua gemini-3.5-flash-lite (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 94 giây.
+[20:11:18] [INFO] [Tiến trình] Quét hardsub 49–60 · Google Gemini · gemini-3.5-flash-lite · Lượt 7
+[20:11:23] [INFO] [Tiến trình] Quét hardsub 49–60 · Giữ gemini-3.5-flash-lite (khóa 3) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:11:23] [INFO] [Quét hardsub 49–60] OK · Google Gemini · gemini-3.5-flash-lite (khóa 3) trong 4.33s
+[20:11:23] [INFO] [Tiến trình] Quét hardsub 61–72 · Giãn nhịp 6 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:28] [INFO] [Tiến trình] Quét hardsub 61–72 · Google Gemini · gemini-3.5-flash-lite · Lượt 8
+[20:11:33] [INFO] [Quét hardsub 61–72] OK · Google Gemini · gemini-3.5-flash-lite (khóa 3) trong 10.85s
+[20:11:35] [INFO] [Tiến trình] Quét hardsub 73–84 · Giãn nhịp 4 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:38] [INFO] [Tiến trình] Quét hardsub 73–84 · Google Gemini · gemini-3.5-flash-lite · Lượt 9
+[20:11:41] [INFO] [Quét hardsub 73–84] OK · Google Gemini · gemini-3.5-flash-lite (khóa 3) trong 6.38s
+[20:11:41] [INFO] [Tiến trình] Quét hardsub 85–96 · Giãn nhịp 8 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:48] [INFO] [Tiến trình] Quét hardsub 85–96 · Google Gemini · gemini-3.5-flash-lite · Lượt 10
+[20:11:52] [INFO] [Quét hardsub 85–96] OK · Google Gemini · gemini-3.5-flash-lite (khóa 3) trong 10.89s
+[20:11:52] [INFO] [Tiến trình] Quét hardsub 97–108 · Giãn nhịp 7 giây · Google Gemini · gemini-3.5-flash-lite
+[20:11:58] [INFO] [Tiến trình] Quét hardsub 97–108 · Google Gemini · gemini-3.5-flash-lite · Lượt 11
+[20:12:04] [INFO] [Quét hardsub 97–108] OK · Google Gemini · gemini-3.5-flash-lite (khóa 3) trong 11.96s
+[20:12:04] [INFO] [Tiến trình] Quét hardsub 109–120 · Giãn nhịp 5 giây · Google Gemini · gemini-3.5-flash-lite
+[20:12:08] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.5-flash-lite · Lượt 12
+[20:12:14] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash-lite (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:12:14] [INFO] [Tiến trình] Quét hardsub 109–120 · Bỏ qua gemini-3.5-flash-lite (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 64 giây.
+[20:12:14] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.5-flash-lite · Lượt 13
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash-lite (khóa 4) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash (khóa 3) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash (khóa 1) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash (khóa 2) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · gemini-3.5-flash (khóa 4) đang giãn nhịp, xét ứng viên kế tiếp.
+[20:12:18] [INFO] [Tiến trình] Quét hardsub 109–120 · Google Gemini · gemini-3.1-flash-lite · Lượt 14
+[20:12:23] [INFO] [Tiến trình] Quét hardsub 109–120 · Giữ gemini-3.1-flash-lite (khóa 3) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:12:23] [INFO] [Quét hardsub 109–120] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 4.57s
+[20:12:23] [INFO] [Tiến trình] Quét hardsub 121–132 · Auto · giữ model vừa thành công · Miễn phí · Thứ tự ứng viên: Google Gemini / gemini-3.1-flash-lite → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash
+[20:12:23] [INFO] [Tiến trình] Quét hardsub 121–132 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:12:28] [INFO] [Tiến trình] Quét hardsub 121–132 · Google Gemini · gemini-3.1-flash-lite · Lượt 15
+[20:12:33] [INFO] [Quét hardsub 121–132] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 10.40s
+[20:12:33] [INFO] [Tiến trình] Quét hardsub 133–144 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:12:38] [INFO] [Tiến trình] Quét hardsub 133–144 · Google Gemini · gemini-3.1-flash-lite · Lượt 16
+[20:12:46] [INFO] [Quét hardsub 133–144] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 13.16s
+[20:12:46] [INFO] [Tiến trình] Quét hardsub 145–156 · Giãn nhịp 2 giây · Google Gemini · gemini-3.1-flash-lite
+[20:12:48] [INFO] [Tiến trình] Quét hardsub 145–156 · Google Gemini · gemini-3.1-flash-lite · Lượt 17
+[20:12:54] [INFO] [Quét hardsub 145–156] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 7.26s
+[20:12:54] [INFO] [Tiến trình] Quét hardsub 157–168 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:12:58] [INFO] [Tiến trình] Quét hardsub 157–168 · Google Gemini · gemini-3.1-flash-lite · Lượt 18
+[20:13:02] [INFO] [Quét hardsub 157–168] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 8.86s
+[20:13:02] [INFO] [Tiến trình] Quét hardsub 169–180 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:13:08] [INFO] [Tiến trình] Quét hardsub 169–180 · Google Gemini · gemini-3.1-flash-lite · Lượt 19
+[20:13:24] [INFO] [Quét hardsub 169–180] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 21.81s
+[20:13:24] [INFO] [Tiến trình] Quét hardsub 181–192 · Google Gemini · gemini-3.1-flash-lite · Lượt 20
+[20:13:30] [INFO] [Quét hardsub 181–192] OK · Google Gemini · gemini-3.1-flash-lite (khóa 3) trong 5.67s
+[20:13:30] [INFO] [Tiến trình] Quét hardsub 193–204 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:13:34] [INFO] [Tiến trình] Quét hardsub 193–204 · Google Gemini · gemini-3.1-flash-lite · Lượt 21
+[20:13:41] [INFO] [Tiến trình] Quét hardsub 193–204 · gemini-3.1-flash-lite (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[20:13:41] [INFO] [Tiến trình] Quét hardsub 193–204 · Google Gemini · gemini-3.1-flash-lite · Lượt 22
+[20:13:45] [INFO] [Tiến trình] Quét hardsub 193–204 · Giữ gemini-3.1-flash-lite (khóa 1) cho các lượt tiếp theo; chỉ đổi khi không còn khả dụng.
+[20:13:45] [INFO] [Quét hardsub 193–204] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 4.79s
+[20:13:45] [INFO] [Tiến trình] Quét hardsub 205–216 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:13:51] [INFO] [Tiến trình] Quét hardsub 205–216 · Google Gemini · gemini-3.1-flash-lite · Lượt 23
+[20:13:57] [INFO] [Quét hardsub 205–216] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.51s
+[20:13:57] [INFO] [Tiến trình] Quét hardsub 217–228 · Giãn nhịp 4 giây · Google Gemini · gemini-3.1-flash-lite
+[20:14:01] [INFO] [Tiến trình] Quét hardsub 217–228 · Google Gemini · gemini-3.1-flash-lite · Lượt 24
+[20:14:06] [INFO] [Quét hardsub 217–228] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 8.85s
+[20:14:06] [INFO] [Tiến trình] Quét hardsub 229–240 · Giãn nhịp 5 giây · Google Gemini · gemini-3.1-flash-lite
+[20:14:11] [INFO] [Tiến trình] Quét hardsub 229–240 · Google Gemini · gemini-3.1-flash-lite · Lượt 25
+[20:14:26] [INFO] [Quét hardsub 229–240] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 20.14s
+[20:14:26] [INFO] [Tiến trình] Quét hardsub 241–252 · Google Gemini · gemini-3.1-flash-lite · Lượt 26
+[20:14:38] [INFO] [Quét hardsub 241–252] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 11.87s
+[20:14:38] [INFO] [Tiến trình] Quét hardsub 253–264 · Google Gemini · gemini-3.1-flash-lite · Lượt 27
+[20:14:51] [INFO] [Quét hardsub 253–264] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 13.24s
+[20:14:51] [INFO] [Tiến trình] Quét hardsub 265–276 · Google Gemini · gemini-3.1-flash-lite · Lượt 28
+[20:14:56] [INFO] [Quét hardsub 265–276] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 4.97s
+[20:14:56] [INFO] [Tiến trình] Quét hardsub 277–288 · Giãn nhịp 6 giây · Google Gemini · gemini-3.1-flash-lite
+[20:15:01] [INFO] [Tiến trình] Quét hardsub 277–288 · Google Gemini · gemini-3.1-flash-lite · Lượt 29
+[20:15:14] [INFO] [Quét hardsub 277–288] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 18.24s
+[20:15:14] [INFO] [Tiến trình] Quét hardsub 289–300 · Google Gemini · gemini-3.1-flash-lite · Lượt 30
+[20:15:18] [INFO] [Quét hardsub 289–300] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 3.66s
+[20:15:18] [INFO] [Tiến trình] Quét hardsub 301–312 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[20:15:24] [INFO] [Tiến trình] Quét hardsub 301–312 · Google Gemini · gemini-3.1-flash-lite · Lượt 31
+[20:15:28] [INFO] [Quét hardsub 301–312] OK · Google Gemini · gemini-3.1-flash-lite (khóa 1) trong 9.62s
+[20:15:28] [INFO] [Tiến trình] Quét hardsub 313–324 · Giãn nhịp 7 giây · Google Gemini · gemini-3.1-flash-lite
+[20:15:34] [INFO] [Tiến trình] Quét hardsub 313–324 · Google Gemini · gemini-3.1-flash-lite · Lượt 32

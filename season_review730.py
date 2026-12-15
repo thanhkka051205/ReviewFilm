@@ -247,6 +247,7 @@ def run_compilation(j,s):
     from story_outputs import prose
     import zipfile
     from uuid import uuid4
+    from batch731 import ordered_map, workers
     ids=j['ids']; first=ui.folder(ids[0]); stop=j['stop']; mode=j['series_mode']
     root=first/'tong_hop730'/j['group'];root.mkdir(parents=True,exist_ok=True)
     started=time.monotonic(); title=str(s.get('series_title') or ('Review cả mùa' if mode=='season' else 'Review trọn bộ')).strip()[:100]
@@ -259,18 +260,23 @@ def run_compilation(j,s):
     shared_routes={name:({} if name!='model_notices' else set()) for name in
                    ('successful_routes','transport_accounts','transport_lanes','transport_counts','model_notices')}
     @contextmanager
-    def routing(directory):
-        with quota.session(opts,directory,stop,notify,blocked) as runtime:
+    def routing(directory, index=None):
+        with quota.session(opts,directory,stop,lambda text: notify(text,index),blocked) as runtime:
             for name,value in shared_routes.items():setattr(runtime,name,value)
             yield runtime
-    def notify(text):
+    def notify(text,index=None):
         check_cancelled(stop)
-        row['message']=text; logs.append(str(text)); row['logs']=logs[-150:]
+        dest=row if index is None else j["rows"][index]
+        dest["message"]=text
+        if index is None:
+            logs.append(str(text)); row["logs"]=logs[-150:]
+        else:
+            buf=dest.setdefault("logs",[]);buf.append(str(text));dest["logs"]=buf[-150:]
     def progress(i,n,text):
         check_cancelled(stop)
         j['rows'][i].update(percent=max(j['rows'][i].get('percent',0),min(99,round(n))),message=text,
                             elapsed_sec=round(time.monotonic()-started,1))
-        notify(text)
+        notify(text,i)
     def stage(text):j['message']=text;notify(text)
     try:
         if not title:raise ValueError('Nhập tên bản tổng hợp.')
@@ -281,22 +287,31 @@ def run_compilation(j,s):
             cfg.output_dir=dest
             ident=fingerprint([VERSION,pid,_source_identity(cfg),opts.get('source_audio','auto')])
             configs.append(cfg);paths.append(dest);identities.append(ident)
-            stage(f'Bước 1/4 · Thu thập hình và thoại tập {i+1}/{len(ids)}')
-            with routing(p/'_ai_cache'):
+        stage(f'Bước 1/4 · Thu hình/thoại song song tối đa {workers(opts,len(ids))} tập')
+        def collect(i):
+            p=ui.folder(ids[i]);dest=paths[i];cfg=configs[i];ident=identities[i]
+            with routing(p/'_ai_cache',i) as runtime:
                 saved=ui.read(dest/'catalog730.json',{})
                 if saved.get('identity')==ident and all((dest/f).is_file() for f in ('clips.json','scene_evidence.json','skip.json')):
                     catalog=saved['catalog']
                 else:
-                    catalog=ui.new_script(p,opts,cfg,lambda x,m:progress(i,5+20*x,m),stop,'',collect_dir=dest)
+                    catalog=ui.new_script(p,dict(opts),cfg,lambda x,m:progress(i,5+20*x,m),stop,'',collect_dir=dest)
                     ui.write_json(dest/'catalog730.json',{'identity':ident,'catalog':catalog})
-                catalogues.append(catalog)
+                j['rows'][i].update(calls=runtime.calls,cache=runtime.hits,retries=runtime.retries)
             progress(i,25,f'Đã thu {len(catalog["events"])} vùng dẫn chứng')
-        stage('Bước 2/4 · Chọn sự kiện xuyên toàn bộ tập')
-        # One routing session for all selection/writing: successful model and key persist.
+            return catalog
+        catalogues=ordered_map(collect,range(len(ids)),opts)
+        stage('Bước 2/4 · Chọn ứng viên từng tập song song, sau đó lập mạch chung')
+        def select_episode(i):
+            with routing(ui.folder(ids[i])/'_ai_cache',i) as runtime:
+                result=shortlist(configs[i],i+1,catalogues[i],stop)
+                for k,v in [('calls',runtime.calls),('cache',runtime.hits),('retries',runtime.retries)]:
+                    j['rows'][i][k]=j['rows'][i].get(k,0)+v
+            progress(i,40,'Đã chọn ứng viên của tập')
+            return result
+        all_candidates=[item for group in ordered_map(select_episode,range(len(ids)),opts) for item in group]
+        # Global arc and narration remain sequential to preserve the story and cast.
         with routing(first/'_ai_cache') as runtime:
-            for i,(cfg,catalog) in enumerate(zip(configs,catalogues)):
-                all_candidates.extend(shortlist(cfg,i+1,catalog,stop))
-                progress(i,40,'Đã chọn ứng viên của tập')
             plan=choose_arc(configs[0],all_candidates,mode,title,target,stop)
             lookup={event_key(i+1,c['clip_index']):(i,c) for i,cat in enumerate(catalogues) for c in cat['events']}
             selected=[lookup[k] for k in plan['selected']]
@@ -318,7 +333,8 @@ def run_compilation(j,s):
                                  'checks':['Bản tổng hợp theo sự kiện chọn bởi AI; chưa xác minh ngữ nghĩa độc lập.']})
                 scripts[i]=sc;ui.write_json(paths[i]/'script730.json',sc.to_dict())
                 progress(i,65,'Đã viết lời theo mạch chung')
-            row.update(calls=runtime.calls,cache=runtime.hits,retries=runtime.retries)
+            for k,v in [("calls",runtime.calls),("cache",runtime.hits),("retries",runtime.retries)]:
+                row[k]=row.get(k,0)+v
         doc=root/'Kich_ban_tong_hop.txt'; tmp=doc.with_suffix('.part')
         tmp.write_text('\n\n'.join(prose(scripts[i]) for i in used),encoding='utf-8-sig');tmp.replace(doc)
         report=root/'Thong_tin_tong_hop.txt';report.write_text('\n'.join([title,'Chế độ: '+mode,
@@ -331,14 +347,14 @@ def run_compilation(j,s):
         if j['action']=='auto':
             stage('Bước 4/4 · Tạo giọng và dựng các sự kiện đã chọn')
             episodes=[]; translated={}; total_durations=[]
-            for i in used:
+            def render_episode(i):
                 p=ui.folder(ids[i]);cfg=ui.config(p,dict(opts,title=f'Tap_{i+1:02d}'),True);cfg.output_dir=paths[i]
                 if fingerprint([VERSION,ids[i],_source_identity(configs[i]),opts.get('source_audio','auto')]) != identities[i]:
                     raise ValueError(f'Tập {i+1} đã đổi nguồn hoặc phụ đề trong lượt xử lý. Hãy chạy lại tổng hợp.')
                 ui.require_voice(cfg.omnivoice)
                 sc=scripts[i]; clips=[HighlightClip(**{k:c[k] for k in ('index','start','end','score','reason')}) for c in ui.read(paths[i]/'clips.json')]
                 evidence=ui.read(paths[i]/'scene_evidence.json')
-                with routing(first/'_ai_cache'):
+                with routing(p/'_ai_cache',i):
                     tl=prepare_timeline(cfg,sc,clips,evidence,paths[i]/'timeline.json',lambda x,m:progress(i,65+15*x,m),cancel_event=stop)
                     fit_reference_cuts(cfg,tl,cancel_event=stop,allow_audio_fit=True)
                     auto_audit(cfg,tl,lambda x,m:progress(i,80+2*x,m),stop,allow_retake=False)
@@ -347,11 +363,13 @@ def run_compilation(j,s):
                     tl.save(paths[i]/'timeline.json');ui.write_json(paths[i]/'audio_qa729.json',acoustic_report(tl))
                     movie,tracks=export_timeline(cfg,tl,lambda x,m:progress(i,82+16*x,m),allow_draft=True,cancel_event=stop)
                 from video_assembler import _probe_streams
-                total_durations.append(float(next(t['duration'] for t in _probe_streams(movie,stop) if t['codec_type']=='video')))
-                pending+=len(reference_pending(tl));episodes.append((movie,tracks[cfg.subtitles.primary_lang]))
-                for lang in cfg.subtitles.extra_langs:
-                    if lang in tracks: translated.setdefault(lang,[]).append(tracks[lang])
+                duration=float(next(t['duration'] for t in _probe_streams(movie,stop) if t['codec_type']=='video'))
                 progress(i,98,'Đã dựng phần sự kiện được chọn')
+                return movie,tracks,duration,len(reference_pending(tl)),cfg.subtitles.primary_lang,tuple(cfg.subtitles.extra_langs)
+            for movie,tracks,duration,count,lang,extras in ordered_map(render_episode,used,opts):
+                total_durations.append(duration);pending+=count;episodes.append((movie,tracks[lang]))
+                for lang in extras:
+                    if lang in tracks: translated.setdefault(lang,[]).append(tracks[lang])
             # Labels preserve actual episode numbers even if some episodes were not selected.
             files.extend(map(Path,join_series(episodes,root,lang=configs[0].script_language,draft=True,
                 stem='Tong_hop_mua_nhap' if mode=='season' else 'Tong_hop_tron_bo_nhap',episode_numbers=[i+1 for i in used],cancel_event=stop)))

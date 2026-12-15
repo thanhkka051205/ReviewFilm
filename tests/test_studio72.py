@@ -154,7 +154,7 @@ class Saved(unittest.TestCase):
             self.assertTrue(kw["speech_only"])
             self.assertEqual(kw["track"], 1)
             file = path / "x.srt"
-            file.write_text("mới", encoding="utf8")
+            file.write_text("1\n00:00:00,000 --> 00:00:01,000\nmới\n", encoding="utf8")
             return dict(srt_path=file, cues=1)
 
         with patch("studio_server.extract_accurate_source_srt", side_effect=extract):
@@ -167,7 +167,7 @@ class Saved(unittest.TestCase):
             )
         self.assertEqual(original.read_text(encoding="utf8"), "đã lưu")
         self.assertEqual(
-            (self.p / "loi_thoai_goc.srt").read_text(encoding="utf8"), "mới"
+            (self.p / "loi_thoai_goc.srt").read_text(encoding="utf8"), "1\n00:00:00,000 --> 00:00:01,000\nmới\n"
         )
         self.assertTrue(ui.state(self.p)["spans"])
 

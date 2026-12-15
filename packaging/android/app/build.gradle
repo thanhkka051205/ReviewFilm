@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'vn.reviewstudio.remote'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'vn.reviewstudio.remote'
+        minSdk 29
+        targetSdk 34
+        versionCode 731
+        versionName '7.31'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

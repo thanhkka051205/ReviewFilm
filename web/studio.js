@@ -469,6 +469,8 @@ function renderQueue() {
   vis("batch", queue.length > 1);
   vis("drop", !cur);
   vis("player", !!cur);
+  vis("previewEmpty", !cur);
+  vis("subtitleBatchBox", queue.length>0);
   $("queue").innerHTML = queue
     .map(
       (p, i) =>
@@ -642,10 +644,11 @@ async function openProject(id, restore = false) {
   );
   $("docs").innerHTML = fileLinks(cur?.draft);
   let extra72 = cur?.extras || [];
-  $("source72").innerHTML = fileLinks(extra72.filter(x=>x.name.endsWith(".srt")));
+  $("source72").innerHTML = fileLinks([...extra72,...(cur?.draft||[])].filter(x=>/^(input\.srt|source_accurate\.srt|loi_thoai_goc\.(srt|txt)|loi_phu_de\.txt)$/.test(x.name)).filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i));
+  $("subtitleBatchLinks").innerHTML=fileLinks((cur?.combined||[]).filter(x=>x.name==="Phu_de_va_loi_thoai.zip"));
   $("publish72").innerHTML = extra72.filter(x=>x.name.endsWith(".jpg")).map(x=>
     '<img loading="lazy" alt="'+esc(x.name)+'" src="'+esc(x.url)+'?v='+Date.now()+'">').join("") +
-    '<div class="links">'+fileLinks(extra72.filter(x=>!x.name.endsWith(".srt")))+'</div>';
+    '<div class="links">'+fileLinks(extra72.filter(x=>!x.name.endsWith(".srt")&&!/^loi_(thoai|phu_de)/.test(x.name)))+'</div>';
   vis("keepRecording", !!cur?.cuts?.length);
   $("recordingHint").textContent = cur?.cuts?.length ? cur.cuts.length+" câu đã thu. Giữ bản thu và điểm cắt, bỏ thời lượng đặt tay cho lượt này. Đổi giọng bằng Tạo giọng và timeline." : "Cần có timeline để xuất theo bản thu.";
   $("downloads").innerHTML =
@@ -1014,8 +1017,9 @@ function optionsChanged() {
   vis("cropBox", val("crop") === "manual");
   vis("rangeBox", val("skip") === "manual");
   vis("visionBox", $("vision").checked);
-  $("worker_count").disabled = !!val("series");
+  $("worker_count").disabled = ["continuity","1"].includes(val("series"));
   const condensed = ["season", "full"].includes(val("series"));
+  $("worker_count").value=String(Math.max(1,Math.min(3,Number(val("worker_count"))||2)));
   vis("seriesTitleBox", condensed);
   put("seriesHint", condensed ? "Đọc dẫn chứng mọi tập → chọn tuyến sự kiện chung → viết và dựng. Thời lượng đặt tay là mục tiêu cả bản tổng hợp, không phải mỗi tập. Tệp riêng ở tập đầu. Tự xuất nháp; tối đa 20 tập." : val("series") === "continuity" ? "Viết nối tiếp theo thứ tự, xuất video riêng từng tập. Tối đa 20 tập." : val("series") === "1" ? "Nối bản review của từng tập, không cô đọng cả mùa. Tối đa 20 tập." : "Mỗi tập độc lập. Tối đa 20 tập.");
   estimate();
@@ -1162,50 +1166,63 @@ function payload() {
   };
 }
 
+async function mapSubtitleFiles(files, current) {
+  if(!files.length)return [];
+  const dlg=$("subtitleMapDialog"), rows=$("subtitleMapRows");
+  rows.replaceChildren(); put("subtitleMapError", "");
+  for(const [i,f] of files.entries()) {
+    const wrap=document.createElement("label");wrap.className="sub-map-row";
+    const label=document.createElement("span");label.textContent=f.name;wrap.append(label);
+    const sel=document.createElement("select");sel.dataset.fileIndex=i;
+    sel.add(new Option("Bỏ qua / chưa xác định",""));
+    queue.forEach((p,n)=>sel.add(new Option(`${n+1}. ${p.name}${p.subs?" (thay SRT cũ)":""}`,p.id)));
+    // Generic names must not silently map to the active episode in a batch.
+    sel.value=Batch731.suggest(f.name,queue,files.length===1?current:"");
+    wrap.append(sel);rows.append(wrap);
+  }
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=x=>{if(done)return;done=true;dlg.removeEventListener("close",onClose);resolve(x);};
+    const onClose=()=>finish([]);dlg.addEventListener("close",onClose,{once:true});
+    $("subtitleMapApply").onclick=()=>{
+      const pairs=Array.from(rows.querySelectorAll("select")).filter(el=>el.value).map(el=>[files[+el.dataset.fileIndex],el.value]);
+      if(!pairs.length){put("subtitleMapError","Chọn ít nhất một tập hoặc bấm Hủy.");return;}
+      if(new Set(pairs.map(x=>x[1])).size!==pairs.length){put("subtitleMapError","Có hai file gán vào cùng một tập. Hãy chọn lại.");return;}
+      finish(pairs);dlg.close();
+    };dlg.showModal();
+  });
+}
 async function ingest(files) {
   if (!files.length || !(await leave())) return;
-  let vids = files.filter((f) => !f.name.toLowerCase().endsWith(".srt")),
-    subs = files.filter((f) => f.name.toLowerCase().endsWith(".srt"));
+  if(inFlight || uploading)throw Error("Đang xử lý dự án.");
+  let subs=files.filter(f=>/\.(srt|txt)$/i.test(f.name)), vids=files.filter(f=>! /\.(srt|txt)$/i.test(f.name));
   if (vids.length + queue.length > 20) throw Error("Một lượt tối đa 20 phim.");
-  uploading = true;
-  vis("working", true);
-  vis("cancel", false);
-  put("progress", "");
+  uploading=true;vis("working",true);vis("cancel",false);put("progress", "");
+  let errors=[],added=0,imported=0,selected=cur?.id;
   try {
-    let last;
-    for (let [n, f] of vids.entries()) {
-      put("workTitle", `Đang nhập ${n + 1}/${vids.length} · ${f.name}`);
-      last = await upload("/api/video", f);
-      queue.push(last);
-      renderQueue();
+    // Limit concurrent uploads to avoid saturating disk or memory with twenty movies.
+    for(let i=0;i<vids.length;i+=2){
+      put("workTitle",`Đang nhập ${i+1}–${Math.min(i+2,vids.length)}/${vids.length} phim`);
+      const part=vids.slice(i,i+2);
+      const results=await Promise.allSettled(part.map(f=>upload("/api/video",f)));
+      results.forEach((r,j)=>{if(r.status==="fulfilled"){queue.push(r.value);added++;}else errors.push(part[j].name+": "+r.reason.message);});renderQueue();
     }
-    const stem = (name) => name.replace(/\.[^.]+$/, "").toLowerCase();
-    for (let f of subs) {
-      let match = queue.filter((p) => p.name.toLowerCase() == stem(f.name));
-      let p =
-        match.length === 1
-          ? match[0]
-          : !vids.length && subs.length === 1
-            ? cur
-            : vids.length == 1 && subs.length == 1
-              ? last
-              : null;
-      if (!p)
-        throw Error(
-          "Không xác định được tập cho " +
-            f.name +
-            ". Chọn tập rồi thêm lại SRT.",
-        );
-      const d = await upload("/api/srt/" + p.id, f);
-      Object.assign(p, d);
+    if(subs.length&&!queue.length)throw Error("Thêm video tương ứng trước khi nhập SRT/TXT.");
+    if(subs.length){
+      const pairs=await mapSubtitleFiles(subs,selected);
+      for(let i=0;i<pairs.length;i+=3){
+        put("workTitle",`Đang nhập phụ đề ${i+1}–${Math.min(i+3,pairs.length)}/${pairs.length}`);
+        const part=pairs.slice(i,i+3);
+        const results=await Promise.allSettled(part.map(([f,id])=>upload("/api/srt/"+id,f)));
+        results.forEach((r,j)=>{if(r.status==="fulfilled"){const p=queue.find(x=>x.id===part[j][1]);Object.assign(p,r.value);imported++;}else errors.push(part[j][0].name+": "+r.reason.message);});
+      }
     }
   } finally {
-    uploading = false;
-    vis("working", false);
-    vis("cancel", true);
-    if (queue.length) await openProject(cur?.id || queue[0].id);
-    await refresh();
+    uploading=false;vis("working",false);vis("cancel",true);
+    if(queue.length)await openProject(selected||queue[0].id);await refresh();
   }
+  if(errors.length)throw Error(`Đã nhập ${added} phim, ${imported} phụ đề. Lỗi: `+errors.join(" / "));
+  toast(`Đã nhập ${added} phim, ${imported} phụ đề.`);
 }
 function setBusy(id) {
   inFlight = id;
@@ -1317,6 +1334,13 @@ async function watch(id) {
       }
     }
     if (j.error) throw Error(j.error);
+    if(["extract_srt","voice_srt"].includes(j.action)){
+      const ok=j.rows.filter(r=>r.ok).length;
+      $("subtitleBatchLinks").innerHTML=fileLinks(j.combined||[]);
+      $("source72").scrollIntoView({block:"nearest"});
+      if(ok!==j.rows.length)throw Error(`Đã lấy ${ok}/${j.rows.length} tập. Các tập thành công đã lưu. `+j.rows.filter(r=>!r.ok).map(r=>r.name+": "+r.message).join(" / "));
+      toast(j.message||row.message);return;
+    }
     if (j.rows.some((r) => !r.ok))
       throw Error(
         j.rows
@@ -1401,6 +1425,11 @@ async function run(action, resuming = false, board = null) {
   const compilation = (action === "auto" || season72 || resuming) && ["season","full"].includes(s.series_mode) && (queue.length > 1 || resuming);
   if(compilation && (!s.vision || s.edit_profile !== "lucia_story_v1")) throw Error("Tổng hợp mùa/trọn bộ cần preset Mẫu review anime TikTok và bật Đọc hình AI.");
   if(compilation && action === "auto" && !resuming && !await askConfirm({title:"Tổng hợp một video nhiều tập",confirmText:"Chọn sự kiện & dựng",message:"Sẽ đọc dẫn chứng mọi tập, viết một mạch kể, tạo giọng và xuất bản nháp riêng. Không ghi đè lời/timeline tập lẻ. Dịch vụ AI/TTS có thể tính phí theo thiết lập.",details:[["Số tập",String(queue.length)],["Thứ tự",s.series_order==="queue"?"Danh sách đã thêm":"Tên tập"],["Thời lượng",s.duration?`${s.duration} phút (mục tiêu mềm cả bộ)`:"Auto"]]})) return;
+  const subtitleJob=["extract_srt","voice_srt"].includes(action);
+  if(subtitleJob){
+    s.subtitle_force=$("subtitle_force").checked;
+    if(action==="extract_srt"&&s.subtitle_force&&!await askConfirm({title:"Lấy lại phụ đề nguồn?",message:"Các SRT mới hợp lệ sẽ thay phụ đề nguồn của tập tương ứng. Kịch bản cũ cần đối chiếu lại.",confirmText:"Lấy lại"}))return;
+  }
   if(action==="voice_srt") s.audio_track = Math.max(0,Number(val("audio_track"))-1);
   s.yt_lookup = $("yt_lookup").checked;
   if(action==="youtube" && s.yt_ai) s.writer=val("writer");
@@ -1484,7 +1513,7 @@ async function run(action, resuming = false, board = null) {
       $("screen").getAttribute("src") === encodeURI(cur.source)
         ? $("screen").currentTime || 0
         : 0;
-  s.ids = action == "auto" || season72 ? queue.map((p) => p.id) : [cur.id];
+  s.ids = action == "auto" || season72 || (subtitleJob && val("subtitleScope")==="all") ? queue.map((p) => p.id) : [cur.id];
   if(!resuming && (!['auto','script'].includes(action) || s.ids.length===1)) {s.series_mode="independent";s.series=false;}
   if(season72) s.series = s.series_mode !== "independent";
   if (resuming) {
@@ -1665,7 +1694,7 @@ function applyProfile() {
       $("model").value = "auto";
     }
     setmode(k === "offline");
-    $("worker_count").value = "1";
+    $("worker_count").value = "2";
     $("grounded").checked = true;
     $("vision").checked = k === "native";
     $("ai_audit").checked = k === "native";
@@ -1699,7 +1728,7 @@ function applyProfile() {
     syncModelPolicy();
   }
   setmode(k === "manual");
-  $("worker_count").value = 1;
+  $("worker_count").value = 2;
   $("language").value = "vi";
   $("vision").checked = !lean;
   $("grounded").checked = true;
@@ -1839,7 +1868,7 @@ function updateReferenceUI(reset = false) {
   const g = data?.reference_genres?.[val("genre")];
   const advice = g ? ` Nhịp hình gợi ý ${g.target_shot_sec_advisory}s, không ép mọi cảnh. ${g.editorial_rule_vi}` : "";
   put("referenceInfo", active
-    ? "Mẫu review anime TikTok 7.30: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
+    ? "Mẫu review anime TikTok 7.31: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
     : "Giữ hành vi cũ của v7.17. Các tùy chọn hiệu ứng và nhịp nghỉ được mở lại.");
 }
 function bind() {
@@ -1939,6 +1968,7 @@ function bind() {
       });
     });
   }
+  all("[data-editjump]").forEach(el=>el.onclick=()=>{const target=$(el.dataset.editjump);if(!target||target.hidden){toast("Mục này sẽ có sau khi nạp hoặc xử lý phim.");return;}target.scrollIntoView({block:"start",behavior:"smooth"});});
   click("help", () => $("guide").showModal());
   click("close", () => $("guide").close());
   click("add", () => $("file").click());
@@ -2124,10 +2154,8 @@ function bind() {
   if ($("viewSrtBtn")) {
     $("viewSrtBtn").onclick = () => {
       if (!cur) return toast("Hãy chọn dự án trước.");
-      const allFiles = [...(cur.files || []), ...(cur.draft || [])];
-      const srtFile = allFiles.find((f) =>
-        f.name.toLowerCase().endsWith(".srt"),
-      );
+      const allFiles = [...(cur.draft || []), ...(cur.extras || [])];
+      const srtFile = allFiles.find(f=>f.name==="input.srt") || allFiles.find(f=>f.name==="source_accurate.srt") || allFiles.find(f=>f.name==="loi_thoai_goc.srt");
       if (srtFile) return openTextPreview(srtFile.url, srtFile.name);
       openTextPreview(`/media/${cur.id}/input.srt`, "input.srt");
     };

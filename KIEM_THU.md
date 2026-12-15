@@ -1,3 +1,7 @@
+# V7.31
+
+Xem KIEM_THU_7_31.log và HUONG_DAN_NANG_CAP_7_31.md. 245 mục được phát hiện. Hồi quy chia nhóm do timeout, hai kỳ vọng test cũ đã sửa và kiểm thử lại. Không tuyên bố một lượt chạy toàn bộ sạch. Kiểm thử API/AI/TTS bằng dữ liệu mẫu, chưa xác minh cài Windows/APK.
+
 # Kiểm thử 7.30
 
 239 mục chạy toàn bộ: 235 đạt, 4 skip (3 SDK Gemini, 1 clone CPU cũ), 0 failure/error. 7 test mới đạt; FFmpeg thực trên ba nguồn tổng hợp, chọn tập 1 và 3, kiểm tra SRT/CSV, không thay lời gốc; AI/TTS giả lập. Node --check và import Python đạt. Chưa chạy Windows/UI thật hay cả mùa bằng API thật. Xem KIEM_THU_7_30.log.

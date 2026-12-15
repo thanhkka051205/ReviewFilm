@@ -170,7 +170,15 @@ class Grounded(unittest.TestCase):
         self.assertIn("Nguồn đã lồng tiếng", row["message"])
 
     def test_mismatched_srt(self):
-        self.upload("1\n00:01:02,000 --> 00:01:03,000\nSai giờ.\n")
+        wrong = "1\n00:01:02,000 --> 00:01:03,000\nSai giờ.\n"
+        good = "1\n00:00:01,000 --> 00:00:02,000\nAn mở cửa.\n"
+        self.upload(good)
+        before = (self.p / "input.srt").read_bytes()
+        res = self.client.post("/api/srt/" + self.pid, files={"file": ("wrong.srt", wrong.encode())})
+        self.assertEqual(res.status_code, 400, res.text)
+        self.assertEqual((self.p / "input.srt").read_bytes(), before)
+        # Also protect against a mismatched SRT saved by a legacy build.
+        (self.p / "input.srt").write_text(wrong, encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "SRT"):
             load_source_dialogue(server.config(self.p, self.s))
 

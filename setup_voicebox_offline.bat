@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
 )
 echo Close all Review Studio windows before proceeding. Internet is needed for initial download.
 pause
-powershell.exe -NoProfile -File "%~dp0setup_voicebox_offline.ps1"
+".venv\Scripts\python.exe" -u "%~dp0install_voicebox731.py"
 set "RC=%ERRORLEVEL%"
 echo Exit code: %RC%
 pause

@@ -85,7 +85,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series series_mode series_order series_title strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "edit_profile review_policy review_policy_version perspective focus audio_track subtitle_force yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series series_mode series_order series_title strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -334,7 +334,7 @@ def init():
     storage()
     items = [display_state(p) for p in ROOT.iterdir() if (p / "state.json").is_file()]
     return dict(
-        version="7.30",
+        version="7.31",
         **catalog(),
         defaults=defaults(),
         genres=LABELS,
@@ -442,23 +442,23 @@ def srt(pid: str, file: UploadFile = File(...)):
             raise ValueError("Đợi dự án hoàn thành trước khi đổi phụ đề.")
         if file.size and file.size > 25000000:
             raise ValueError("Tệp SRT quá lớn.")
-        tmp = p / "new.srt"
-        copy_file(file, tmp)
-        if not parse_srt_file(tmp):
+        from batch731 import valid_cues, atomic_copy, plain_text
+        tmp = p / (uuid4().hex + ".part")
+        try:
+            copy_file(file, tmp)
+            if tmp.stat().st_size > 25000000:
+                raise ValueError("Tệp phụ đề quá lớn.")
+            d = state(p)
+            cues = valid_cues(tmp, d["seconds"])
+            changed = not (p / "input.srt").is_file() or (p / "input.srt").read_bytes() != tmp.read_bytes()
+            atomic_copy(tmp, p / "input.srt")
+            plain_text(cues, p / "loi_phu_de.txt")
+            cur_draft = [x for x in (d.get("draft") or []) if x.get("name") not in ("input.srt", "loi_phu_de.txt")]
+            return update(p, subs=file.filename, draft=[*cur_draft, *saved(p, [p / "input.srt", p / "loi_phu_de.txt"])],
+                **(dict(recovery=None, completed=None, source_changed=bool(d.get("source_changed") or ((p / "script.json").exists() and d.get("settings", {}).get("writer") != "manual"))) if changed else {}))
+        finally:
             tmp.unlink(missing_ok=True)
-            raise ValueError("Không thấy mốc hợp lệ. Dùng SRT mã hóa UTF-8.")
-        tmp.replace(p / "input.srt")
-        cur_draft = [x for x in (state(p).get("draft") or []) if x.get("name") != "input.srt"]
-        return update(
-            p,
-            subs=file.filename,
-            draft=[*cur_draft, *saved(p, [p / "input.srt"])],
-            recovery=None,
-            completed=None,
-            source_changed=bool(
-                (p / "script.json").exists() and state(p).get("settings", {}).get("writer") != "manual"
-            ),
-        )
+
 
 
 @app.post("/api/audio")
@@ -758,7 +758,7 @@ def project(p):
             for c, seg, span in zip(project.cuts, project.script.segments, d.get("spans", []))
         ]
         d["candidates"] = [asdict(x) for x in project.candidates]
-    assets = [p/"loi_thoai_goc.srt"]
+    assets = [p/"loi_thoai_goc.srt", p/"loi_thoai_goc.txt", p/"loi_phu_de.txt"]
     if data and (p/"YouTube.txt").exists() and (p/"YouTube.txt").stat().st_mtime_ns >= (p/"script.json").stat().st_mtime_ns:
         assets.extend(p/x for x in ("YouTube.txt", "Bia_A.jpg", "Bia_B.jpg", "Bia_C.jpg"))
     d["extras"] = saved(p, assets)
@@ -1082,7 +1082,7 @@ def single(p, s, action, cb, stop, context=""):
     check_cancelled(stop)
     d = state(p)
     base = s
-    if action == "voice_srt" or (action=="youtube" and not s.get("yt_ai")):
+    if action == "voice_srt" or (action=="extract_srt" and not s.get("writer_key") and s.get("writer") == "manual") or (action=="youtube" and not s.get("yt_ai")):
         base = dict(s, writer="manual", music="")
     cfg = config(p, base, action in ("auto", "voice", "revoice", "regen_cut", "regen_all_flagged"))
     strict_review = review_strict(s, cfg)
@@ -1101,9 +1101,12 @@ def single(p, s, action, cb, stop, context=""):
                 names=[x["name"] for x in cfg.character_roster])
             check_cancelled(stop)
             name = "loi_thoai_goc.srt"
-            res["srt_path"].replace(p/name)
-        return {"srt":name, "hint":f"Đã chép {res['cues']} dòng từ âm thanh gốc. Giữ nguyên SRT dự án."}
-    if d.get("source_changed") and action not in ("frame", "auto", "script"):
+            from batch731 import atomic_copy, plain_text, valid_cues
+            cues = valid_cues(res["srt_path"], d["seconds"])
+            atomic_copy(res["srt_path"], p/name)
+            plain_text(cues,p/"loi_thoai_goc.txt")
+        return {"srt":name, "text":"loi_thoai_goc.txt", "hint":f"Đã chép {res['cues']} dòng từ âm thanh gốc. Giữ nguyên SRT dự án."}
+    if d.get("source_changed") and action not in ("frame", "auto", "script", "extract_srt", "voice_srt"):
         raise ValueError("Bạn vừa thay SRT. Hãy tạo lại kịch bản để đối chiếu với phụ đề mới.")
     if context:
         cfg.video.intro_title_card = cfg.video.outro_cta_card = False
@@ -1122,24 +1125,35 @@ def single(p, s, action, cb, stop, context=""):
             "hint": f"Cắt trên {cfg.video.crop_top_pct * 100:.1f}% · dưới {cfg.video.crop_bottom_pct * 100:.1f}%",
         }
     if action == "extract_srt":
-        res = extract_accurate_source_srt(
-            cfg.input_video,
-            p,
-            whisper_model=cfg.whisper_model,
-            language=None if cfg.dialogue_lang == "auto" else cfg.dialogue_lang,
-            llm_cfg=cfg.llm,
-            progress_cb=cb,
-            cancel_event=stop,
-        )
-        srt_file = res["srt_path"]
-        existing_draft = [x for x in (d.get("draft") or []) if x.get("name") != srt_file.name]
-        merged_draft = [*existing_draft, *saved(p, [srt_file])]
-        update(p, subs="input.srt", source_changed=True, draft=merged_draft)
-        return {
-            "srt": srt_file.name,
-            "cues": res["cues"],
-            "hint": f"Đã lấy {res['cues']} dòng SRT chuẩn ({res['source']}). Có thể tải hoặc dùng viết kịch bản.",
-        }
+        from batch731 import valid_cues, atomic_copy, plain_text
+        existing = p / "input.srt"
+        if d.get("subs") and existing.is_file() and not s.get("subtitle_force"):
+            cues = valid_cues(existing, d["seconds"])
+            source = "SRT đã nhập (tái sử dụng)"
+            cb(.9,"Dùng phụ đề đã có, xuất TXT")
+            changed = False
+        else:
+            # Keep the active SRT untouched if OCR/ASR fails or the task is cancelled.
+            workdir = p / "_subtitle_work"
+            res = extract_accurate_source_srt(cfg.input_video, workdir,
+                whisper_model=cfg.whisper_model, language=None if cfg.dialogue_lang == "auto" else cfg.dialogue_lang,
+                llm_cfg=cfg.llm, progress_cb=cb, cancel_event=stop)
+            check_cancelled(stop)
+            cues = valid_cues(res["srt_path"], d["seconds"])
+            source = res["source"]
+            changed = not existing.is_file() or existing.read_bytes() != res["srt_path"].read_bytes()
+            atomic_copy(res["srt_path"], existing)
+        text = plain_text(cues,p/"loi_phu_de.txt")
+        named = p / "source_accurate.srt"
+        atomic_copy(existing,named)
+        names = {"input.srt", named.name, text.name}
+        previous = [x for x in d.get("draft",[]) if x.get("name") not in names]
+        updates = dict(subs=d.get("subs") or "input.srt" if not changed else "input.srt", draft=[*previous,*saved(p,[existing,named,text])])
+        if changed:
+            updates.update(source_changed=bool(d.get("source_changed") or ((p/"script.json").exists() and d.get("settings",{}).get("writer")!="manual")),recovery=None,completed=None)
+        update(p,**updates)
+        return {"srt":named.name,"text":text.name,"cues":len(cues),"hint":f"Đã lấy {len(cues)} dòng ({source}) · SRT + TXT."}
+
     if (
         action in ("voice", "auto", "revoice", "regen_cut", "regen_all_flagged")
         and cfg.omnivoice.mode == "edge_tts"
@@ -1667,7 +1681,7 @@ def work(j, s):
                     opts, p / "_ai_cache", j["stop"], lambda text: row.update(message=text), blocked
                 ) as runtime:
                     runtime.meter = clock
-                    quota.progress("Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn")
+                    quota.progress("Studio 7.31 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn")
                     previous = before.get("settings") or {}
                     if (opts.get("resume") and before.get("recovery")
                         and previous.get("writer") == opts.get("writer") == "gemini"):
@@ -1815,10 +1829,14 @@ def work(j, s):
                 update(p, combined=files)
                 j["message"] = "Đã ghép trọn bộ. Tệp nằm trong dự án tập đầu tiên."
         else:
-            with ThreadPoolExecutor(max_workers=max(1, min(len(ids), 20, int(s.get("worker_count", 2))))) as pool:
+            from batch731 import workers
+            with ThreadPoolExecutor(max_workers=workers(s, len(ids))) as pool:
                 futures = [pool.submit(task, i, pid) for i, pid in enumerate(ids)]
                 for f in as_completed(futures):
                     f.result()
+            if j["action"] in ("extract_srt", "voice_srt") and len(ids)>1 and not j["stop"].is_set():
+                from batch731 import subtitle_bundle
+                subtitle_bundle(sys.modules[__name__], j)
     except Exception as e:
         j["error"] = safe_error(e)
     finally:
@@ -1852,6 +1870,9 @@ def run(action: str, s: dict):
         raise ValueError("Chọn tác vụ hợp lệ.")
     if not isinstance(ids, list) or not 1 <= len(ids) <= 20 or len(set(ids)) != len(ids):
         raise ValueError("Chọn từ 1 đến 20 phim khác nhau.")
+    subtitle_batch = action in ("extract_srt", "voice_srt")
+    if subtitle_batch:
+        mode = "independent"
     if not s.get("resume") and len(ids) == 1 and action not in ("auto", "script"):
         mode = "independent"
     if mode in ("season", "full") and (len(ids) < 2 or action not in ("auto", "script")):
@@ -1862,13 +1883,13 @@ def run(action: str, s: dict):
         raise ValueError("Tổng hợp mùa/trọn bộ cần Mẫu review anime TikTok và bật Đọc hình AI.")
     if len(ids) > 1 and action=="auto" and s.get("voice_provider") == "external":
         raise ValueError("Mỗi bản thu chỉ ghép với một tập. Chọn riêng tập tương ứng.")
-    if len(ids) > 1 and (action not in ("auto", "script") or s.get("writer") == "manual"):
+    if len(ids) > 1 and not subtitle_batch and (action not in ("auto", "script") or s.get("writer") == "manual"):
         raise ValueError("Chọn AI viết kịch bản khi chạy nhiều phim.")
     for key, default, maximum in (
         ("ai_rpm", 15, 600),
         ("tts_rpm", 10, 600),
         ("retries", 2, 4),
-        ("worker_count", 1, 20),
+        ("worker_count", 2, 3),
     ):
         s[key] = limit(s.get(key), default, maximum)
     if s.get("board") is not None and (action != "script" or len(ids) != 1 or s.get("writer") != "manual"):
@@ -2507,7 +2528,7 @@ async def start_system_install(req: Request):
                 elif t == "voicebox":
                     from voicebox_local import stop as stop_voicebox
                     stop_voicebox()
-                    ok_all &= run_command(["powershell.exe", "-NoProfile", "-File", str(BASE / "setup_voicebox_offline.ps1"), "-RuntimeOnly", *(["-Update"] if operation == "update" else [])], "Voicebox · bộ chạy offline tương thích")
+                    ok_all &= run_command([sys.executable, "-u", str(BASE / "install_voicebox731.py"), "--runtime-only", *(["--update"] if operation == "update" else [])], "Voicebox · bộ chạy offline tương thích")
                     append_log("Chạy setup_voicebox_offline.bat để tải model/import profile nếu chưa có.")
             job["done"] = True
             job["ok"] = bool(ok_all)
@@ -2571,7 +2592,7 @@ def launch():
                 if not ip.startswith("127."):
                     print(f"Trên điện thoại mở http://{ip}:{port}")
     url = f"http://127.0.0.1:{port}"
-    print("Review Studio 7.30 ·", url)
+    print("Review Studio 7.31 ·", url)
     print("Program directory:", BASE)
     print("Gemini review <= 3.6; compact sentence repair enabled")
     if not a.no_browser:

@@ -1,4 +1,6 @@
-# Review Studio 7.30 — Mẫu review anime TikTok
+# Review Studio 7.31 — Mẫu review anime TikTok
+
+**V7.31:** Xem `HUONG_DAN_NANG_CAP_7_31.md`: nhập và lấy SRT/TXT hàng loạt, tối đa 3 tập song song, trích ảnh hardsub một lượt, giao diện 3 vùng, bộ build EXE và Android LAN, sửa trình cài Voicebox.
 
 **V7.30:** Xem `HUONG_DAN_NANG_CAP_7_30.md`. Review từng tập, nối tiếp, tổng hợp cô đọng cả mùa/trọn bộ theo sự kiện và giữ chế độ ghép bộ cũ. Tối đa 20 tập/lượt; mốc nguồn riêng, kịch bản tổng hợp không ghi đè tập lẻ. Đã tích hợp Hotfix Auto v7.29.
 

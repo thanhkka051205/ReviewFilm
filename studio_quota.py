@@ -406,8 +406,8 @@ def controlled(
             check_cancelled(stop)
     try:
         check_cancelled(stop)
-        if j and account in j.blocked:
-            reason, until = j.blocked[account]
+        if j and (entry := j.blocked.get(account)):
+            reason, until = entry
             if reason == "rate" and until <= time.monotonic():
                 j.blocked.pop(account, None)
             else:
@@ -709,8 +709,8 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                         f"{stage} · Bỏ qua {cand_model} ({key_label}) · lỗi máy chủ/kết nối, thử lại sau {math.ceil(remaining)} giây.")
                     last_err = TimeoutError(f"{cand_model} đang nghỉ do lỗi máy chủ.")
                     continue
-            if j and account in j.blocked:
-                reason, until = j.blocked[account]
+            if j and (entry := j.blocked.get(account)):
+                reason, until = entry
                 if reason == "rate" and until <= now:
                     j.blocked.pop(account, None)
                 else:

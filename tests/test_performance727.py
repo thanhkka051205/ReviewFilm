@@ -52,7 +52,7 @@ class Performance727(unittest.TestCase):
             import asyncio
             class Req:
                 async def json(self): return {'target':'voicebox','operation':'update'}
-            res=asyncio.run(server.start_system_install(Req()));self.assertTrue(server._install_jobs[res['id']]['ok']);self.assertIn('-Update',pop.call_args.args[0]);self.assertIn('-RuntimeOnly',pop.call_args.args[0])
+            res=asyncio.run(server.start_system_install(Req()));self.assertTrue(server._install_jobs[res['id']]['ok']);self.assertIn('--update',pop.call_args.args[0]);self.assertIn('--runtime-only',pop.call_args.args[0]);self.assertTrue(any(str(x).endswith('install_voicebox731.py') for x in pop.call_args.args[0]));self.assertNotIn('powershell.exe',pop.call_args.args[0])
         js=(server.BASE/'web'/'studio.js').read_text(encoding='utf-8');self.assertIn('item.installed ? item.can_update : item.can_install',js);self.assertIn('item.installed ? "Cập nhật" : "Cài đặt"',js)
 
     @unittest.skipUnless(shutil.which('ffmpeg'),'FFmpeg required')

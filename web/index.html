@@ -6,9 +6,9 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 7.30 | Story Edit</title>
-    <link rel="stylesheet" href="/web/studio.css?v=722" />
+    <meta name="theme-color" content="#161a22" />
+    <title>Review Studio 7.31 | Story Edit</title>
+    <link rel="stylesheet" href="/web/studio.css?v=731" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
   <body>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.30</b></a
+          Studio <b>7.31</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -149,9 +149,12 @@
           <div><span>03</span><strong>Giọng &amp; timeline</strong><small>Căn theo WAV thật</small></div>
           <div><span>04</span><strong>Xuất bản</strong><small>MP4 · SRT · bảng dựng</small></div>
         </div>
-        <div class="layout">
+        <div class="edit-toolbar" role="group" aria-label="Không gian biên tập">
+          <button type="button" data-editjump="mediaPanel">Nguồn</button><button type="button" data-editjump="previewPanel">Trình xem</button><button type="button" data-editjump="scriptPanel">Kịch bản</button><button type="button" data-editjump="timeline">Timeline</button><button type="button" data-editjump="inspectorPanel">Thiết lập</button><button type="button" data-editjump="outputs">Thành phẩm</button>
+        </div>
+        <div class="layout" id="editWorkspace">
           <div class="stack">
-            <article class="card import">
+            <article class="card import" id="mediaPanel">
               <div class="between cardtop">
                 <h2><i data-i="media"></i>Phim nguồn</h2>
                 <span id="amount" class="tag">0 / 20 video</span>
@@ -161,8 +164,8 @@
                 id="file"
                 hidden
                 multiple
-                accept="video/*,.mkv,.m4v,.srt"
-              /><input type="file" id="srt" hidden accept=".srt" multiple />
+                accept="video/*,.mkv,.m4v,.srt,.txt"
+              /><input type="file" id="srt" hidden accept=".srt,.txt" multiple />
               <div
                 id="drop"
                 tabindex="0"
@@ -176,32 +179,26 @@
                   ><small>MP4, MOV, MKV, AVI, WebM · Kèm SRT nếu có</small>
                 </div>
               </div>
-              <div hidden id="player">
-                <video
-                  id="screen"
-                  controls
-                  playsinline
-                  preload="metadata"
-                ></video>
-                <div class="between">
-                  <span id="caption"></span
-                  ><button id="source" class="small">Xem phim gốc</button>
-                </div>
-              </div>
               <div id="queue"></div>
               <div id="addmore" class="row" hidden>
                 <button id="add" class="small">
                   <i data-i="plus"></i>Thêm phim</button
                 ><button id="addsub" class="small">
-                  <i data-i="subs"></i>Thêm SRT</button
+                  <i data-i="subs"></i>Thêm SRT/TXT có mốc</button
                 ><button id="extract_srt" class="small run">
-                  <i data-i="subs"></i>Lấy SRT chuẩn</button
+                  <i data-i="subs"></i>Lấy SRT + TXT</button
                 ><button id="viewSrtBtn" class="small" type="button">
                   <i data-i="subs"></i>Xem SRT</button
                 ><button class="small run" id="frame">Xem thử bố cục</button>
               </div>
+              <div id="subtitleBatchBox" class="subtitle-tools">
+                <label>Phạm vi lấy phụ đề<select id="subtitleScope"><option value="all">Tất cả tập trong danh sách</option><option value="current">Tập đang mở</option></select></label>
+                <label class="tick"><input type="checkbox" id="subtitle_force"> Lấy lại cả tập đã có SRT (thay phụ đề nguồn)</label>
+                <p class="hint">Mặc định giữ SRT đã nhập, xuất thêm TXT. Mỗi tập có mốc riêng. File TXT nhập phải có mốc SRT; văn bản thường chỉ dùng làm lời tham khảo.</p>
+                <div id="subtitleBatchLinks" class="links"></div>
+              </div>
               <details class="tool72">
-                <summary>Chép tiếng gốc thành SRT</summary>
+                <summary>Chép tiếng gốc thành SRT + TXT</summary>
                 <p class="hint">Nghe trực tiếp bằng Whisper. Bỏ qua chữ trên hình và phụ đề nhúng. File mới giữ riêng, không đổi kịch bản đang dựng.</p>
                 <div class="pair"><label>Rãnh âm thanh (từ 1)<input id="audio_track" type="number" min="1" max="32" value="1"></label>
                 <button class="soft run" id="voice_srt">Chép tiếng gốc</button></div>
@@ -218,12 +215,28 @@
                   </select></label>
                 <label>Thứ tự nguồn<select id="series_order"><option value="name">Theo tên S01E01, Tập 01...</option><option value="queue">Theo thứ tự danh sách đã thêm</option></select></label>
                 <label id="seriesTitleBox" hidden>Tên bản tổng hợp<input id="series_title" maxlength="100" placeholder="Ví dụ: Frieren - Season 1"></label>
-                <label>Phim chạy đồng thời<input id="worker_count" type="number" value="1" min="1" max="20" /></label>
+                <label>Số tập chạy song song (1–3)<input id="worker_count" type="number" value="2" min="1" max="3" /></label>
                 <button id="season72" class="soft run">Chỉ viết kịch bản theo chế độ đã chọn</button>
                 <p class="hint" id="seriesHint">Tối đa 20 tập. Kiểm tra đúng thứ tự trước khi chạy.</p>
               </div>
             </article>
-            <article class="card">
+            <article class="card preview-panel" id="previewPanel">
+              <div class="between"><h2><i data-i="play"></i>Trình xem</h2><span class="tag">Preview</span></div>
+              <div id="previewEmpty" class="preview-empty">Nạp phim để bắt đầu xem và dựng.</div>
+              <div hidden id="player">
+                <video
+                  id="screen"
+                  controls
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <div class="between">
+                  <span id="caption"></span
+                  ><button id="source" class="small">Xem phim gốc</button>
+                </div>
+              </div>
+            </article>
+            <article class="card" id="scriptPanel">
               <div class="between">
                 <h2><i data-i="pen"></i>Kịch bản</h2>
                 <a href="#ai" class="inline" id="writerBadge">Chọn AI</a>
@@ -597,7 +610,7 @@
               <div id="downloads" class="links"></div>
             </article>
           </div>
-          <aside class="stack">
+          <aside class="stack" id="inspectorPanel">
             <article class="card">
               <h2><i data-i="sliders"></i>Thiết lập video</h2>
               <div class="reference-panel">
@@ -1484,6 +1497,14 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <button id="mrApproveAllResume" class="primary" type="button">Duyệt tất cả &amp; Chạy tiếp</button>
       </div>
     </dialog>
-    <script src="/web/studio.js?v=730"></script>
+    <dialog id="subtitleMapDialog" class="subtitle-map-dialog">
+      <form method="dialog"><div class="between"><h2>Ghép phụ đề theo tập</h2><button type="submit" value="cancel" class="small">Đóng</button></div>
+        <p class="hint">Kiểm tra từng file. Không gán hai phụ đề vào một tập trong cùng lượt. Có thể bỏ qua file chưa rõ.</p>
+        <div id="subtitleMapRows"></div><p id="subtitleMapError" role="alert"></p>
+        <div class="row"><button type="submit" value="cancel">Hủy</button><button type="button" id="subtitleMapApply" class="primary">Nhập các phụ đề đã chọn</button></div>
+      </form>
+    </dialog>
+    <script src="/web/batch731.js?v=731"></script>
+    <script src="/web/studio.js?v=731"></script>
   </body>
 </html>

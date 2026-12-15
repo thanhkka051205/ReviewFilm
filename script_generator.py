@@ -15,6 +15,22 @@ from config import LLMConfig, ReviewConfig, check_cancelled, gemini_generate_wit
 from scene_extractor import HighlightClip, get_video_duration, parse_exclude_ranges
 
 _ASR_LOCK = threading.Semaphore(1)
+_ASR731_ENGINE = None
+_ASR731_KEY = None
+
+
+def _subtitle_whisper_engine(factory, model, device):
+    """Called only under _ASR_LOCK. Retain one model for successive episodes."""
+    global _ASR731_ENGINE, _ASR731_KEY
+    key = (factory, model, device)
+    if key != _ASR731_KEY or _ASR731_ENGINE is None:
+        _ASR731_ENGINE = None
+        _ASR731_KEY = None
+        gc.collect()
+        _ASR731_ENGINE = factory(model, device=device, compute_type="int8", cpu_threads=max(4,min(16,os.cpu_count() or 4)))
+        _ASR731_KEY = key
+    return _ASR731_ENGINE
+
 
 
 ABBREV_REPLACEMENTS = [
@@ -2055,52 +2071,10 @@ def _extract_hardsub_ocr_cues(
     if dur <= 0.5:
         return []
 
-    strip_dir = output_dir / "_hardsub_ocr"
-    strip_dir.mkdir(parents=True, exist_ok=True)
-    timestamps = []
-    t = 0.2
+    from hardsub731 import sample_frames
+    # Keep the existing sampling density: faster decoding must not skip more dialogue.
     eff_step = min(3.0, max(step_sec, dur / 320.0)) if dur > 180.0 else step_sec
-    while t < dur - 0.15:
-        timestamps.append(round(t, 2))
-        t += eff_step
-
-    if progress_cb:
-        progress_cb(0.55, f"Quét chữ hardsub trên {len(timestamps)} khung hình")
-
-    frames: List[tuple[float, Path]] = []
-    for idx, ts in enumerate(timestamps):
-        check_cancelled(cancel_event)
-        out_jpg = strip_dir / f"sub_{idx:04d}.jpg"
-        try:
-            run_cancellable_subprocess(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-hide_banner",
-                    "-loglevel",
-                    "error",
-                    "-ss",
-                    f"{ts:.2f}",
-                    "-threads",
-                    "1",
-                    "-i",
-                    str(video_path),
-                    "-frames:v",
-                    "1",
-                    "-vf",
-                    "scale=960:-2" if full_frame else "crop=iw:ih*0.36:0:ih*0.64,scale=960:-2",
-                    "-q:v",
-                    "5",
-                    str(out_jpg),
-                ],
-                cancel_event=cancel_event,
-                timeout=15,
-            )
-            if out_jpg.is_file() and out_jpg.stat().st_size > 200:
-                frames.append((ts, out_jpg))
-        except Exception:
-            continue
-
+    frames = sample_frames(video_path, output_dir, dur, eff_step, full_frame, cancel_event, progress_cb)
     if not frames:
         return []
 
@@ -2126,7 +2100,7 @@ def _extract_hardsub_ocr_cues(
                 from google.genai import types
 
                 client = genai.Client(
-                    api_key=active_key, http_options={"timeout": 120000, "retry_options": {"attempts": 1}}
+                    api_key=active_key, http_options={"timeout": int(quota.request_timeout(45)*1000), "retry_options": {"attempts": 1}}
                 )
                 parts: list = [prompt]
                 for idx, (ts, p_img) in enumerate(chunk):
@@ -2141,7 +2115,7 @@ def _extract_hardsub_ocr_cues(
                 return extract_json_object(resp.text)
             from openai import OpenAI
 
-            client = OpenAI(api_key=active_key, base_url=active_base_url, timeout=90, max_retries=0)
+            client = OpenAI(api_key=active_key, base_url=active_base_url, timeout=quota.request_timeout(45), max_retries=0)
             model_name = active_model
             content: list[dict] = [{"type": "text", "text": prompt}]
             for idx, (ts, p_img) in enumerate(chunk):
@@ -2160,34 +2134,44 @@ def _extract_hardsub_ocr_cues(
             )
             return extract_json_object(resp.choices[0].message.content)
 
-        try:
-            data = quota.ai_call(
-                llm_cfg,
-                f"Quét hardsub {start + 1}–{start + len(chunk)}",
-                _ocr_batch,
-                llm_cfg.vision_model or llm_cfg.model,
-            )
-        except (quota.QuotaStop, RenderCancelledError):
-            raise
-        except Exception:
-            continue
-
-        lines_map = data.get("lines", data) if isinstance(data, dict) else {}
-        if isinstance(lines_map, dict):
-            for idx, (ts, _) in enumerate(chunk):
-                txt = str(lines_map.get(str(idx)) or lines_map.get(f"frame_{idx}") or "").strip()
-                txt = re.sub(r"\s+", " ", txt)
-                if txt and txt.lower() not in ("none", "null", "n/a", "unknown"):
-                    raw_rows.append((ts, txt))
+        # Cache exact frame bytes per completed batch, including confirmed blank frames.
+        # A failed or incomplete batch is never treated as proof of silence.
+        import hashlib
+        def normalize(data):
+            lines_map = data.get("lines", data) if isinstance(data, dict) else {}
+            if not isinstance(lines_map, dict):
+                raise ValueError("OCR không trả đúng danh sách ảnh.")
+            result = {}
+            for idx in range(len(chunk)):
+                key = str(idx) if str(idx) in lines_map else f"frame_{idx}"
+                if key not in lines_map or not isinstance(lines_map[key],str):
+                    raise ValueError("OCR thiếu kết quả ảnh; giữ cache các nhóm đã xong.")
+                txt = re.sub(r"\s+", " ", lines_map[key]).strip()
+                result[str(idx)] = "" if txt.lower() in ("none", "null", "n/a", "unknown") else txt
+            return result
+        def read_batch():
+            return normalize(quota.ai_call(llm_cfg, f"Quét hardsub {start + 1}–{start + len(chunk)}/{len(frames)}",
+                _ocr_batch, llm_cfg.vision_model or llm_cfg.model))
+        key = ["ocr731-v1", [(ts,hashlib.sha256(img.read_bytes()).hexdigest()) for ts,img in chunk],
+            llm_cfg.provider, llm_cfg.vision_model or llm_cfg.model, getattr(llm_cfg,"billing_mode","all")]
+        data = quota.cache("ocr731",key,read_batch,accept=lambda d:isinstance(d,dict) and set(d)=={str(i) for i in range(len(chunk))},reuse=True)
+        for idx,(ts,_) in enumerate(chunk):
+            txt = data[str(idx)]
+            if txt:
+                raw_rows.append((ts,txt))
+        if progress_cb:
+            progress_cb(.55+.28*min(1,(start+len(chunk))/len(frames)), f"Quét hardsub {start+len(chunk)}/{len(frames)} ảnh")
+        quota.progress(f"Quét hardsub: {start+len(chunk)}/{len(frames)} ảnh (gồm cache)")
 
     cues: List[dict] = []
     for ts, txt in raw_rows:
-        if cues and cues[-1]["text"].casefold() == txt.casefold() and ts - cues[-1]["end"] <= eff_step * 1.6:
+        if cues and cues[-1]["text"].casefold() == txt.casefold() and ts - cues[-1]["end"] <= eff_step * .5:
             cues[-1]["end"] = round(min(dur, ts + eff_step * 0.8), 3)
         else:
             start_t = max(cues[-1]["end"] if cues else 0.0, round(max(0.0, ts - 0.2), 3))
             end_t = round(min(dur, start_t + max(1.2, eff_step)), 3)
-            cues.append({"start": start_t, "end": max(start_t + 0.4, end_t), "text": txt})
+            if start_t < dur:
+                cues.append({"start": start_t, "end": min(dur,max(start_t + 0.04, end_t)), "text": txt})
     if not cues and not full_frame:
         return _extract_hardsub_ocr_cues(
             video_path,
@@ -2361,9 +2345,7 @@ def extract_accurate_source_srt(
             progress_cb(0.45, f"Nhận dạng thoại chính xác theo từng từ (Whisper {chosen_model})")
 
         def run_whisper(device: str, model_name: str):
-            engine = WhisperModel(
-                model_name, device=device, compute_type="int8", cpu_threads=max(4, min(16, os.cpu_count() or 4))
-            )
+            engine = _subtitle_whisper_engine(WhisperModel, model_name, device)
             kwargs = {
                 "vad_filter": True,
                 "vad_parameters": {"min_silence_duration_ms": 240, "speech_pad_ms": 140},
@@ -2396,12 +2378,16 @@ def extract_accurate_source_srt(
             return collected, getattr(info, "language", "") or ""
 
         try:
-            segs, detected_lang = run_whisper("auto", chosen_model)
+            with _ASR_LOCK:
+                check_cancelled(cancel_event)
+                segs, detected_lang = run_whisper("auto", chosen_model)
         except RuntimeError as exc:
             if any(x in str(exc).lower() for x in ("cuda", "cublas", "cudnn", "gpu")):
-                segs, detected_lang = run_whisper("cpu", chosen_model)
+                with _ASR_LOCK:
+                    segs, detected_lang = run_whisper("cpu", chosen_model)
             elif not speech_only and chosen_model != "base":
-                segs, detected_lang = run_whisper("cpu", "base")
+                with _ASR_LOCK:
+                    segs, detected_lang = run_whisper("cpu", "base")
                 chosen_model = "base"
             else:
                 raise
