@@ -9734,3 +9734,74 @@ RuntimeError: cannot schedule new futures after interpreter shutdown
 [16:17:36] [INFO] [Tiến trình] Kịch bản · Bỏ qua gemini-4-hydrogen (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
 [16:17:36] [INFO] [Tiến trình] Kịch bản · Bỏ qua gemini-3.7-flash (khóa 1) · trạng thái đã lưu: rate.
 [16:17:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 68
+[16:25:39] [INFO] [Pháp sư tiễn táng tập 1] 1% · Chuẩn bị
+[16:25:39] [INFO] [Pháp sư tiễn táng tập 1] 1% · Nhận diện vùng hình phim (loại viền đen ổn định)
+[16:25:39] [INFO] [Pháp sư tiễn táng tập 1] 1% · Tìm cảnh và mốc chuyển
+[16:25:49] [INFO] [Tiến trình] Góc máy: 80 khoảng hình ứng viên; nhóm dữ liệu theo mốc chuyển thật.
+[16:25:49] [INFO] [Pháp sư tiễn táng tập 1] 1% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[16:25:49] [INFO] [Pháp sư tiễn táng tập 1] 4% · Whisper · Đọc hình từ 66 cảnh
+[16:25:53] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Auto · mới nhất trước · Thứ tự ứng viên: Google Gemini / gemini-4-neon → Google Gemini / gemini-4-hydrogen → Google Gemini / gemini-4-carbon → Google Gemini / gemini-4-argon → Google Gemini / gemini-3.8-flash → Google Gemini / gemini-3.7-flash → Google Gemini / gemini-3.6-flash → Google Gemini / gemini-3.5-flash-lite → Google Gemini / gemini-3.5-flash → Google Gemini / gemini-3.1-flash-lite → Google Gemini / gemini-3.1-flash-lite-preview → Google Gemini / gemini-3.1-pro-preview → … (54 model)
+[16:25:53] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon · Lượt 1
+[16:25:55] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon (khóa 1) giới hạn (zero), chuyển luân phiên...
+[16:25:55] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon · Lượt 2
+[16:25:56] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon (khóa 2) giới hạn (zero), chuyển luân phiên...
+[16:25:56] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon · Lượt 3
+[16:25:56] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon (khóa 3) giới hạn (zero), chuyển luân phiên...
+[16:25:56] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon · Lượt 4
+[16:25:57] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-neon (khóa 4) giới hạn (zero), chuyển luân phiên...
+[16:25:57] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-hydrogen · Lượt 5
+[16:25:58] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-hydrogen (khóa 1) giới hạn (rate), chuyển luân phiên...
+[16:25:58] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-hydrogen · Lượt 6
+[16:26:12] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · gemini-4-hydrogen (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[16:26:12] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-hydrogen · Lượt 7
+[16:26:34] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · gemini-4-hydrogen (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[16:26:34] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Bỏ qua gemini-4-hydrogen (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:26:34] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon · Lượt 8
+[16:26:34] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon (khóa 1) giới hạn (zero), chuyển luân phiên...
+[16:26:34] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon · Lượt 9
+[16:26:35] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon (khóa 2) giới hạn (zero), chuyển luân phiên...
+[16:26:35] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon · Lượt 10
+[16:26:36] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon (khóa 3) giới hạn (zero), chuyển luân phiên...
+[16:26:36] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon · Lượt 11
+[16:26:37] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-carbon (khóa 4) giới hạn (zero), chuyển luân phiên...
+[16:26:37] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon · Lượt 12
+[16:26:38] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon lỗi (permanent: ClientError), chuyển tiếp theo...
+[16:26:38] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon · Lượt 13
+[16:26:39] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon lỗi (permanent: ClientError), chuyển tiếp theo...
+[16:26:39] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon · Lượt 14
+[16:26:40] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon lỗi (permanent: ClientError), chuyển tiếp theo...
+[16:26:40] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon · Lượt 15
+[16:26:40] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-4-argon lỗi (permanent: ClientError), chuyển tiếp theo...
+[16:26:40] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-3.8-flash · Lượt 16
+[16:26:41] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-3.8-flash (khóa 1) giới hạn (rate), chuyển luân phiên...
+[16:26:41] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-3.8-flash · Lượt 17
+[16:26:46] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · gemini-3.8-flash (khóa 2) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[16:26:46] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-3.8-flash · Lượt 18
+[16:27:32] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · gemini-3.8-flash (khóa 3) lỗi máy chủ/kết nối (ServerError) · chuyển ứng viên; không gọi lặp ngay.
+[16:27:32] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Bỏ qua gemini-3.8-flash (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:27:32] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · Google Gemini · gemini-3.7-flash · Lượt 19
+[16:27:43] [INFO] [Tiến trình] Đọc hình 1, 2, 3, 4 · gemini-3.7-flash (khóa 1) lỗi máy chủ/kết nối (ReadTimeout) · chuyển ứng viên; không gọi lặp ngay.
+[16:27:43] [INFO] [Tiến trình] Chưa nhận đủ dữ liệu hình ở cảnh 1, 2, 3, 4 · TimeoutError
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-neon (khóa 1) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-neon (khóa 2) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-neon (khóa 3) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-neon (khóa 4) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-hydrogen (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 111 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-hydrogen (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 111 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-hydrogen (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 111 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-carbon (khóa 1) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-carbon (khóa 2) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-carbon (khóa 3) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-carbon (khóa 4) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-argon (khóa 1) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-argon (khóa 2) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-argon (khóa 3) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-4-argon (khóa 4) · trạng thái đã lưu: zero.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.8-flash (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 169 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.8-flash (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 169 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.8-flash (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 169 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.7-flash (khóa 1) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.7-flash (khóa 2) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.7-flash (khóa 3) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Bỏ qua gemini-3.7-flash (khóa 4) · lỗi máy chủ/kết nối, thử lại sau 180 giây.
+[16:27:43] [INFO] [Tiến trình] Đọc lại cảnh 1, 2 · Google Gemini · gemini-3.6-flash · Lượt 20

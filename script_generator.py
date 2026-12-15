@@ -405,7 +405,9 @@ def search_movie_lore(movie_title: str, llm_cfg: LLMConfig) -> str:
     if not title or title.lower() in ("phim review", "review video", "video"):
         return ""
 
-    if llm_cfg.provider == "gemini" and llm_cfg.api_key:
+    if llm_cfg.billing_mode == "free":
+        return ""
+    if llm_cfg.billing_mode == "legacy" and llm_cfg.provider == "gemini" and llm_cfg.api_key:
         from config import build_gemini_model_candidates, split_api_keys
 
         keys = split_api_keys(llm_cfg.api_key) or [llm_cfg.api_key]
@@ -546,8 +548,10 @@ def _send_json(llm_cfg, system_prompt, user_prompt):
         if active_model.rsplit("/", 1)[-1].startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
         else {"temperature": llm_cfg.temperature}
     )
+    from model_access import chat_cost_options
     resp = chat_json(
         client,
+        **chat_cost_options(llm_cfg, active_base_url),
         model=active_model,
         **sampling,
         response_format={"type": "json_object"},
@@ -1984,8 +1988,10 @@ def _extract_hardsub_ocr_cues(
                 content.append(
                     {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}", "detail": "auto"}}
                 )
+            from model_access import chat_cost_options
             resp = chat_json(
                 client,
+                **chat_cost_options(llm_cfg, active_base_url),
                 model=model_name,
                 response_format={"type": "json_object"},
                 messages=[{"role": "user", "content": content}],

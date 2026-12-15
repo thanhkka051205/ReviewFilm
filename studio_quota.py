@@ -533,12 +533,13 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
         name = "Google Gemini" if provider == "gemini" else "OpenAI"
 
     requested_model = model or cfg.model
-    if not auto_fallback or (
+    restricted = getattr(cfg, "billing_mode", "legacy") != "legacy"
+    if not restricted and (not auto_fallback or (
         provider not in ("gemini", "openai")
         and len(split_api_keys(cfg.api_key) or [""]) <= 1
         and not getattr(cfg, "fallback_openai_key", None)
         and not getattr(cfg, "fallback_gemini_key", None)
-    ):
+    )):
         actual = (
             build_gemini_model_candidates(requested_model, cfg.api_key, include_cascade=False)[0]
             if provider == "gemini" and str(requested_model or "").strip().lower() == "auto"
@@ -569,39 +570,43 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                     return [good_key] + [k for k in keys if k != good_key]
         return keys
 
-    if provider == "gemini":
-        g_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_GEMINI_KEY")
-        for cand_model, key in gemini_pairs(requested_model, g_keys, include_blocked=True):
-            key_label = f"khóa {g_keys.index(key) + 1}"
-            candidates.append(("gemini", "Google Gemini", cfg.base_url, cand_model, key, False, key_label))
-    elif provider == "openai":
-        o_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_OPENAI_KEY")
-        for cand_model, key in openai_pairs(requested_model, o_keys, cfg.base_url):
-            key_label = f"khóa {o_keys.index(key) + 1}"
-            candidates.append(("openai", "OpenAI", cfg.base_url, cand_model, key, False, key_label))
+    if restricted:
+        from model_access import routes
+        candidates = routes(cfg, requested_model, stage, auto_fallback, _prioritize)
     else:
-        c_keys = split_api_keys(cfg.api_key) or [cfg.api_key or ""]
-        for key in c_keys:
-            key_label = f"khóa {c_keys.index(key) + 1}"
-            candidates.append(("openai_compatible", name, cfg.base_url, requested_model, key, local, key_label))
+        if provider == "gemini":
+            g_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_GEMINI_KEY")
+            for cand_model, key in gemini_pairs(requested_model, g_keys, include_blocked=True):
+                key_label = f"khóa {g_keys.index(key) + 1}"
+                candidates.append(("gemini", "Google Gemini", cfg.base_url, cand_model, key, False, key_label))
+        elif provider == "openai":
+            o_keys = _prioritize(split_api_keys(cfg.api_key) or [cfg.api_key or ""], "_GOOD_OPENAI_KEY")
+            for cand_model, key in openai_pairs(requested_model, o_keys, cfg.base_url):
+                key_label = f"khóa {o_keys.index(key) + 1}"
+                candidates.append(("openai", "OpenAI", cfg.base_url, cand_model, key, False, key_label))
+        else:
+            c_keys = split_api_keys(cfg.api_key) or [cfg.api_key or ""]
+            for key in c_keys:
+                key_label = f"khóa {c_keys.index(key) + 1}"
+                candidates.append(("openai_compatible", name, cfg.base_url, requested_model, key, local, key_label))
 
-    # Cross-provider alternating fallback (Gemini <-> ChatGPT/OpenAI)
-    fb_openai_key = getattr(cfg, "fallback_openai_key", None)
-    fb_gemini_key = getattr(cfg, "fallback_gemini_key", None)
-    if provider != "openai" and fb_openai_key:
-        fo_keys = _prioritize(split_api_keys(fb_openai_key), "_GOOD_OPENAI_KEY")
-        fo_pref = getattr(cfg, "fallback_openai_model", None) or "auto"
-        for cand_model, key in openai_pairs(fo_pref, fo_keys):
-            key_label = f"dự phòng OpenAI #{fo_keys.index(key) + 1}"
-            candidates.append(("openai", "OpenAI", "https://api.openai.com/v1", cand_model, key, False, key_label))
-    if provider != "gemini" and fb_gemini_key:
-        fg_keys = _prioritize(split_api_keys(fb_gemini_key), "_GOOD_GEMINI_KEY")
-        fg_pref = getattr(cfg, "fallback_gemini_model", None) or "auto"
-        for cand_model, key in gemini_pairs(fg_pref, fg_keys, include_blocked=True):
-            key_label = f"dự phòng Gemini #{fg_keys.index(key) + 1}"
-            candidates.append(
-                ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", cand_model, key, False, key_label)
-            )
+        # Cross-provider alternating fallback (Gemini <-> ChatGPT/OpenAI)
+        fb_openai_key = getattr(cfg, "fallback_openai_key", None)
+        fb_gemini_key = getattr(cfg, "fallback_gemini_key", None)
+        if provider != "openai" and fb_openai_key:
+            fo_keys = _prioritize(split_api_keys(fb_openai_key), "_GOOD_OPENAI_KEY")
+            fo_pref = getattr(cfg, "fallback_openai_model", None) or "auto"
+            for cand_model, key in openai_pairs(fo_pref, fo_keys):
+                key_label = f"dự phòng OpenAI #{fo_keys.index(key) + 1}"
+                candidates.append(("openai", "OpenAI", "https://api.openai.com/v1", cand_model, key, False, key_label))
+        if provider != "gemini" and fb_gemini_key:
+            fg_keys = _prioritize(split_api_keys(fb_gemini_key), "_GOOD_GEMINI_KEY")
+            fg_pref = getattr(cfg, "fallback_gemini_model", None) or "auto"
+            for cand_model, key in gemini_pairs(fg_pref, fg_keys, include_blocked=True):
+                key_label = f"dự phòng Gemini #{fg_keys.index(key) + 1}"
+                candidates.append(
+                    ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", cand_model, key, False, key_label)
+                )
 
     j = _active.get()
     stop = j.stop if j else None
@@ -618,6 +623,9 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
     if j and candidates:
         route = tuple(dict.fromkeys((c[1], c[3]) for c in candidates))
         mode = "Auto · mới nhất trước" if str(requested_model).lower() == "auto" else "Ưu tiên thủ công"
+        if restricted:
+            from model_access import MODES
+            mode += " · " + MODES[cfg.billing_mode]
         model_notice(("route", route, mode), f"{stage} · {mode} · Thứ tự ứng viên: " +
                      " → ".join(f"{svc} / {m}" for svc, m in route[:12])
                      + (f" → … ({len(route)} model)" if len(route) > 12 else ""))

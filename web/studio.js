@@ -795,12 +795,16 @@ function setRatio(r) {
     b.classList.toggle("on", b.dataset.value === r),
   );
 }
+let liveModels = null;
+let liveModelStamp = "";
+function defaultBilling(kind) { return ["gemini", "openrouter"].includes(kind) ? "free" : kind === "openai" ? "paid" : "all"; }
+function modelStamp() { return JSON.stringify([val("writer"), val("writer_key")]); }
+function allowedPrice(mode, price) {
+  return mode === "all" || (mode === "free" && ["dual","free","local"].includes(price)) || (mode === "paid" && ["dual","paid"].includes(price));
+}
 function syncModelPolicy() {
-  const supported = ["gemini", "openai"].includes(val("writer"));
-  vis("modelPolicyBox", supported);
-  vis("geminiAuto", supported);
-  if (!supported) $("model_policy").value = "manual";
-  const latest = supported && val("model_policy") === "latest";
+  const latest = val("model_policy") === "latest";
+  vis("modelPolicyBox", true); vis("geminiAuto", true);
   if (latest) {
     $("model").value = "auto";
     $("vision_model").value = "";
@@ -810,26 +814,43 @@ function syncModelPolicy() {
 }
 function modelMenu(ids) {
   opts("modelList", ids);
-  $("modelChips").innerHTML = ids
-    .slice(0, 6)
-    .map((v) => `<button class="chip small">${esc(v)}</button>`)
-    .join("");
-  all(".chip").forEach(
-    (b) =>
-      (b.onclick = () => {
-        if (["gemini", "openai"].includes(val("writer"))) {
-          $("model_policy").value = b.textContent === "auto" ? "latest" : "manual";
-          syncModelPolicy();
-        }
-        $("model").value = b.textContent;
-        put("testResult", "");
-      }),
-  );
+  opts("visionModelList", ids);
+  $("modelChips").innerHTML = ids.slice(0, 6).map((v) => `<button class="chip small" type="button">${esc(v)}</button>`).join("");
+  document.querySelectorAll("#modelChips .chip").forEach(b => b.onclick = () => {
+    $("model_policy").value = b.textContent === "auto" ? "latest" : "manual";
+    syncModelPolicy(); $("model").value = b.textContent; put("testResult", "");
+  });
+}
+function renderBillingCatalog() {
+  const mode=val("billing_mode"), provider=val("writer");
+  vis("freeProjectBox", mode === "free" && provider === "gemini");
+  put("billingHint", mode === "free" ? (provider === "gemini" ? "Chỉ model có Free Tier; phải dùng khóa dự án chưa bật billing. Danh sách API không xác định được loại dự án. Không tự chuyển sang trả phí hoặc dùng tìm kiếm AI tính phí." : "Chỉ model được xác minh giá $0 / chạy trên PC. Không chuyển sang nhóm trả phí. Chi phí giọng TTS cài riêng.") : mode === "paid" ? "Dùng model có gói trả phí (gồm model hỗ trợ cả hai gói). API có thể tính phí. Tự chuyển chỉ trong nhóm phù hợp." : "Hiển thị cả model chưa rõ giá; API có thể tính phí. Không dùng nhóm này nếu cần giới hạn chi phí.");
+  if (!liveModels || liveModelStamp !== modelStamp()) {
+    vis("liveModelPanel", false);
+    // Before discovery there is no reliable entitlement/price list. Keep Auto and allow explicit IDs.
+    modelMenu(["auto"]); return;
+  }
+  const all=liveModels.models || [], rows=all.filter(r=>allowedPrice(mode,r.price));
+  const q=val("catalogSearch").toLowerCase().trim();
+  const shown=rows.filter(r=>r.id.toLowerCase().includes(q));
+  const entries=(arr)=>[["auto","Auto · mới nhất trước"],...arr.map(r=>[r.id,r.id+" · "+r.label+(r.vision===true?" · ảnh":r.vision===false?" · chữ":" · ảnh chưa rõ")+(r.status==="deprecated"?" · sắp ngừng":r.status==="restricted_legacy"?" · dự án cũ":"")])];
+  vis("liveModelPanel", true);
+  put("liveModelSummary", `${rows.length}/${all.length} model phù hợp · Miễn phí: ${all.filter(r=>allowedPrice("free",r.price)).length} · Trả phí: ${all.filter(r=>allowedPrice("paid",r.price)).length} · Chưa rõ giá: ${all.filter(r=>r.price==="unknown").length} · ${liveModels.failures || 0} khóa chưa nạp được.`);
+  modelMenu(["auto",...rows.map(r=>r.id)]);
+  opts("visionModelList",["auto",...rows.filter(r=>r.vision!==false).map(r=>r.id)]);
+  opts("catalogModel",entries(shown),val("model") || "auto");
+  opts("catalogVision",entries(shown.filter(r=>r.vision!==false)),val("vision_model") || "auto");
+  if (val("model") !== "auto" && !rows.some(r=>r.id===val("model"))) {
+    $("model_policy").value="latest"; syncModelPolicy();
+  }
+  if (val("vision_model") && val("vision_model")!=="auto" && !rows.some(r=>r.id===val("vision_model")&&r.vision!==false)) $("vision_model").value="";
 }
 function writerChanged() {
   if (lastWriter) keys["w" + lastWriter] = val("writer_key");
   lastWriter = val("writer");
-  $("model_policy").value = ["gemini", "openai"].includes(lastWriter) ? "latest" : "manual";
+  $("model_policy").value = ["gemini", "openai", "openrouter"].includes(lastWriter) ? "latest" : "manual";
+  $("billing_mode").value = defaultBilling(lastWriter);
+  $("free_project_confirmed").checked = false; liveModels=null;
   $("writer_key").value = keys["w" + lastWriter] || "";
   let w = data.writers[lastWriter];
   $("model").value = w.models[0];
@@ -838,7 +859,7 @@ function writerChanged() {
   vis("visionBox", $("vision").checked);
   vis("keyBox", lastWriter != "ollama");
   modelMenu(w.models);
-  syncModelPolicy();
+  syncModelPolicy(); renderBillingCatalog();
   put("testResult", "");
   put(
     "aiHint",
@@ -978,11 +999,11 @@ function optionsChanged() {
   ranges();
 }
 const ids =
-    "edit_profile perspective focus audio_track title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model_policy model vision_model backup_model worker_count ai_rpm tts_rpm retries".split(
+    "edit_profile perspective focus audio_track title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model_policy billing_mode model vision_model backup_model worker_count ai_rpm tts_rpm retries".split(
       " ",
     ),
   flags =
-    "yt_ai strict intro outro zoom metadata vision economy grounded search_names ai_audit burn".split(
+    "yt_ai strict intro outro zoom metadata vision economy grounded search_names ai_audit burn free_project_confirmed".split(
       " ",
     );
 function settings() {
@@ -1062,8 +1083,11 @@ function loadSettings(s) {
   }
   $("edit_profile").value = s.edit_profile || "legacy";
   for (let id of ids) if (s[id] !== undefined) $(id).value = s[id];
-  $("model_policy").value = s.model_policy || (["gemini", "openai"].includes(val("writer")) ? "latest" : "manual");
-  syncModelPolicy();
+  $("model_policy").value = s.model_policy || (["gemini", "openai", "openrouter"].includes(val("writer")) ? "latest" : "manual");
+  $("billing_mode").value = ["free","paid","all"].includes(s.billing_mode) ? s.billing_mode : defaultBilling(val("writer"));
+  // Reconfirm per session/key, rather than trusting a saved project that may use a different API key.
+  $("free_project_confirmed").checked = false;
+  syncModelPolicy(); renderBillingCatalog();
   if (!["large-v3-turbo", "large-v3", "medium"].includes($("whisper").value))
     $("whisper").value = "large-v3-turbo";
   for (let k of ["story_url", "story_context", "characters", "ranges"])
@@ -1071,7 +1095,7 @@ function loadSettings(s) {
   $("source_audio").value = s.source_audio || "auto";
   $("search_names").checked = s.search_names !== false;
   $("grounded").checked = s.grounded !== false;
-  for (let id of flags) if (s[id] !== undefined) $(id).checked = s[id];
+  for (let id of flags) if (id !== "free_project_confirmed" && s[id] !== undefined) $(id).checked = s[id];
   if (val("edit_profile") === "lucia_story_v1") $("strict").checked = s.review_policy_version === 23 && s.review_policy === "manual";
   $("audio_track").value = s.audio_track || 1;
   $("perspective").value = s.perspective || "story";
@@ -2201,6 +2225,19 @@ function bind() {
   for (const id of ["speed","pause","language","tempo"])
     $(id).addEventListener("input", () => queueMicrotask(estimate));
   $("model_policy").onchange = () => { syncModelPolicy(); put("testResult", ""); };
+  $("billing_mode").onchange = () => {
+    $("free_project_confirmed").checked=false;
+    $("model_policy").value="latest"; syncModelPolicy(); renderBillingCatalog(); put("testResult", "");
+  };
+  $("catalogSearch").oninput = renderBillingCatalog;
+  $("catalogModel").onchange = () => {
+    const id=val("catalogModel"); $("model_policy").value=id==="auto"?"latest":"manual"; syncModelPolicy(); $("model").value=id; put("testResult", "");
+  };
+  $("catalogVision").onchange = () => {
+    const id=val("catalogVision"); $("model_policy").value="manual"; syncModelPolicy(); $("vision_model").value=id; put("testResult", "");
+  };
+  $("writer_key").addEventListener("input", () => { liveModels=null; $("free_project_confirmed").checked=false; renderBillingCatalog(); });
+  $("backup_writer_key").addEventListener("input", () => { $("free_project_confirmed").checked=false; });
   click("preferLatest", () => {
     $("model_policy").value = "latest";
     syncModelPolicy();
@@ -2208,17 +2245,15 @@ function bind() {
     put("testResult", "Đã chọn Auto. Khi chạy, Studio kiểm tra model theo từng khóa.");
     toast("Đã ưu tiên model mới nhất");
   });
-  click("fetchModels", () =>
-    test("fetchModels", "models", (r) => {
-      const selected = val("model");
-      modelMenu(r.items.map((x) => x[0]));
-      $("testResult").innerHTML = box(r.message);
-      $("model").value = r.items.some((x) => x[0] === selected)
-        ? selected
-        : r.items[0][0];
-      $("model").focus();
-    }),
-  );
+  click("fetchModels", () => {
+    const stamp=modelStamp();
+    return test("fetchModels", "models", r => {
+      if (stamp !== modelStamp()) return;
+      if (!r.models) { put("testResult", "Máy chủ chưa hỗ trợ bộ lọc mới. Tắt và mở lại Studio 7.25."); return; }
+      liveModels=r; liveModelStamp=stamp; $("catalogSearch").value="";
+      renderBillingCatalog(); put("testResult", r.message);
+    });
+  });
   click("fetchVoices", () =>
     test("fetchVoices", "voices", (r) => {
       opts("speaker", r.items);
@@ -2355,7 +2390,8 @@ async function start() {
   if (d.model) $("model").value = d.model;
   if (d.vision_model) $("vision_model").value = d.vision_model;
   if (d.model_policy) $("model_policy").value = d.model_policy;
-  syncModelPolicy();
+  if (d.billing_mode) $("billing_mode").value=d.billing_mode;
+  syncModelPolicy(); renderBillingCatalog();
   if (d.voice_provider) $("voice_provider").value = d.voice_provider;
   voiceChanged(d.voice_model, d.voice);
   for (let k of ["ai_rpm", "tts_rpm", "retries"])
@@ -2461,7 +2497,7 @@ async function performReview(panel, action) {
     if(mode==="script"){
       if(action==="regen"){
         const opts=payload();
-        const writerOptions=Object.fromEntries(["writer","model_policy","model","vision_model","writer_key","backup_writer_key","ai_rpm","retries"].map(k=>[k,opts[k]]));
+        const writerOptions=Object.fromEntries(["writer","model_policy","billing_mode","free_project_confirmed","model","vision_model","backup_model","writer_key","backup_writer_key","ai_rpm","retries"].map(k=>[k,opts[k]]));
         r=await request(path+"regen-script-line",{sid,text,writer_options:writerOptions});
       }else r=await request(path+"approve-script-line",{sid,text,approve_all:action==="all"});
     }else r=await request(path+(action==="all"?"approve-all":"approve-cut"),action==="all"?{}:{sid});

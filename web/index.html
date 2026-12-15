@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 7.24 | Story Edit</title>
+    <title>Review Studio 7.25 | Story Edit</title>
     <link rel="stylesheet" href="/web/studio.css?v=722" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.24</b></a
+          Studio <b>7.25</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -1155,6 +1155,16 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 placeholder="Auto (mới nhất trước), hoặc chọn thủ công"
             /></label>
             <p class="hint" id="aiHint"></p>
+            <label>Nhóm model / chi phí<select id="billing_mode"><option value="free">Miễn phí · chỉ nhóm có Free Tier / $0</option><option value="paid">Trả phí · model có gói Paid</option><option value="all">Tất cả · có thể phát sinh phí</option></select></label>
+            <p class="hint" id="billingHint"></p>
+            <label id="freeProjectBox" class="check" hidden><input type="checkbox" id="free_project_confirmed"/>Tôi xác nhận các khóa Gemini thuộc dự án Free Tier chưa bật thanh toán</label>
+            <div class="v7panel" id="liveModelPanel" hidden>
+              <p class="hint" id="liveModelSummary"></p>
+              <label>Tìm trong danh sách model<input id="catalogSearch" type="search" placeholder="Tên hoặc mã model" autocomplete="off"/></label>
+              <label>Chọn model viết<select id="catalogModel"></select></label>
+              <label>Chọn model đọc hình<select id="catalogVision"></select></label>
+              <p class="hint">Danh sách lấy từ API, không thử gọi tính phí. Nhãn chưa rõ giá chỉ hiện trong Tất cả. Model có tên trong danh sách chưa chắc còn quota.</p>
+            </div>
             <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest">Auto · Mới nhất trước</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
             <div class="between">
               <label for="model">Mã model viết</label
@@ -1170,12 +1180,13 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             ><label id="visionBox"
               >Model đọc hình<input
                 id="vision_model"
-                list="modelList"
+                list="visionModelList"
                 placeholder="Để trống để dùng model viết"
             /></label>
+            <datalist id="visionModelList"></datalist>
             <div id="geminiAuto" class="v7panel">
               <button id="preferLatest" class="small" type="button">Auto · mới nhất trước</button>
-              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto nạp danh sách theo từng khóa Gemini/OpenAI, ưu tiên model mới, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Chi phí tùy model. Nút Nạp danh sách làm mới ngay.</p>
+              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto nạp danh sách theo từng khóa, ưu tiên model mới trong nhóm chi phí đã chọn, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Nút Nạp danh sách làm mới ngay.</p>
             </div>
             <button id="connect" class="primary">
               <i data-i="plug"></i>Kiểm tra kết nối
@@ -1484,6 +1495,6 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <button id="mrApproveAllResume" class="primary" type="button">Duyệt tất cả &amp; Chạy tiếp</button>
       </div>
     </dialog>
-    <script src="/web/studio.js?v=724"></script>
+    <script src="/web/studio.js?v=725"></script>
   </body>
 </html>

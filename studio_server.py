@@ -85,7 +85,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy model vision vision_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads cit_identity take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads cit_identity take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -295,7 +295,9 @@ def defaults():
         name = os.getenv("VIENEU_TTS_VOICE" if mode == "vieneu_tts" else "CIT_TTS_VOICE", "Thiện Minh")
     return dict(
         writer=writer_kind,
-        model_policy="latest" if writer_kind in ("gemini", "openai") else "manual",
+        model_policy="latest" if writer_kind in ("gemini", "openai", "openrouter") else "manual",
+        billing_mode=__import__("model_access").default_mode(writer_kind),
+        free_project_confirmed=False,
         model="auto" if writer_kind in ("gemini", "openai") else selected,
         vision_model="" if writer_kind in ("gemini", "openai") else public_model("LLM_VISION_MODEL", ""),
         voice_provider=mode,
@@ -320,7 +322,7 @@ def init():
     storage()
     items = [state(p) for p in ROOT.iterdir() if (p / "state.json").is_file()]
     return dict(
-        version="7.24",
+        version="7.25",
         **catalog(),
         defaults=defaults(),
         genres=LABELS,
@@ -770,7 +772,7 @@ async def save_project(pid: str, req: Request):
     if not isinstance(raw_settings, dict):
         raw_settings = {}
     clean = {
-        k: raw_settings[k] for k in PUBLIC_SETTINGS if k in raw_settings and k not in ("consent", "reference_text")
+        k: raw_settings[k] for k in PUBLIC_SETTINGS if k in raw_settings and k not in ("consent", "reference_text", "free_project_confirmed")
     }
     fields = {"settings": clean}
     title = str(clean.get("title") or "").strip()[:100]
@@ -1565,7 +1567,7 @@ def work(j, s):
     active_group = j["group"]
 
     def public(opts):
-        return {k: opts[k] for k in PUBLIC_SETTINGS if k in opts and k not in ("consent", "reference_text")}
+        return {k: opts[k] for k in PUBLIC_SETTINGS if k in opts and k not in ("consent", "reference_text", "free_project_confirmed")}
 
     def task(i, pid):
         started = time.monotonic()
@@ -2017,7 +2019,7 @@ def regen_script_line(pid: str, body: dict):
         incoming = body.get("writer_options") or {}
         if not isinstance(incoming, dict):
             raise HTTPException(400, "Thiết lập AI không hợp lệ.")
-        opts.update({k: incoming[k] for k in ("writer", "model_policy", "model", "vision_model", "writer_key", "backup_writer_key", "ai_rpm", "retries") if k in incoming and incoming[k] is not None})
+        opts.update({k: incoming[k] for k in ("writer", "model_policy", "billing_mode", "free_project_confirmed", "model", "vision_model", "backup_model", "writer_key", "backup_writer_key", "ai_rpm", "retries") if k in incoming and incoming[k] is not None})
         cfg = config(p, opts, needs_voice=False)
         if opts.get("writer") == "manual" or not cfg.llm.api_key:
             raise HTTPException(400, "Chọn dịch vụ AI và nhập API key trong Kết nối AI, hoặc sửa lời thủ công.")
@@ -2468,7 +2470,7 @@ def launch():
                 if not ip.startswith("127."):
                     print(f"Trên điện thoại mở http://{ip}:{port}")
     url = f"http://127.0.0.1:{port}"
-    print("Review Studio 7.24 ·", url)
+    print("Review Studio 7.25 ·", url)
     if not a.no_browser:
         threading.Timer(1.3, lambda: webbrowser.open(url)).start()
     if os.name == "nt":

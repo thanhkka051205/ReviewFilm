@@ -201,7 +201,8 @@ def writer(s):
         url += "/v1"
     backup_key = str(s.get("backup_writer_key", "")).strip()
     backup_model = str(s.get("backup_model", "")).strip().removeprefix("models/")
-    latest = kind in ("gemini", "openai") and s.get("model_policy", "latest") != "manual"
+    billing_mode = s.get("billing_mode", "legacy")
+    latest = (kind in ("gemini", "openai") or billing_mode != "legacy") and s.get("model_policy", "latest" if kind in ("gemini", "openai") else "manual") != "manual"
     if latest:
         backup_model = "auto"
     if kind == "gemini":
@@ -226,7 +227,9 @@ def writer(s):
         base_url=url,
         enable_vision=bool(s.get("vision", True)),
         temperature=0.25,
-        enable_web_search=bool(s.get("search_names", True)),
+        enable_web_search=bool(s.get("search_names", True)) and billing_mode != "free",
+        billing_mode=billing_mode,
+        free_project_confirmed=s.get("free_project_confirmed") is True,
         fallback_gemini_key=fb_gemini_key,
         fallback_openai_key=fb_openai_key,
         fallback_openai_model=fb_openai_model,
@@ -374,7 +377,7 @@ def check_writer(s):
     cfg = writer(s)
     if not cfg.api_key:
         raise ValueError("Chọn dịch vụ AI và nhập khóa tương ứng.")
-    is_auto = cfg.provider in ("gemini", "openai") and cfg.model.strip().lower() == "auto"
+    is_auto = cfg.model.strip().lower() == "auto"
     t = time.monotonic()
     # _call_llm_json already acquires the lane. A second acquisition deadlocks.
     result = _call_llm_json(
@@ -396,7 +399,7 @@ def check_writer(s):
                 from studio_quota import ai_call
 
                 vis_target = cfg.vision_model or cfg.model
-                vis_auto = cfg.provider in ("gemini", "openai") and vis_target.strip().lower() == "auto"
+                vis_auto = vis_target.strip().lower() == "auto"
                 desc = ai_call(
                     cfg,
                     "Thử đọc ảnh",
@@ -500,6 +503,9 @@ def discover(s, which):
         cfg = writer(s)
         if not cfg.api_key and s["writer"] != "openrouter":
             raise ValueError("Hãy nhập khóa trước khi nạp model.")
+        if cfg.billing_mode != "legacy":
+            from model_access import discovery
+            return discovery(cfg)
         google = cfg.provider == "gemini"
         if google:
             from config import discover_gemini_models, split_api_keys

@@ -134,6 +134,7 @@ def _enhance_frame_with_gemini(
     """
     if (
         not llm_cfg
+        or llm_cfg.billing_mode != "legacy"
         or llm_cfg.provider != "gemini"
         or not llm_cfg.enable_vision
         or os.getenv("REVIEW_AI_THUMBNAIL") != "1"

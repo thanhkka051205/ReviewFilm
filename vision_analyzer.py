@@ -239,8 +239,10 @@ def _describe_batch_openai(
                 }
             )
 
+    from model_access import chat_cost_options
     resp = chat_json(
         client,
+        **chat_cost_options(llm_cfg, active_base),
         model=model_name,
         **(
             {}

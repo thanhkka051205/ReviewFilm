@@ -1,8 +1,8 @@
-# Review Studio 7.24 — Mẫu review anime TikTok
+# Review Studio 7.25 — Mẫu review anime TikTok
 
-**V7.24:** Xem `HUONG_DAN_NANG_CAP_7_24.md`. Phân cảnh theo góc, ghép nhiều góc có căn cứ, nghe lại WAV và QA video; thời lượng Auto, không ép 3:29.
+**V7.25:** Xem `HUONG_DAN_NANG_CAP_7_25.md`. Bộ lọc Miễn phí / Trả phí / Tất cả từ danh sách API đang hỗ trợ; xác nhận dự án Gemini Free Tier trước khi gọi. Giữ các nâng cấp dựng phim v7.24, thời lượng Auto, không ép 3:29.
 
-Đọc `HUONG_DAN_NANG_CAP_7_22.md`. Cập nhật PATCH trực tiếp vào thư mục Studio 7.21 đã sao lưu. Giữ `.env`, `.venv`, `du_an`, cache, phim nguồn và `timeline_audio`. Tắt tiến trình trước khi cập nhật. Mở lại bằng `CHAY_STUDIO.bat`, Ctrl+F5 và tiếp tục dự án đã lưu.
+Đọc `HUONG_DAN_NANG_CAP_7_22.md`. Cập nhật PATCH trực tiếp vào thư mục Studio 7.24 đã sao lưu. Giữ `.env`, `.venv`, `du_an`, cache, phim nguồn và `timeline_audio`. Tắt tiến trình trước khi cập nhật. Mở lại bằng `CHAY_STUDIO.bat`, Ctrl+F5 và tiếp tục dự án đã lưu.
 
 Preset Kể nối cảnh mặc định tự động xuất bản nháp khi còn cảnh chưa xác minh nhưng timeline hợp lệ. Không tự xác nhận các cảnh đó. Chỉ bật Chặn xuất khi còn cảnh cần duyệt nếu muốn duyệt thủ công. Dừng đúng câu khi không đủ hình/âm thanh hợp lệ. Các bản thu người dùng không tự đổi tốc độ.
 

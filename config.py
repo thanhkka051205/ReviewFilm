@@ -779,6 +779,8 @@ class LLMConfig(BaseModel):
     )
     model: str = Field(default=os.getenv("LLM_MODEL", "local-model" if os.getenv("LLM_PROVIDER") == "openai_compatible" else "auto"))
     vision_model: Optional[str] = Field(default=os.getenv("LLM_VISION_MODEL") or None)
+    billing_mode: Literal["legacy", "free", "paid", "all"] = "legacy"
+    free_project_confirmed: bool = False
     api_key: Optional[str] = Field(default=None)
     fallback_gemini_key: Optional[str] = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
     fallback_openai_key: Optional[str] = Field(default_factory=lambda: os.getenv("OPENAI_API_KEY") or None)
