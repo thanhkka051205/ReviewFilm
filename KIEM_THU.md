@@ -1,47 +1,44 @@
-# Kết quả kiểm tra Review Studio 6
+# Kiểm thử Review Studio 7.2
 
-Ngày 14/12/2026. Bản này phát triển trên mã V5 fixed và sử dụng hai bộ hướng dẫn V2, bảng dựng tập 172 và mẫu anime đã gửi.
+- Python 3.12 và 3.14 trên Linux CPU đều đạt 132/132 bài, gồm 17 bài mới. Đã kiểm tra biên dịch Python, JavaScript và biến chưa định nghĩa.
+- Timeline thử không có mã băm theo định dạng cũ. Dự án gồm 93 câu với tín hiệu âm thanh tổng hợp và video thử ở 360p. Khi mục tiêu là 4 phút, xuất theo bản thu cho 186 giây hình và 186 giây tiếng ở 25 FPS. Giữ 93 WAV và điểm cắt, xem thử câu 11, xuất 93 mốc SRT, không gọi TTS. Đây là phép đo tổng thời lượng.
+- Trình duyệt Chromium ở chiều rộng 1366 và 390 px tạo ba ảnh bìa cùng tệp YouTube.txt. Đã bấm xuất theo bản thu ở 1366 px.
+- Đã chạy faster-whisper với trọng số tiny trên mẫu tiếng Anh, gồm thử tệp MKV có rãnh đầu im lặng, rãnh thứ hai có thoại và phụ đề nhúng sai. Đã nhận ba mốc SRT từ âm thanh thứ hai. Phần chuyển cửa sổ dài kiểm tra bằng dữ liệu mô phỏng.
+- Đã kiểm tra riêng thao tác đọc lại một câu bằng bộ tổng hợp mô phỏng, mất WAV, thay WAV cùng thời lượng, đổi phim và lời, dừng tác vụ và kiểm tra thứ tự tập 2 trước tập 10. Bài kiểm tra cả mùa, các truy vấn YouTube và phản hồi AI dùng dữ liệu mô phỏng.
+- Chưa chạy trên Windows của người dùng, dự án thật, bộ phim dài 3 giờ hay dịch vụ trả phí bằng khóa cá nhân. Chưa đo độ chính xác nhận dạng trên phim Trung, Nhật, Việt. Nên kiểm tra giọng, hình và tên riêng trước khi đăng.
+
+# Kết quả lưu từ Review Studio 7.1
+
+## Sửa lỗi tại cảnh 11
+
+Đã chạy mã V7 trước sửa với 93 cảnh thử và phản hồi mô phỏng. Khi AI trả clip_indices dưới dạng 11 thay cho [11], bản cũ tạm dừng ở cảnh 11 với chính thông báo người dùng báo. Dùng cùng thư mục bộ nhớ đệm, chuyển từ model chỉ định sang Auto trên V7.1 và tiếp tục. Yêu cầu viết mới đầu tiên là cảnh 11 và kết quả đủ 93 cảnh theo đúng thứ tự. Đây là dữ liệu thử tạo riêng. Không có dữ liệu dự án hoặc khóa riêng của người dùng trong ZIP.
+
+15 kiểm thử bổ sung bao gồm chuẩn hóa mã, từ chối mã mơ hồ, đối chiếu trích dẫn, sửa riêng một cảnh, tái sử dụng kết quả, phân trang và đổi khóa Gemini, hết thời gian chờ 429, ETA theo nhịp đo và cập nhật khi chờ. Đã chạy giao diện trên Chromium ở 1.366 px và 390 px, thử nút Tiếp tục với Auto, bộ đếm 10/93 sang 11/93 và hiển thị chờ API. Đã kiểm tra dữ liệu JSON gửi từ thư viện Google bằng máy chủ mô phỏng. Chưa gọi dịch vụ có tính phí bằng tài khoản thực.
 
 ## Đã chạy
 
-| Phần kiểm tra | Kết quả |
-|---|---|
-| Biên dịch Python, coi SyntaxWarning là lỗi | Đạt trên Python 3.12.16 và 3.14.10 |
-| Bốn nhóm test_api_models, test_studio4, test_review_duration, test_clip_rules | 37/37 đạt |
-| Toàn bộ bộ kiểm thử sau giải nén | 83/83 đạt trên từng phiên bản Python, đã tính 37 bài ở trên |
-| Phụ thuộc chính cho Windows x64, Python 3.14 | Trình giải phụ thuộc tìm được 94 gói có bản cài nhị phân hoặc gói Python dùng chung. Chưa chạy Windows |
-| Màn hình Chromium | 320, 390, 768, 900 và 1280 px, kiểm tra bốn trang, không tràn ngang |
-| Giao diện | Đã thử lưu, mở lại, xóa dự án thử, nhập bảng JSON, nghe thử, tạo timeline, xem trước, đổi câu, cắt riêng, xuất MP4/SRT và tải ZIP |
-| API cục bộ | Qwen2.5 0.5B Instruct qua giao thức tương thích OpenAI trả đúng trường JSON kiểm tra và trích tên trong một câu ngắn |
-| Edge Nam Minh | Một yêu cầu thực tế gồm 4 câu tiếng Việt. Đủ bốn phần sau khi phân tách, 23 mốc từ, 8,93 giây tiếng, lần gọi và xử lý mất 14,91 giây |
-| Piper VAIS | Đã tạo mẫu thật và đọc toàn bộ lời của bảng 172 bằng CPU |
+- Linux CPU, Python 3.12 và 3.14. Mỗi phiên bản đạt 115/115 bài bằng `python -m unittest discover -s tests -v`. Đã biên dịch các mô-đun và bài kiểm thử với SyntaxWarning ở mức lỗi, kiểm tra cú pháp JavaScript. Bộ kiểm thử dùng dữ liệu tổng hợp, không cần phim tập 172.
+- Đã giải phụ thuộc cho Windows x86-64 với các gói nhị phân trên Python 3.12 và 3.14. Chưa chạy tệp BAT trong Windows thật.
+- Trình duyệt Chromium ở hai chiều rộng 1.366 và 390 px. Đã thử chọn thể loại, chuyển chế độ giọng, tải bản thu và SRT. Chưa thử thiết bị Android vật lý.
+- Tạo giọng thật bằng Turbo và Nano trên CPU, cả giọng có sẵn và nhân bản từ mẫu giọng tổng hợp. Thử API CIT cục bộ, nạp được 25 lựa chọn và tạo WAV. Đã tạo 14 tệp MP3 mẫu theo thể loại.
+- Video thử ngắn có 5 câu trên Python 3.12 và 4 câu trên Python 3.14. Đã thử nhập phim, nhập lời có mốc, tạo giọng, xuất, thay bằng bản thu toàn bài kèm SRT, thay riêng một câu và xuất lại. Thử Whisper medium trên bản tiếng Việt 19,27 giây, nhận 84 đơn vị có mốc và căn thành 5 đoạn.
+- Các bài gọi AI biên tập và dịch dùng phản hồi giả lập. Chưa kiểm tra hạn mức thực của tài khoản người dùng, API đám mây trả phí, độ giống với giọng người dùng hoặc độ chính xác ngôn ngữ trên phim thật.
 
-## Lần chạy 720p với tập 172
+## Số đo tham khảo từ V7 cho 93 đoạn đã có kịch bản
 
-Nguồn là video review 172 do người dùng cung cấp dài khoảng 538 giây. Chạy thử qua API FastAPI trên Linux bằng Python 3.14.10, Piper VAIS tốc độ 1,18×, khung ngang 1280 × 720, 30 hình/giây, mã hóa H.264 bằng CPU, tắt âm gốc, tắt nhạc và không cắt hình. Dùng mốc nội dung từ giây 4 đến giây 529 của bản review.
+Video thử là mẫu kiểm tra hình 640 × 360, 12 hình/giây, dài 18 phút 36 giây. Bảng dựng có 93 mốc với các câu tiếng Việt mẫu lặp lại. Giọng tham chiếu tổng hợp dài 4,11 giây. Dùng VieNeu Turbo trên CPU, 3 luồng, tốc độ đọc 1,1×. Các trọng số đã tải sẵn.
 
 | Phép đo | Kết quả |
-|---|---|
-| Nhập bảng dựng JSON có sẵn | 67 dòng, 0,53 giây |
-| Tạo giọng và timeline | 154 đoạn, 30,23 giây |
-| Dựng hình, ghép, kiểm tra và đóng gói | 45,08 giây |
-| Tổng từ lúc nhập video, gồm thời gian ứng dụng kiểm tra trạng thái | 77,07 giây |
-| MP4 | 12.342 khung hình, luồng hình 411,400 giây, luồng tiếng 411,396 giây. Hai luồng cùng bắt đầu ở 0 |
-| Đối chiếu | 154 khoảng cắt nằm trong 67 mốc nguồn, không chồng nhau. 154 mục SRT không chồng thời gian. Dòng cuối kết thúc ở 411,317 giây |
-| Lời | TXT, SRT và voiceover của bảng JSON khớp chữ sau khi chuẩn hóa khoảng trắng |
-| Bản 360p đối chiếu trước khi sửa độ trễ ghép | 68,53 giây tổng thời gian xử lý trên Python 3.12 |
+| --- | --- |
+| Tạo giọng nhân bản và căn timeline | 128,37 giây |
+| Xuất MP4 ở 360p, 30 hình/giây | 24,59 giây |
+| Tổng hai bước | 152,96 giây |
+| Thời lượng luồng hình / tiếng đo bằng ffprobe | 340,533 / 340,523 giây |
+| Khoảng trống giữa các mốc SRT liền kề | 0,52 giây |
+| Đối chiếu lời SRT với kịch bản sau chuẩn hóa | 93/93 câu khớp |
 
-Thời gian trên không bao gồm cài đặt, tải giọng, nhận dạng thoại hay AI tạo mới kịch bản. Máy khác, dịch vụ khác hoặc phim dài có thể mất nhiều thời gian hơn. Khoảng cách 4 mili giây là chênh lệch thời lượng hai luồng cuối. Nó không đo độ khớp hành động với từng chữ. SRT theo câu hoặc cụm. Cần nghe lại tên riêng và duyệt hình, nhất là những dòng đánh dấu thay hình. Thư mục Mau_172 chứa âm thanh trích nguyên luồng AAC của lần xuất 720p cùng lời và phụ đề. Phim nguồn và MP4 thử không nằm trong ZIP.
+Phép đo dùng lời và mốc đã nhập, chưa tính lần tải dữ liệu đầu tiên, nhận dạng thoại, phân tích ảnh, viết, duyệt kịch bản hay dịch. Bản xuất thử mang nhãn nháp vì cảnh mẫu chưa được duyệt nội dung. Chênh khoảng 10 ms là chênh lệch tổng độ dài hai luồng, không chứng minh từng khung hình đúng nội dung. Phim thật, 1080p, câu dài và chạy nhiều tập cùng lúc có thể chậm hơn. Chưa đo trên laptop MSI hay dự án 93 cảnh của người dùng.
 
-## Thử tái hiện lỗi
+## Kiểm tra lại trên máy Windows
 
-- Đưa bản nháp tập 170 dài khoảng 40,8 giây qua quy trình tự động. Dùng dịch vụ thử trên chính máy kiểm tra để cố ý trả thiếu cảnh 2, sau đó trả HTTP 504 ở lần viết nhóm 6 cảnh. Ứng dụng chỉ gửi lại cảnh 2, sau đó tách phần viết thành nhóm 1–3 và 4–6. VAIS và FFmpeg tạo thật 6 đoạn cùng MP4 và SRT. Dữ liệu mô phỏng chỉ để kiểm tra xử lý lỗi.
-- Khi mất kết nối liên tục và chưa có thoại, ứng dụng giữ bản trước, hiện đúng giai đoạn. Thử nút Tiếp tục viết bằng Chromium với phản hồi mô phỏng, nhận lại đủ 7 đoạn của video kiểm thử.
-- Đã thử phản hồi thiếu mã, sai mốc, dùng nhầm bằng chứng của cảnh khác, mâu thuẫn chữ trên hình, sai tập, hết hạn mức, đổi giọng và bấm Dừng. Mô phỏng sự cố GPU để kiểm tra chuyển sang CPU.
-- Tiêu đề và liên kết YouTube chỉ làm tham chiếu. Không lấy được hình phát hoặc bản chép lời từ trình phát. Quy tắc anime lấy từ tư liệu V2 đã gửi. Không dùng chuyện của tập 172 cho tập 170.
-
-## Giới hạn
-
-Chưa chạy trực tiếp trên Windows, thiết bị Android, GPU của máy MSI hay OmniVoice CUDA. Chưa có khóa để gọi trực tiếp Gemini, OpenAI, Azure và ElevenLabs. Các tình huống dịch vụ trả phí dùng phản hồi thử. Không xác nhận mọi mã model đều có trên mọi tài khoản. Chưa đối chiếu thủ công toàn bộ cốt truyện tập 170 với phim gốc. Bản nháp có lời dẫn cũ không thay thế nguồn đầy đủ.
-
-Trên Windows, dùng test_studio.bat để kiểm tra mã. Trong giao diện, dùng Kiểm tra kết nối và Tạo mẫu mới để thử đúng dịch vụ cùng giọng đang chọn.
+Chạy **test_studio.bat** sau lần cài đầu. Mở **Giọng đọc**, chọn một model và tạo mẫu mới. Dùng đoạn phim ngắn kèm SRT cùng bản cắt, nghe lại đầu, giữa, cuối và so tên trong TXT, bản đọc và phụ đề. Nếu gặp lỗi, giữ log của đúng dự án và che mọi khóa dịch vụ trước khi chia sẻ.

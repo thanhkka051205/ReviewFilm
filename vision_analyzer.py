@@ -316,6 +316,7 @@ def analyze_clips_with_vision(
             descriptions[c.index] = cached
         else:
             todo.append(c)
+    quota.units("vision", len(descriptions), len(clips), cached=True)
     size = max(1, min(4, batch_size))
     failures = 0
     exhausted = None
@@ -375,6 +376,7 @@ def analyze_clips_with_vision(
         for offset in range(0, len(missing), 2):
             subset = missing[offset : offset + 2]
             request([(idx, paths[::2] if len(paths) > 2 else paths[:1]) for idx, paths in subset], True)
+        quota.units("vision", len(descriptions), len(clips), span=size)
         quota.progress(f"Đã lưu hình {len(descriptions)}/{len(clips)} cảnh")
     check_cancelled(cancel_event)
     absent = [c.index for c in clips if c.index not in descriptions]

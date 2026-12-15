@@ -7,8 +7,8 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 6</title>
-    <link rel="stylesheet" href="/web/studio.css" />
+    <title>Review Studio 7.2</title>
+    <link rel="stylesheet" href="/web/studio.css?v=72" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
   <body>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>6</b></a
+          Studio <b>7.2</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -63,9 +63,49 @@
           <p id="rescueInfo"></p>
           <div class="row">
             <button class="primary" id="resumeJob">Tiếp tục</button>
+            <button id="resumeLatest" hidden>Tiếp tục với Auto</button>
             <button id="switchLocal">Chọn giọng Piper</button>
             <a href="#ai" class="btn">Đổi AI hoặc nhịp gọi</a
             ><a class="btn" href="#voice">Đổi giọng</a>
+          </div>
+          <details id="rescueLogBox" class="logBox rescueLogBox" open hidden>
+            <summary>
+              <span
+                >Log chi tiết trước khi tạm dừng (<span id="rescueLogCount"
+                  >0</span
+                >
+                dòng)</span
+              >
+              <button type="button" id="copyRescueLog" class="copyLogBtn">
+                Sao chép log
+              </button>
+            </summary>
+            <pre id="rescueLogPre"></pre>
+          </details>
+        </div>
+        <div
+          class="rescue"
+          id="missingDepsBanner"
+          hidden
+          style="background: #f3f6ff; border-color: #c8d6ff"
+        >
+          <div class="between">
+            <strong id="missingDepsTitle" style="color: #1e3a8a"
+              >Chưa cài đủ dữ liệu hệ thống</strong
+            >
+            <span
+              id="missingDepsTag"
+              class="tag"
+              style="background: #dbeafe; color: #1e40af"
+              >Cần cài đặt</span
+            >
+          </div>
+          <p id="missingDepsDesc" style="color: #1e3a8a"></p>
+          <div class="row">
+            <button type="button" class="primary" id="bannerInstallMissing">
+              Cài đặt ngay
+            </button>
+            <a href="#ai" class="btn">Xem chi tiết &amp; cập nhật</a>
           </div>
         </div>
         <div id="profileBar">
@@ -74,10 +114,12 @@
             <select id="profile">
               <option value="">Cấu hình hiện tại</option>
               <optgroup label="Bám sát từng cảnh">
+                <option value="native">Gemini + VieNeu theo thể loại</option>
                 <option value="speed">Nhanh · Gemini + Piper trên PC</option>
                 <option value="edge">Gemini + Nam Minh theo nhóm</option>
               </optgroup>
               <optgroup label="Không tốn phí API">
+                <option value="offline">Tự nhập lời + VieNeu CPU</option>
                 <option value="manual">Tự nhập lời + Piper</option>
                 <option value="ollama">Ollama trên PC + Piper</option>
               </optgroup>
@@ -151,7 +193,17 @@
                   <i data-i="subs"></i>Xem SRT</button
                 ><button class="small run" id="frame">Xem thử bố cục</button>
               </div>
+              <details class="tool72">
+                <summary>Chép tiếng gốc thành SRT</summary>
+                <p class="hint">Nghe trực tiếp bằng Whisper. Bỏ qua chữ trên hình và phụ đề nhúng. File mới giữ riêng, không đổi kịch bản đang dựng.</p>
+                <div class="pair"><label>Rãnh âm thanh (từ 1)<input id="audio_track" type="number" min="1" max="32" value="1"></label>
+                <button class="soft run" id="voice_srt">Chép tiếng gốc</button></div>
+                <p class="hint">Chọn Tiếng thoại gốc và model Whisper ở phần kịch bản. Để dùng kết quả làm nguồn, tải file rồi chọn Thêm SRT.</p>
+              </details>
+              <div class="links" id="source72"></div>
               <div hidden id="batch" class="pair separated">
+                <button id="season72" class="soft run">Chỉ viết kịch bản cả mùa</button>
+                <p class="hint">Theo thứ tự tên tập, tối đa 20 tập. Tệp TXT chung nằm ở tập đầu.</p>
                 <label
                   >Cách xử lý<select id="series">
                     <option value="">Từng phim riêng</option>
@@ -173,6 +225,10 @@
                 <a href="#ai" class="inline" id="writerBadge">Chọn AI</a>
               </div>
               <div class="pair">
+                <label>Góc kể<select id="perspective">
+                  <option value="story">Toàn cảnh · ngôi ba</option><option value="character">Theo nhân vật</option>
+                  <option value="mystery">Lần theo manh mối</option><option value="action">Bám hành động</option>
+                </select></label><label>Nhân vật trọng tâm<input id="focus" maxlength="90" placeholder="Khi chọn Theo nhân vật"></label>
                 <label>Thể loại<select id="genre"></select></label
                 ><label
                   >Giọng kể<select id="style">
@@ -180,9 +236,15 @@
                     <option value="concise">Súc tích</option>
                     <option value="witty">Hài hước</option>
                     <option value="deep_analysis">Chuyên sâu</option>
-                    <option value="anime">Anime Nhật Bản (Nhịp nhanh, cảm xúc)</option>
-                    <option value="kiem_hiep">Kiếm hiệp / Cổ trang (Hào sảng, Hán-Việt)</option>
-                    <option value="hh3d">HH3D Trung Quốc (Sử thi, Tu tiên)</option>
+                    <option value="anime">
+                      Anime Nhật Bản (Nhịp nhanh, cảm xúc)
+                    </option>
+                    <option value="kiem_hiep">
+                      Kiếm hiệp / Cổ trang (Hào sảng, Hán-Việt)
+                    </option>
+                    <option value="hh3d">
+                      HH3D Trung Quốc (Sử thi, Tu tiên)
+                    </option>
                   </select></label
                 >
               </div>
@@ -209,8 +271,8 @@
                     </select></label
                   >
                   <label class="tick"
-                    ><input id="search_names" type="checkbox" checked />Tra tên nhân vật
-                    theo tiêu đề với Gemini</label
+                    ><input id="search_names" type="checkbox" checked />Tra tên
+                    nhân vật theo tiêu đề với Gemini</label
                   >
                   <p class="hint">
                     Tùy chọn này gửi tên phim để tra cứu. Chỉ dùng kết quả làm
@@ -258,13 +320,44 @@
                     placeholder="Mỗi dòng một người, ví dụ Minh: anh trai của Lan"
                   ></textarea>
                 </label>
+                <label
+                  >Tên gốc | Tên hiển thị | Cách đọc
+                  <textarea
+                    rows="2"
+                    id="name_map"
+                    placeholder="王林 | Vương Lâm&#10;五条悟 | Gojo Satoru | Gô jô Sa tô ru"
+                  ></textarea>
+                </label>
+                <p class="hint">
+                  Mỗi người một dòng. Cột cuối chỉ thay đổi cách phát âm, giữ
+                  nguyên tên trong TXT và SRT.
+                </p>
+                <label class="check"
+                  ><input type="checkbox" id="ai_audit" checked />AI duyệt từng
+                  câu và sửa câu thiếu ý</label
+                >
+                <p class="hint">
+                  Áp dụng khi AI viết kịch bản. Tốn thêm lượt gọi. Nếu còn câu
+                  chưa xác minh, tự động dừng ở bản nháp để bạn duyệt trước khi
+                  đọc.
+                </p>
+                <label
+                  >Tiếng thoại gốc<select id="dialogue_lang">
+                    <option value="auto">Tự nhận dạng</option>
+                    <option value="zh">Trung</option>
+                    <option value="ja">Nhật</option>
+                    <option value="vi">Việt</option>
+                    <option value="en">Anh</option>
+                    <option value="ko">Hàn</option>
+                  </select></label
+                >
                 <details>
                   <summary>Nhận dạng lời thoại và bỏ đoạn thừa</summary>
                   <div class="pair">
                     <label
                       >Nếu thiếu phụ đề<select id="whisper">
                         <option value="large-v3-turbo" selected>
-                          Large v3 Turbo · nhanh x8, chính xác tốt (khuyên dùng)
+                          Large v3 Turbo · ưu tiên tốc độ
                         </option>
                         <option value="large-v3">
                           Large v3 · chính xác nhất, chậm nhất
@@ -332,6 +425,18 @@
                   <h3 id="lineCount">Lời đọc sạch</h3>
                   <button class="small run" id="lines">Lưu lời đã sửa</button>
                 </div>
+                <section class="v7panel" id="auditSummary" hidden>
+                  <strong id="auditCount"></strong>
+                  <p id="castSummary"></p>
+                  <div id="auditRows"></div>
+                </section>
+                <button id="review_saved" class="small run" type="button">
+                  AI duyệt lại bản đã lưu
+                </button>
+                <p class="hint">
+                  Dùng dữ liệu cảnh đã có, không quét lại video. AI có thể sửa
+                  lời và tính thêm lượt gọi. Tạo lại timeline sau khi duyệt.
+                </p>
                 <div id="linesBox"></div>
                 <details>
                   <summary>Điểm cần kiểm tra</summary>
@@ -344,7 +449,14 @@
               <div class="between">
                 <h2><i data-i="time"></i>Timeline</h2>
                 <div class="row">
-                  <button id="approveAll" class="small" type="button" title="Duyệt tất cả cảnh đã khớp">Duyệt tất cả cảnh</button>
+                  <button
+                    id="approveAll"
+                    class="small"
+                    type="button"
+                    title="Duyệt tất cả cảnh đã khớp"
+                  >
+                    Duyệt tất cả cảnh
+                  </button>
                   <span id="summary" class="tag"></span>
                 </div>
               </div>
@@ -366,8 +478,20 @@
                 <div class="row">
                   <audio id="segmentAudio" controls></audio
                   ><button id="revoice" class="small run">
-                    Đọc lại lời đã sửa
-                  </button><input id="segmentVoiceFile" type="file" accept="audio/*" hidden /><button id="uploadSegVoice" class="small" type="button" title="Tải file giọng ngoài (.wav/.mp3/.m4a) và tự căn tốc độ khớp khung hình">Up giọng riêng</button>
+                    Đọc lại lời đã sửa</button
+                  ><input
+                    id="segmentVoiceFile"
+                    type="file"
+                    accept="audio/*"
+                    hidden
+                  /><button
+                    id="uploadSegVoice"
+                    class="small"
+                    type="button"
+                    title="Tải file giọng ngoài (.wav/.mp3/.m4a) và tự căn tốc độ khớp khung hình"
+                  >
+                    Up giọng riêng
+                  </button>
                 </div>
                 <label>Đổi cảnh nguồn<select id="candidate"></select></label>
                 <div class="pair">
@@ -553,12 +677,15 @@
                   ><input type="checkbox" id="burn" />Hiện lời đọc trên
                   video</label
                 ><label class="check"
-                  ><input type="checkbox" id="metadata" />Tạo ảnh bìa và mô tả
-                  bằng AI</label
+                  ><input type="checkbox" id="metadata" />Kèm gói YouTube khi xuất</label
                 >
                 <label
                   >Thêm bản dịch SRT<select id="extra">
                     <option value="">SRT khớp lời đọc</option>
+                    <option value="zh,ja,vi">Trung + Nhật + Việt</option>
+                    <option value="zh,ja,vi,en">
+                      Trung + Nhật + Việt + Anh
+                    </option>
                     <option value="en">Tiếng Anh</option>
                     <option value="vi">Tiếng Việt</option>
                     <option value="ja">Tiếng Nhật</option>
@@ -629,7 +756,18 @@
               </details>
             </article>
             <article class="card">
+              <h2>Gói YouTube</h2>
+              <p class="hint">3 cặp tiêu đề và ảnh bìa, mô tả, thẻ và cụm tìm kiếm từ kịch bản đã lưu. Dùng được trước khi thu giọng.</p>
+              <label class="check"><input type="checkbox" id="yt_ai">Nhờ AI viết đề xuất (có thể tính phí)</label>
+              <label class="check"><input type="checkbox" id="yt_lookup">Đối chiếu 3 cụm với YouTube</label>
+              <p class="hint">Tùy chọn đối chiếu gửi cụm tìm kiếm tới YouTube, dùng hạn mức YOUTUBE_API_KEY trong .env. Chỉ đo độ trùng tiêu đề.</p>
+              <button id="youtube" class="soft wide run">Tạo gói từ lời đã lưu</button>
+              <div id="publish72"></div>
+            </article>
+            <article class="card">
               <h2><i data-i="download"></i>Xuất video</h2>
+              <button class="soft wide run" id="keepRecording">Xuất theo bản thu</button>
+              <p class="hint" id="recordingHint">Giữ WAV và điểm cắt đã lưu. Dùng thời lượng bản thu, bỏ mục tiêu đặt tay cho lượt này.</p>
               <label class="check"
                 ><input type="checkbox" id="strict" />Chặn xuất khi còn cảnh cần
                 duyệt</label
@@ -656,7 +794,43 @@
         <div class="layout">
           <div class="stack">
             <article class="card">
-              <h2><i data-i="wave"></i>Chọn giọng</h2>
+              <h2><i data-i="wave"></i>Phòng thu lời kể</h2>
+              <div class="v7panel">
+                <div class="between">
+                  <strong>Chất giọng theo thể loại</strong
+                  ><small>VieNeu CPU</small>
+                </div>
+                <div class="v7quick" id="voiceStyles"></div>
+                <div class="v7listen">
+                  <strong id="genreName">Mẫu HH3D · Thiện Minh</strong>
+                  <audio
+                    aria-label="Nghe giọng theo thể loại"
+                    id="genreAudio"
+                    preload="none"
+                    controls
+                    src="/web/mau_donghua_3d.mp3"
+                  ></audio>
+                  <small>Giọng AI · mẫu nghe có sẵn trên máy</small>
+                </div>
+                <p id="v7tone">
+                  Chọn thể loại để đặt giọng, tốc độ và nhịp kể. Bạn có thể đổi
+                  từng thông số sau đó.
+                </p>
+              </div>
+              <div class="v7modes">
+                <button type="button" data-voice-mode="vieneu_tts">
+                  Giọng có sẵn
+                </button>
+                <button type="button" data-voice-mode="vieneu_clone">
+                  Nhân bản
+                </button>
+                <button type="button" data-voice-mode="cit_tts">
+                  Kết nối CIT
+                </button>
+                <button type="button" data-voice-mode="external">
+                  Bản thu ngoài
+                </button>
+              </div>
               <div class="pair">
                 <label>Dịch vụ<select id="voice_provider"></select></label
                 ><label>Model<select id="voice_model"></select></label>
@@ -664,6 +838,60 @@
               <label id="voiceBox"
                 >Giọng đọc<select id="speaker"></select
               ></label>
+              <div id="cpuBox" hidden>
+                <p class="hint" id="presetInfo"></p>
+                <label
+                  >Luồng CPU<select id="cit_threads">
+                    <option value="0">Tự chọn</option>
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>6</option>
+                    <option>8</option>
+                  </select></label
+                >
+                <p class="hint">
+                  Không cần API. Lần đầu cần mạng để tải model. Turbo tạo âm
+                  thanh ở 48 kHz, Nano ở 24 kHz. Timeline dùng WAV 24 kHz.
+                </p>
+              </div>
+              <div id="citConnect" class="v7panel" hidden>
+                <strong>CIT Voice Studio trên máy tính</strong>
+                <p>
+                  Mở CIT, chọn model và nạp danh sách để dùng cả giọng đã lưu.
+                </p>
+                <button type="button" id="fetchCIT" class="small">
+                  Nạp giọng CIT
+                </button>
+                <p id="citStatus" role="status"></p>
+              </div>
+              <div id="fullTake" class="v7panel" hidden>
+                <strong>Căn hình theo bản thu cả bài</strong>
+                <p>
+                  Chọn đúng một tập. Tải lời đã thu trùng với bản lời đã duyệt.
+                  Đổi tệp rồi bấm Tạo giọng và timeline để căn lại.
+                </p>
+                <label
+                  >Bản thu <input id="take" type="file" accept="audio/*"
+                /></label>
+                <small id="takeState"></small
+                ><audio id="takePreview" controls hidden></audio>
+                <label
+                  >SRT của bản thu · tùy chọn<input
+                    id="take_srt"
+                    type="file"
+                    accept=".srt"
+                /></label>
+                <small id="take_srtState"></small>
+                <button id="clearTakeSrt" type="button" class="small">
+                  Bỏ SRT, dùng Whisper
+                </button>
+                <p>
+                  Dùng SRT lời kể, mỗi câu một mốc. Nếu nhiều câu chung mốc,
+                  điểm cắt trong mốc đó là ước tính. Thiếu SRT sẽ chạy Whisper
+                  trên PC.
+                </p>
+              </div>
               <label id="idBox" hidden
                 >Tên giọng hoặc Voice ID<input id="voice_id" autocomplete="off"
               /></label>
@@ -689,7 +917,7 @@
               </div>
               <div id="refBox" hidden>
                 <label
-                  >Bản thu 2,5–30 giây<input
+                  >Mẫu một người nói rõ, nên chọn 3–8 giây<input
                     type="file"
                     accept="audio/*"
                     id="ref"
@@ -699,6 +927,8 @@
                   ><small>Mic cần localhost hoặc HTTPS.</small>
                 </div>
                 <p id="refState" class="hint"></p>
+                <audio id="refPreview" controls hidden></audio>
+                <p class="hint" id="cloneHelp"></p>
                 <div class="between">
                   <label for="reference_text"
                     >Nguyên văn lời trong bản thu</label
@@ -727,8 +957,7 @@
                 </div>
                 <p id="defaultVoiceState" class="hint"></p>
                 <p class="hint">
-                  Chạy setup_clone.bat trước lần nhân bản đầu tiên. Bản ghi xử
-                  lý trên PC.
+                  OmniVoice cần setup_clone.bat. Bản ghi xử lý trên PC.
                 </p>
               </div>
               <div class="pair">
@@ -741,13 +970,13 @@
                     <option value="zh">Tiếng Trung</option>
                   </select></label
                 ><label
-                  >Nhịp nghỉ mặc định (ms)<input
+                  >Nghỉ giữa hai câu (ms)<input
                     type="number"
-                    min="0"
-                    max="450"
+                    min="500"
+                    max="1000"
                     step="10"
                     id="pause"
-                    value="80"
+                    value="520"
                 /></label>
               </div>
               <label
@@ -794,8 +1023,8 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             <article class="card">
               <h2><i data-i="headphones"></i>Bản nghe có sẵn</h2>
               <p class="hint">
-                Hai mẫu tiếng Việt đi kèm ứng dụng. Dùng “Tạo mẫu mới” để kiểm
-                tra kết nối trên máy này.
+                Hai lựa chọn khác ngoài các mẫu VieNeu. Dùng “Tạo mẫu mới” để
+                kiểm tra kết nối trên máy này.
               </p>
               <div class="sample">
                 <strong>Nam Minh</strong><small>Microsoft Edge · Có mạng</small
@@ -860,11 +1089,10 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 list="modelList"
                 placeholder="Để trống để dùng model viết"
             /></label>
-            <p class="hint">
-              Chọn <b>auto</b> (hoặc bất kỳ model Gemini nào): khi render gặp
-              429/hết hạn mức sẽ tự động chuyển lần lượt qua tất cả model từ mới
-              nhất đến cũ nhất.
-            </p>
+            <div id="geminiAuto" class="v7panel">
+              <button id="preferLatest" class="small" type="button">Auto · mới nhất trước</button>
+              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto ưu tiên phiên bản Gemini cao nhất có trong tài khoản, rồi thử phiên bản thấp hơn khi cần. Chi phí tùy model. Nút Nạp danh sách làm mới ngay.</p>
+            </div>
             <button id="connect" class="primary">
               <i data-i="plug"></i>Kiểm tra kết nối
             </button>
@@ -947,6 +1175,65 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             </article>
           </aside>
         </div>
+        <article class="card" id="sysDepsCard" style="margin-top: 18px">
+          <div class="between" style="flex-wrap: wrap; gap: 10px">
+            <div>
+              <h2>
+                <i data-i="sliders"></i>Cài đặt &amp; Cập nhật dữ liệu hệ thống
+              </h2>
+              <p class="hint" style="margin: 4px 0 0">
+                Kiểm tra toàn bộ thư viện, FFmpeg, Whisper, VieNeu-TTS, Piper và
+                OmniVoice Clone. Bạn cũng có thể chạy
+                <code>setup_all.bat</code> trên Windows.
+              </p>
+            </div>
+            <div class="row">
+              <button type="button" id="refreshDeps" class="small">
+                Kiểm tra lại
+              </button>
+              <button
+                type="button"
+                id="installMissingDeps"
+                class="primary small"
+                hidden
+              >
+                Cài phần còn thiếu
+              </button>
+              <button type="button" id="updateAllDeps" class="small">
+                Cập nhật tất cả bản mới nhất
+              </button>
+            </div>
+          </div>
+          <div id="sysDepsList" class="sysDepsList"></div>
+          <details
+            id="sysInstallLogBox"
+            class="logBox"
+            open
+            hidden
+            style="margin-top: 12px"
+          >
+            <summary
+              style="cursor: pointer; font-size: 12.5px; font-weight: 600"
+            >
+              <span id="sysInstallStatus">Đang cài đặt...</span>
+            </summary>
+            <pre
+              id="sysInstallLogPre"
+              style="
+                max-height: 220px;
+                overflow: auto;
+                background: #141824;
+                color: #e5e7eb;
+                padding: 10px 12px;
+                border-radius: 10px;
+                font-size: 11.5px;
+                line-height: 1.45;
+                white-space: pre-wrap;
+                margin: 8px 0 0;
+              "
+            ></pre>
+          </details>
+        </article>
       </section>
       <section id="projects" hidden>
         <div class="title between">
@@ -990,17 +1277,95 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
       <p>Chỉ sử dụng nội dung và giọng bạn có quyền khai thác.</p>
     </dialog>
     <div id="toast" role="status" hidden></div>
-    <script src="/web/studio.js"></script>
+    <script src="/web/studio.js?v=72"></script>
 
-    <dialog id="textPreviewModal" style="max-width:820px;width:92vw;border:1px solid #334;border-radius:12px;background:#141824;color:#eef;padding:18px;">
-      <div class="between" style="margin-bottom:10px;">
+    <dialog
+      id="confirmModal"
+      class="studioModal"
+      aria-labelledby="confirmTitle"
+    >
+      <form method="dialog" class="modalForm">
+        <div class="modalHead">
+          <div>
+            <span id="confirmTag" class="modalTag">Xác nhận</span>
+            <h2 id="confirmTitle">Xác nhận thao tác</h2>
+          </div>
+          <button
+            type="button"
+            id="confirmCloseX"
+            class="small"
+            aria-label="Đóng"
+          >
+            ✕
+          </button>
+        </div>
+        <p id="confirmMessage" class="modalMessage"></p>
+        <div id="confirmMeta" class="modalGrid" hidden></div>
+        <div class="modalActions">
+          <button type="button" id="confirmCancel">Hủy bỏ</button>
+          <button type="button" id="confirmOk" class="primary">Xác nhận</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="doneModal" class="studioModal" aria-labelledby="doneTitle">
+      <form method="dialog" class="modalForm">
+        <div class="modalHead">
+          <div>
+            <span id="doneTag" class="modalTag ok">Hoàn thành</span>
+            <h2 id="doneTitle">Đã xử lý xong</h2>
+          </div>
+          <button type="button" id="doneCloseX" class="small" aria-label="Đóng">
+            ✕
+          </button>
+        </div>
+        <p id="doneMessage" class="modalMessage"></p>
+        <div id="doneMeta" class="modalGrid"></div>
+        <div id="doneFiles" class="modalFiles" hidden></div>
+        <div class="modalActions">
+          <button type="button" id="doneClose">Đóng</button>
+          <button type="button" id="doneWatch" class="primary" hidden>
+            Xem video ngay
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
+      id="textPreviewModal"
+      style="
+        max-width: 820px;
+        width: 92vw;
+        border: 1px solid #334;
+        border-radius: 12px;
+        background: #141824;
+        color: #eef;
+        padding: 18px;
+      "
+    >
+      <div class="between" style="margin-bottom: 10px">
         <strong id="textPreviewTitle">Xem nội dung</strong>
         <div class="row">
           <button id="textPreviewCopy" class="small" type="button">Chép</button>
-          <button id="textPreviewClose" class="small" type="button">Đóng</button>
+          <button id="textPreviewClose" class="small" type="button">
+            Đóng
+          </button>
         </div>
       </div>
-      <pre id="textPreviewBody" style="max-height:65vh;overflow:auto;white-space:pre-wrap;background:#0d1018;padding:12px;border-radius:8px;font-size:13px;line-height:1.5;margin:0;"></pre>
+      <pre
+        id="textPreviewBody"
+        style="
+          max-height: 65vh;
+          overflow: auto;
+          white-space: pre-wrap;
+          background: #0d1018;
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 13px;
+          line-height: 1.5;
+          margin: 0;
+        "
+      ></pre>
     </dialog>
   </body>
 </html>

@@ -40,14 +40,21 @@ class Studio4(unittest.TestCase):
     def test_ui_and_catalog(self):
         self.assertIn("Dựng phim", self.client.get("/").text)
         c = self.client.get("/api/init").json()
-        self.assertEqual(len(c["voices"]), 10)
+        self.assertEqual(len(c["voices"]), 12)
         for name, provider in c["voices"].items():
             for mod, voices in provider["models"].items():
-                if name != "local":
+                if name not in ("local", "vieneu_clone", "external"):
                     cfg = models.voice({"voice_provider": name, "voice_model": mod})
                     self.assertEqual(cfg.mode, name)
         self.assertEqual(len(set(models.GENVOICES)), 30)
-        for page in ["studio.js", "studio.css", "dusk.svg", "mark.svg", "edge_vn.mp3", "vi_VN-vais1000-medium.mp3"]:
+        for page in [
+            "studio.js",
+            "studio.css",
+            "dusk.svg",
+            "mark.svg",
+            "edge_vn.mp3",
+            "vi_VN-vais1000-medium.mp3",
+        ]:
             self.assertEqual(self.client.get("/web/" + page).status_code, 200)
 
     def test_lan_auth_and_body_protection(self):
@@ -122,7 +129,12 @@ class Studio4(unittest.TestCase):
                 ("openai_tts", "gpt-4o-mini-tts"),
                 ("gemini_tts", "gemini-3.8-flash-lite-tts"),
             ]:
-                opts = {"voice_provider": service, "voice_model": mod, "voice_key": "test", "sample": "Một lời kể."}
+                opts = {
+                    "voice_provider": service,
+                    "voice_model": mod,
+                    "voice_key": "test",
+                    "sample": "Một lời kể.",
+                }
                 if service == "elevenlabs_tts":
                     opts["voice"] = "test"
                 info = models.sample(opts, self.root)
@@ -172,7 +184,8 @@ class Studio4(unittest.TestCase):
         self.assertEqual(buf.status_code, 200)
         with zipfile.ZipFile(io.BytesIO(buf.content)) as z:
             self.assertIsNone(z.testzip())
-            self.assertEqual(len(z.namelist()), 5)
+            self.assertEqual(len(z.namelist()), 6)
+            self.assertIn("kich_ban_chi_tiet.txt", z.namelist())
         film = next((self.root / pid).glob("*_nhap.mp4"))
         subs = parse_srt_file(film.with_suffix(".srt"))
         self.assertEqual(" ".join(x["text"] for x in subs), opts["manual"])

@@ -192,7 +192,7 @@ class TimelinePanel:
                 if not path.exists():
                     raise gr.Error("Hãy bấm Tạo hoặc cập nhật timeline.")
                 project = Timeline.load(path)
-                validate_project(cfg, project, original)
+                validate_project(cfg, project, original, saved_audio=True)
             return cfg, original, path, project
 
         def prepare(folder, script_text, *args, progress=gr.Progress()):

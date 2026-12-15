@@ -41,7 +41,8 @@ def read_board(data, cfg, seconds):
         if not isinstance(line, str) or len(line) > 4000:
             raise ValueError(f"Kiểm tra lời kể dòng {i}.")
         raw.append(line)
-        text = _sanitize_for_tts_and_platform(line, cfg.script_language)
+        from script_quality import canonical
+        text = _sanitize_for_tts_and_platform(canonical(line,cfg.character_roster), cfg.script_language)
         if not text:
             raise ValueError(f"Thiếu lời kể ở dòng {i}.")
         visual = str(row.get("visual") or "").strip()[:2000]

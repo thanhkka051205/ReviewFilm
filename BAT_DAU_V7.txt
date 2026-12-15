@@ -1,0 +1,47 @@
+﻿REVIEW STUDIO 7.2   |   HƯỚNG DẪN WINDOWS
+
+MỞ LẠI DỰ ÁN DỪNG Ở 1%
+Tắt Studio và sao lưu D:\auto_movie_review. Chép nội dung thư mục Auto_Review_Studio trong ZIP vào đúng nơi có run_ui.bat. Giữ .env, .venv, du_an, từng thư mục timeline_audio và phim gốc tại chỗ.
+Chạy run_ui.bat. Kiểm tra cửa sổ hiện Review Studio 7.2 rồi nhấn Ctrl+F5 trong trình duyệt. Bản 7.1 trước đây in nhầm số 6.
+Mở Dự án → chọn tập → Xuất video → Xuất theo bản thu. Nút này dùng âm thanh thực đã lưu, giữ điểm cắt và bỏ mục tiêu thời lượng đặt tay cho lần xuất này. Thẻ mở và kết nếu bật vẫn được cộng thêm.
+Nếu chưa có timeline, bấm Tạo giọng và timeline từ kịch bản đã lưu. Nếu thiếu WAV, khôi phục hoặc thay bản thu của câu được báo. Khi muốn đổi toàn bộ giọng, bấm Tạo giọng và timeline. Tránh bấm Chạy tự động nếu cần giữ nguyên lời cũ.
+Chọn Xuất MP4 và SRT để áp dụng kiểm tra mục tiêu thời lượng đặt tay. Cả hai cách xuất đều kiểm tra phim, lời, WAV và các mốc. Studio vẫn giữ lựa chọn chặn xuất khi còn cảnh cần duyệt.
+
+CHÉP TIẾNG GỐC
+Chọn ngôn ngữ thoại, ví dụ Trung, Nhật hoặc Việt. Chọn large-v3 để ưu tiên chất lượng hoặc large-v3-turbo để thử nhanh. Mở Chép tiếng gốc thành SRT, chọn số rãnh từ 1 theo thứ tự âm thanh trong phim và bấm Chép tiếng gốc. Lần đầu có thể cần tải model. Lưu ý dung lượng ổ đĩa trống cho tệp PCM tạm, khoảng 230 MB mỗi giờ.
+Tải loi_thoai_goc.srt ở ngay dưới nút. Lần chép sau thay tệp này. Chỉ bấm Thêm SRT khi muốn dùng bản chép làm nguồn viết lại. Lấy SRT chuẩn là luồng cũ có ưu tiên phụ đề nhúng và có thể thay SRT dự án.
+Kiểm tra tên riêng, đoạn nhạc lớn và câu nhiều người nói cùng lúc. Whisper không đảm bảo chính xác tuyệt đối.
+
+KỊCH BẢN VÀ GÓC KỂ
+Một tập dùng Viết kịch bản. Chọn góc kể trong phần Kịch bản, nhập tên trọng tâm nếu chọn Theo nhân vật. Ghi tên đúng và tên gốc trong bảng nhân vật. Studio nhóm những cảnh đã viết thành từng phần để giữ mạch. Các phần cũ chỉ làm ngữ cảnh.
+Nhiều tập đặt tên có số thứ tự rõ ràng và tải lên từ 2 đến 20 tập. Chọn AI rồi bấm Chỉ viết kịch bản cả mùa. Hãy sao lưu trước vì tác vụ sẽ viết lại các tập đã chọn. Mở dự án tập đầu để tải Kich_ban_ca_mua.txt trong Trọn bộ. Mỗi tập vẫn có lời và bảng dựng riêng. Muốn tự viết và dựng từ đầu, chọn Ghép bộ theo tên tập rồi Chạy tự động.
+
+GÓI YOUTUBE
+Từ kịch bản đã lưu, bấm Tạo gói từ lời đã lưu. Tải YouTube.txt và Bia_A.jpg, Bia_B.jpg, Bia_C.jpg. Ảnh dùng khung hình phim gốc. Xem lại quyền sử dụng, tên và câu chữ trước khi đăng. Chọn Kèm gói YouTube khi xuất để đưa vào Thanh_pham.zip của từng tập. Chạy lại sau khi thay lời.
+Mẫu cục bộ dùng được khi không có API. Tùy chọn AI gửi một số câu và mã cảnh tới dịch vụ viết đã chọn, có thể mất phí. Nếu thiếu khóa hoặc dịch vụ lỗi, Studio dùng mẫu cục bộ.
+Để đối chiếu từ khóa, bật YouTube Data API v3 trong Google Cloud, đặt YOUTUBE_API_KEY trong .env trên PC rồi khởi động lại. Hạn chế khóa cho đúng dịch vụ. Chỉ bật Đối chiếu khi đồng ý gửi tối đa 3 cụm tìm kiếm mỗi video. Studio so độ trùng cụm trong tối đa 25 tiêu đề mỗi truy vấn. Ít trùng có thể do ít người quan tâm. Không có số liệu về lượng tìm kiếm hoặc kết luận cạnh tranh thấp. Studio không đăng lên kênh.
+
+NẾU V7 ĐÃ DỪNG Ở CẢNH 11
+Đóng Studio, sao lưu rồi chép bản mới theo bước 1–4 bên dưới. Mở đúng dự án. Trong khung Đã tạm dừng, bấm Tiếp tục với Auto để dùng Gemini theo phiên bản mới trước cho phần còn lại. Nếu muốn giữ model đã chọn thì dùng Tiếp tục viết. Đừng bấm Chạy tự động để khôi phục lượt dở.
+Giữ nguyên phim, SRT, nội dung gợi ý và các tùy chọn dựng để dùng lại dữ liệu khớp. Giữ cả thư mục du_an, gồm _ai_cache bên trong mỗi dự án. Khi đã có bản lời hoàn chỉnh, mở lại và bấm Tạo giọng và timeline.
+Trong Kết nối AI, Nạp danh sách sẽ làm mới ngay. Auto kiểm tra theo từng khóa và ưu tiên số phiên bản cao. Model mới có thể tốn phí khác với bản Lite.
+ 
+NÂNG CẤP VÀ GIỮ LỜI ĐÃ VIẾT
+1. Tắt Studio. Sao lưu D:\auto_movie_review trước khi chép bản mới.
+2. Giải nén. Chép NỘI DUNG bên trong thư mục Auto_Review_Studio vào đúng thư mục đang có run_ui.bat. Cho phép thay tệp chương trình. Giữ .env, .venv, du_an và video gốc. Không chép thêm một tầng thư mục.
+3. Mở run_ui.bat. Lần đầu cần Internet để cài thư viện và tải dữ liệu giọng. Giữ cửa sổ lệnh mở. Vào địa chỉ in trên màn hình, thường là http://127.0.0.1:7860. Nhấn Ctrl+F5 nếu trình duyệt vẫn hiện bản cũ.
+4. Mở Dự án và chọn đúng tập. Kiểm tra số câu trong bản lưu. Nếu dự án không hiện, xem lại vị trí du_an hoặc REVIEW_PROJECTS trong .env. Đừng tạo lại dự án khi chưa kiểm tra đường dẫn.
+5. Nếu đã thu âm, chọn Xuất theo bản thu. Nếu chỉ có kịch bản, bấm Tạo giọng và timeline.
+6. Nghe câu đầu, câu có tên riêng và câu cuối. Duyệt các đoạn còn cờ, chỉnh hình hoặc thay giọng từng câu rồi Xuất MP4 và SRT. Mở ZIP thành phẩm để lấy cả kich_ban_chi_tiet.txt.
+
+CÀI MỚI
+Cài Python 3.12 x64 nếu chưa có Python. Giải nén và mở run_ui.bat. Tệp .env sẽ được tạo nếu chưa có. Không đưa khóa API cho người khác.
+
+BẮT ĐẦU VỚI GIỌNG MIỄN PHÍ TRÊN CPU
+• Mở Giọng đọc, chọn thể loại để nghe mẫu. Chọn Giọng có sẵn rồi VieNeu-TTS v3 Turbo. Dùng Tạo mẫu mới để kiểm tra thực tế trên máy. Thử Nano nếu muốn so sánh hiệu năng và chất giọng.
+• Muốn dùng giọng của bạn, chọn Nhân bản. Dùng một giọng rõ, 3–8 giây, không nhạc, không tiếng vọng. Chỉ nhân bản giọng được phép dùng. Không cần chạy setup_clone.bat cho VieNeu.
+• Đã có giọng trong CIT Desktop thì mở CIT và bật API trên máy. Chọn Kết nối CIT rồi Nạp giọng CIT. Kiểm tra đúng tên giọng. Không cần mở CIT Desktop khi chọn Turbo hoặc Nano cục bộ.
+• Có bản thuyết minh hoàn chỉnh thì dùng Bản thu ngoài. Chọn đúng một tập, tải bản thu và SRT của chính bản thu. Không dùng SRT thoại phim cho bước này. Để trống SRT nếu muốn căn bằng Whisper.
+• Với tên riêng, mỗi người một dòng. Ví dụ 王林 | Vương Lâm hoặc 五条悟 | Gojo Satoru | Gô jô Sa tô ru. Cột cuối chỉ dùng khi đọc.
+
+Xem README.md để thiết lập chi tiết. Xem KIEM_THU.md để hiểu kết quả đo và giới hạn.

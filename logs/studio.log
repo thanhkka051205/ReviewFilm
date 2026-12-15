@@ -1740,3 +1740,634 @@ config.RenderCancelledError: Dừng
 [15:28:06] [INFO] [b702ebd6104446e9a9be3e2cf6c3f5d6] 33% · Giọng trước chưa hoàn tất. Chuyển toàn bài sang vi_VN-vais1000-medium.
 [22:29:25] [INFO] [Tiến trình] Giọng đọc · TTS · 127.0.0.1 · Lượt 1
 [22:29:27] [INFO] [Tiến trình] Giọng đọc · TTS · localhost · Lượt 2
+[23:44:15] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 1.65s
+[23:44:28] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 41% · Đã đọc 21/116 câu
+[23:44:28] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 41% · Đã đọc 22/116 câu
+[23:44:32] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 41% · Đã đọc 23/116 câu
+[23:44:32] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 41% · Đã đọc 24/116 câu
+[23:44:36] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 41% · Đã đọc 25/116 câu
+[23:44:36] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 42% · Đã đọc 26/116 câu
+[23:44:41] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 42% · Đã đọc 27/116 câu
+[23:44:41] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 42% · Đã đọc 28/116 câu
+[23:44:45] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 42% · Đã đọc 29/116 câu
+[23:44:45] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 42% · Đã đọc 30/116 câu
+[23:44:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 43% · Đã đọc 31/116 câu
+[23:44:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 43% · Đã đọc 32/116 câu
+[23:44:53] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 43% · Đã đọc 33/116 câu
+[23:44:54] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 43% · Đã đọc 34/116 câu
+[23:45:00] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 43% · Đã đọc 35/116 câu
+[23:45:00] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 36/116 câu
+[23:45:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 37/116 câu
+[23:45:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 38/116 câu
+[23:45:11] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 39/116 câu
+[23:45:11] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 40/116 câu
+[23:45:15] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 44% · Đã đọc 41/116 câu
+[23:45:15] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 45% · Đã đọc 42/116 câu
+[23:45:21] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 45% · Đã đọc 43/116 câu
+[23:45:21] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 45% · Đã đọc 44/116 câu
+[23:45:26] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 45% · Đã đọc 45/116 câu
+[23:45:26] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 45% · Đã đọc 46/116 câu
+[23:45:32] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 47/116 câu
+[23:45:32] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 48/116 câu
+[23:45:38] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 49/116 câu
+[23:45:38] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 50/116 câu
+[23:45:44] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 51/116 câu
+[23:45:44] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 46% · Đã đọc 52/116 câu
+[23:45:50] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 47% · Đã đọc 53/116 câu
+[23:45:50] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 47% · Đã đọc 54/116 câu
+[23:45:54] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 47% · Đã đọc 55/116 câu
+[23:45:54] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 47% · Đã đọc 56/116 câu
+[23:45:58] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 47% · Đã đọc 57/116 câu
+[23:45:58] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 48% · Đã đọc 58/116 câu
+[23:46:03] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 48% · Đã đọc 59/116 câu
+[23:46:03] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 48% · Đã đọc 60/116 câu
+[23:46:07] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 48% · Đã đọc 61/116 câu
+[23:46:07] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 48% · Đã đọc 62/116 câu
+[23:46:13] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 63/116 câu
+[23:46:13] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 64/116 câu
+[23:46:19] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 65/116 câu
+[23:46:19] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 66/116 câu
+[23:46:24] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 67/116 câu
+[23:46:24] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 49% · Đã đọc 68/116 câu
+[23:46:28] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 50% · Đã đọc 69/116 câu
+[23:46:28] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 50% · Đã đọc 70/116 câu
+[23:46:33] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 50% · Đã đọc 71/116 câu
+[23:46:33] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 50% · Đã đọc 72/116 câu
+[23:46:38] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 50% · Đã đọc 73/116 câu
+[23:46:38] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 51% · Đã đọc 74/116 câu
+[23:46:43] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 51% · Đã đọc 75/116 câu
+[23:46:43] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 51% · Đã đọc 76/116 câu
+[23:46:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 51% · Đã đọc 77/116 câu
+[23:46:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 51% · Đã đọc 78/116 câu
+[23:46:55] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 79/116 câu
+[23:46:55] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 80/116 câu
+[23:46:59] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 81/116 câu
+[23:46:59] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 82/116 câu
+[23:47:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 83/116 câu
+[23:47:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 52% · Đã đọc 84/116 câu
+[23:47:08] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 53% · Đã đọc 85/116 câu
+[23:47:08] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 53% · Đã đọc 86/116 câu
+[23:47:14] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 53% · Đã đọc 87/116 câu
+[23:47:14] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 53% · Đã đọc 88/116 câu
+[23:47:18] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 53% · Đã đọc 89/116 câu
+[23:47:18] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 90/116 câu
+[23:47:24] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 91/116 câu
+[23:47:24] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 92/116 câu
+[23:47:31] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 93/116 câu
+[23:47:31] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 94/116 câu
+[23:47:36] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 54% · Đã đọc 95/116 câu
+[23:47:36] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 55% · Đã đọc 96/116 câu
+[23:47:42] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 55% · Đã đọc 97/116 câu
+[23:47:42] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 55% · Đã đọc 98/116 câu
+[23:47:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 55% · Đã đọc 99/116 câu
+[23:47:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 55% · Đã đọc 100/116 câu
+[23:47:54] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 56% · Đã đọc 101/116 câu
+[23:47:54] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 56% · Đã đọc 102/116 câu
+[23:47:58] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 56% · Đã đọc 103/116 câu
+[23:47:58] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 56% · Đã đọc 104/116 câu
+[23:48:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 56% · Đã đọc 105/116 câu
+[23:48:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 106/116 câu
+[23:48:07] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 107/116 câu
+[23:48:07] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 108/116 câu
+[23:48:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 109/116 câu
+[23:48:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 110/116 câu
+[23:48:17] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 57% · Đã đọc 111/116 câu
+[23:48:17] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 112/116 câu
+[23:48:22] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 113/116 câu
+[23:48:22] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 114/116 câu
+[23:48:26] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 115/116 câu
+[23:48:26] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 116/116 câu
+[23:48:27] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 60% · Đang đối chiếu từng câu với cảnh và phụ đề mẫu
+[23:48:27] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 54
+[23:48:31] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 1) trong 3.99s
+[23:48:31] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 55
+[23:48:36] [INFO] [Tiến trình] Ghép câu với cảnh · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
+[23:48:36] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 56
+[23:48:49] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 2) trong 13.57s
+[23:48:49] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 57
+[23:48:55] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 1) trong 5.15s
+[23:48:55] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 58
+[23:48:59] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 1) trong 4.16s
+[23:48:59] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 59
+[23:49:07] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 1) trong 8.63s
+[23:49:07] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 60
+[23:49:12] [INFO] [Ghép câu với cảnh] OK · gemini-3.5-flash-lite (khóa 1) trong 4.23s
+[23:49:12] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 61
+[23:49:16] [INFO] [Tiến trình] Ghép câu với cảnh · gemini-3.5-flash-lite lỗi (transient: ServerError), chuyển model tiếp theo...
+[23:49:16] [INFO] [Tiến trình] Ghép câu với cảnh · Google Gemini · gemini-3.5-flash-lite · Lượt 62
+[23:49:20] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 72% · Dựng hình, âm thanh và SRT
+[23:49:20] [ERROR] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] LỖI (ValueError): Câu 70 bị chồng cảnh hoặc thiếu hình. Hãy chỉnh Timeline trước khi xuất.
+Traceback (most recent call last):
+  File "d:\auto_movie_review\studio_server.py", line 1319, in task
+    if not rec:
+    
+  File "d:\auto_movie_review\studio_server.py", line 1190, in single
+    memory["tail"] = prose(story)[-1500:]
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    for item in story.notes.get("cast", []):
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        memory["cast"][item["name"]] = item
+    
+  File "d:\auto_movie_review\review_timeline.py", line 853, in export_timeline
+    check_cancelled(cancel_event)
+    return render_cut(cfg, timeline, cut, duration, has_audio, cancel_event), duration
+    
+ValueError: Câu 70 bị chồng cảnh hoặc thiếu hình. Hãy chỉnh Timeline trước khi xuất.
+[23:53:28] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Chuẩn bị
+[23:53:28] [ERROR] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] LỖI (ValueError): Lời dẫn, giọng đọc hoặc thời lượng đã thay đổi. Hãy cập nhật timeline trước.
+Traceback (most recent call last):
+  File "d:\auto_movie_review\studio_server.py", line 1323, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+  File "d:\auto_movie_review\studio_server.py", line 1156, in single
+    validate_project(cfg, tl, sc)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "d:\auto_movie_review\review_timeline.py", line 141, in validate_project
+    raise ValueError("Lời dẫn, giọng đọc hoặc thời lượng đã thay đổi. Hãy cập nhật timeline trước.")
+ValueError: Lời dẫn, giọng đọc hoặc thời lượng đã thay đổi. Hãy cập nhật timeline trước.
+[07:14:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Chuẩn bị
+[07:14:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 10% · Chọn cảnh và từ khóa theo lời đã lưu
+[07:14:50] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-hydrogen · Lượt 1
+[07:14:56] [INFO] [Tiến trình] Kịch bản · gemini-4-hydrogen (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:14:56] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-hydrogen · Lượt 2
+[07:18:40] [ERROR] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] LỖI (RenderCancelledError): Đã hủy tiến trình theo yêu cầu của bạn.
+Traceback (most recent call last):
+  File "D:\auto_movie_review\studio_server.py", line 1354, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+  File "D:\auto_movie_review\studio_server.py", line 1080, in single
+    _, hint = build(cfg, sc, read(p / "clips.json", []), s, cb, stop)
+              ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\auto_movie_review\studio_publish.py", line 230, in build
+    check_cancelled(stop)
+    ~~~~~~~~~~~~~~~^^^^^^
+  File "D:\auto_movie_review\config.py", line 339, in check_cancelled
+    raise RenderCancelledError("Đã hủy tiến trình theo yêu cầu của bạn.")
+config.RenderCancelledError: Đã hủy tiến trình theo yêu cầu của bạn.
+[07:18:47] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Chuẩn bị
+[07:18:47] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Đọc bài tham khảo
+[07:18:47] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Tìm cảnh và mốc chuyển
+[07:18:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[07:18:48] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · SRT đính kèm · Đọc hình từ 93 cảnh
+[07:18:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 22% · Đối chiếu phụ đề và viết lời dẫn
+[07:18:53] [INFO] [Tiến trình] Viết cảnh 7–13 · Đã ghép 0 câu
+[07:18:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-hydrogen · Lượt 1
+[07:19:59] [INFO] [Tiến trình] Kịch bản · gemini-4-hydrogen lỗi (transient: ServerError), chuyển model tiếp theo...
+[07:19:59] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-hydrogen · Lượt 2
+[07:20:51] [INFO] [Tiến trình] Kịch bản · gemini-4-hydrogen (khóa 3) giới hạn (rate), chuyển model tiếp theo...
+[07:20:51] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-neon · Lượt 3
+[07:20:52] [INFO] [Tiến trình] Kịch bản · gemini-4-neon (khóa 1) giới hạn (zero), chuyển model tiếp theo...
+[07:20:52] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-neon · Lượt 4
+[07:20:53] [INFO] [Tiến trình] Kịch bản · gemini-4-neon (khóa 2) giới hạn (zero), chuyển model tiếp theo...
+[07:20:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-neon · Lượt 5
+[07:20:53] [INFO] [Tiến trình] Kịch bản · gemini-4-neon (khóa 3) giới hạn (zero), chuyển model tiếp theo...
+[07:20:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-carbon · Lượt 6
+[07:20:54] [INFO] [Tiến trình] Kịch bản · gemini-4-carbon (khóa 1) giới hạn (zero), chuyển model tiếp theo...
+[07:20:54] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-carbon · Lượt 7
+[07:20:54] [INFO] [Tiến trình] Kịch bản · gemini-4-carbon (khóa 2) giới hạn (zero), chuyển model tiếp theo...
+[07:20:54] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-carbon · Lượt 8
+[07:20:55] [INFO] [Tiến trình] Kịch bản · gemini-4-carbon (khóa 3) giới hạn (zero), chuyển model tiếp theo...
+[07:20:55] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-argon · Lượt 9
+[07:20:55] [INFO] [Tiến trình] Kịch bản · gemini-4-argon lỗi (permanent: ClientError), chuyển model tiếp theo...
+[07:20:55] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-argon · Lượt 10
+[07:20:56] [INFO] [Tiến trình] Kịch bản · gemini-4-argon lỗi (permanent: ClientError), chuyển model tiếp theo...
+[07:20:56] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-argon · Lượt 11
+[07:20:56] [INFO] [Tiến trình] Kịch bản · gemini-4-argon lỗi (permanent: ClientError), chuyển model tiếp theo...
+[07:20:56] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 12
+[07:20:57] [INFO] [Tiến trình] Kịch bản · gemini-3.8-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:20:57] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 13
+[07:20:57] [INFO] [Tiến trình] Kịch bản · gemini-3.8-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
+[07:20:57] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.8-flash · Lượt 14
+[07:20:58] [INFO] [Tiến trình] Kịch bản · gemini-3.8-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
+[07:20:58] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 15
+[07:20:58] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:20:58] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 16
+[07:20:59] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
+[07:20:59] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 17
+[07:22:17] [INFO] [Kịch bản] OK · gemini-3.7-flash (khóa 3) trong 78.31s
+[07:22:17] [INFO] [Tiến trình] Sửa dữ liệu cảnh 7–13 · Bỏ sót nhiều cảnh hoặc phần kết
+[07:22:18] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-4-hydrogen · Lượt 18
+[07:22:19] [INFO] [Tiến trình] Kịch bản · gemini-4-hydrogen (khóa 3) giới hạn (rate), chuyển model tiếp theo...
+[07:22:19] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.7-flash · Lượt 19
+[07:22:19] [INFO] [Tiến trình] Kịch bản · gemini-3.7-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:22:19] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 20
+[07:22:20] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:22:20] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 21
+[07:22:21] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
+[07:22:21] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.6-flash · Lượt 22
+[07:22:21] [INFO] [Tiến trình] Kịch bản · gemini-3.6-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
+[07:22:21] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 23
+[07:22:22] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 1) giới hạn (rate), chuyển model tiếp theo...
+[07:22:22] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 24
+[07:22:22] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 2) giới hạn (rate), chuyển model tiếp theo...
+[07:22:22] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash · Lượt 25
+[07:22:23] [INFO] [Tiến trình] Kịch bản · gemini-3.5-flash (khóa 3) giới hạn (rate), chuyển model tiếp theo...
+[07:22:23] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 26
+[07:22:29] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.93s
+[07:22:29] [INFO] [Tiến trình] Tách nhóm 7–13 để xử lý từng phần
+[07:22:29] [INFO] [Tiến trình] Viết cảnh 7–9 · Đã ghép 0 câu
+[07:22:29] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 27
+[07:22:34] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.02s
+[07:22:34] [INFO] [Tiến trình] Đã xử lý 3/86 cảnh · 3 câu
+[07:22:34] [INFO] [Tiến trình] Viết cảnh 10–13 · Đã ghép 3 câu
+[07:22:34] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 28
+[07:22:42] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 7.87s
+[07:22:42] [INFO] [Tiến trình] Đã xử lý 7/86 cảnh · 7 câu
+[07:22:42] [INFO] [Tiến trình] Viết cảnh 14–20 · Đã ghép 7 câu
+[07:22:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 29
+[07:22:48] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.14s
+[07:22:48] [INFO] [Tiến trình] Sửa dữ liệu cảnh 14–20 · Bỏ sót nhiều cảnh hoặc phần kết
+[07:22:48] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 30
+[07:22:59] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 11.37s
+[07:22:59] [INFO] [Tiến trình] Đã xử lý 14/86 cảnh · 14 câu
+[07:22:59] [INFO] [Tiến trình] Viết cảnh 21–28 · Đã ghép 14 câu
+[07:22:59] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 31
+[07:23:06] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.34s
+[07:23:06] [INFO] [Tiến trình] Sửa dữ liệu cảnh 21–28 · Cảnh 23 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:23:06] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 32
+[07:23:16] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 10.23s
+[07:23:16] [INFO] [Tiến trình] Tách nhóm 21–28 để xử lý từng phần
+[07:23:16] [INFO] [Tiến trình] Viết cảnh 21–23 · Đã ghép 14 câu
+[07:23:16] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 33
+[07:23:20] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.52s
+[07:23:20] [INFO] [Tiến trình] Đã xử lý 17/86 cảnh · 17 câu
+[07:23:20] [INFO] [Tiến trình] Viết cảnh 24–28 · Đã ghép 17 câu
+[07:23:20] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 34
+[07:23:25] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.34s
+[07:23:25] [INFO] [Tiến trình] Sửa dữ liệu cảnh 24–28 · Cảnh 26 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:23:25] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 35
+[07:23:30] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.22s
+[07:23:30] [INFO] [Tiến trình] Đã xử lý 21/86 cảnh · 21 câu
+[07:23:30] [INFO] [Tiến trình] Viết cảnh 29–35 · Đã ghép 21 câu
+[07:23:30] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 36
+[07:23:36] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.82s
+[07:23:36] [INFO] [Tiến trình] Đã xử lý 28/86 cảnh · 26 câu
+[07:23:36] [INFO] [Tiến trình] Viết cảnh 36–42 · Đã ghép 26 câu
+[07:23:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 37
+[07:23:42] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.03s
+[07:23:42] [INFO] [Tiến trình] Đã xử lý 35/86 cảnh · 33 câu
+[07:23:42] [INFO] [Tiến trình] Viết cảnh 43–49 · Đã ghép 33 câu
+[07:23:42] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 38
+[07:23:47] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.11s
+[07:23:47] [INFO] [Tiến trình] Sửa dữ liệu cảnh 43–49 · Cảnh 49 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:23:47] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 39
+[07:23:52] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.07s
+[07:23:52] [INFO] [Tiến trình] Tách nhóm 43–49 để xử lý từng phần
+[07:23:52] [INFO] [Tiến trình] Viết cảnh 43–45 · Đã ghép 33 câu
+[07:23:52] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 40
+[07:23:56] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.97s
+[07:23:56] [INFO] [Tiến trình] Sửa dữ liệu cảnh 43–45 · Cảnh 43 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:23:56] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 41
+[07:24:00] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.33s
+[07:24:00] [INFO] [Tiến trình] Đã xử lý 38/86 cảnh · 36 câu
+[07:24:00] [INFO] [Tiến trình] Viết cảnh 46–49 · Đã ghép 36 câu
+[07:24:00] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 42
+[07:24:06] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.02s
+[07:24:06] [INFO] [Tiến trình] Đã xử lý 42/86 cảnh · 40 câu
+[07:24:06] [INFO] [Tiến trình] Viết cảnh 50–56 · Đã ghép 40 câu
+[07:24:06] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 43
+[07:24:15] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.70s
+[07:24:15] [INFO] [Tiến trình] Sửa dữ liệu cảnh 50–56 · Cảnh 54 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:24:15] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 44
+[07:24:24] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.81s
+[07:24:24] [INFO] [Tiến trình] Tách nhóm 50–56 để xử lý từng phần
+[07:24:24] [INFO] [Tiến trình] Viết cảnh 50–52 · Đã ghép 40 câu
+[07:24:24] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 45
+[07:24:28] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.67s
+[07:24:28] [INFO] [Tiến trình] Đã xử lý 45/86 cảnh · 43 câu
+[07:24:28] [INFO] [Tiến trình] Viết cảnh 53–56 · Đã ghép 43 câu
+[07:24:28] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 46
+[07:24:36] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.04s
+[07:24:36] [INFO] [Tiến trình] Sửa dữ liệu cảnh 53–56 · Cảnh 54 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:24:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 47
+[07:24:39] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.84s
+[07:24:39] [INFO] [Tiến trình] Tách nhóm 53–56 để xử lý từng phần
+[07:24:39] [INFO] [Tiến trình] Viết cảnh 53–54 · Đã ghép 43 câu
+[07:24:40] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 48
+[07:24:43] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.70s
+[07:24:43] [INFO] [Tiến trình] Sửa dữ liệu cảnh 53–54 · Cảnh 53 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:24:44] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 49
+[07:24:46] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.25s
+[07:24:46] [INFO] [Tiến trình] Tách nhóm 53–54 để xử lý từng phần
+[07:24:46] [INFO] [Tiến trình] Viết cảnh 53 · Đã ghép 43 câu
+[07:24:46] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[07:24:48] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 50
+[07:24:50] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.64s
+[07:24:50] [INFO] [Tiến trình] Đã xử lý 46/86 cảnh · 44 câu
+[07:24:50] [INFO] [Tiến trình] Viết cảnh 54 · Đã ghép 44 câu
+[07:24:50] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[07:24:52] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 51
+[07:24:55] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.46s
+[07:24:55] [INFO] [Tiến trình] Đã xử lý 47/86 cảnh · 45 câu
+[07:24:55] [INFO] [Tiến trình] Viết cảnh 55–56 · Đã ghép 45 câu
+[07:24:55] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[07:24:56] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 52
+[07:24:59] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.15s
+[07:24:59] [INFO] [Tiến trình] Sửa dữ liệu cảnh 55–56 · Cảnh 56 cần một câu gọn, tối đa 55 tiếng
+[07:24:59] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 1 giây · Google Gemini · gemini-3.5-flash-lite
+[07:25:00] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 53
+[07:25:03] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.25s
+[07:25:03] [INFO] [Tiến trình] Đã xử lý 49/86 cảnh · 47 câu
+[07:25:03] [INFO] [Tiến trình] Viết cảnh 57–63 · Đã ghép 47 câu
+[07:25:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 54
+[07:25:10] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.99s
+[07:25:10] [INFO] [Tiến trình] Đã xử lý 56/86 cảnh · 54 câu
+[07:25:10] [INFO] [Tiến trình] Viết cảnh 64–70 · Đã ghép 54 câu
+[07:25:10] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 55
+[07:25:19] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.03s
+[07:25:19] [INFO] [Tiến trình] Sửa dữ liệu cảnh 64–70 · Cảnh 65 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:25:19] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 56
+[07:25:32] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 13.36s
+[07:25:32] [INFO] [Tiến trình] Tách nhóm 64–70 để xử lý từng phần
+[07:25:32] [INFO] [Tiến trình] Viết cảnh 64–66 · Đã ghép 54 câu
+[07:25:32] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 57
+[07:25:40] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 7.22s
+[07:25:40] [INFO] [Tiến trình] Sửa dữ liệu cảnh 64–66 · Cảnh 65 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:25:40] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 58
+[07:25:49] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.16s
+[07:25:49] [INFO] [Tiến trình] Tách nhóm 64–66 để xử lý từng phần
+[07:25:49] [INFO] [Tiến trình] Viết cảnh 64 · Đã ghép 54 câu
+[07:25:49] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 59
+[07:25:51] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.40s
+[07:25:51] [INFO] [Tiến trình] Đã xử lý 57/86 cảnh · 55 câu
+[07:25:51] [INFO] [Tiến trình] Viết cảnh 65–66 · Đã ghép 55 câu
+[07:25:51] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[07:25:53] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 60
+[07:26:00] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.76s
+[07:26:00] [INFO] [Tiến trình] Đã xử lý 59/86 cảnh · 57 câu
+[07:26:00] [INFO] [Tiến trình] Viết cảnh 67–70 · Đã ghép 57 câu
+[07:26:00] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 61
+[07:26:04] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.43s
+[07:26:04] [INFO] [Tiến trình] Đã xử lý 63/86 cảnh · 61 câu
+[07:26:04] [INFO] [Tiến trình] Viết cảnh 71–77 · Đã ghép 61 câu
+[07:26:04] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 62
+[07:26:10] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.99s
+[07:26:10] [INFO] [Tiến trình] Đã xử lý 70/86 cảnh · 68 câu
+[07:26:10] [INFO] [Tiến trình] Viết cảnh 78–84 · Đã ghép 68 câu
+[07:26:10] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 63
+[07:26:21] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 10.45s
+[07:26:21] [INFO] [Tiến trình] Sửa dữ liệu cảnh 78–84 · Cảnh 80 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:26:21] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 64
+[07:26:28] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 7.27s
+[07:26:28] [INFO] [Tiến trình] Tách nhóm 78–84 để xử lý từng phần
+[07:26:28] [INFO] [Tiến trình] Viết cảnh 78–80 · Đã ghép 68 câu
+[07:26:28] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 65
+[07:26:35] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.65s
+[07:26:35] [INFO] [Tiến trình] Đã xử lý 73/86 cảnh · 71 câu
+[07:26:35] [INFO] [Tiến trình] Viết cảnh 81–84 · Đã ghép 71 câu
+[07:26:35] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 66
+[07:26:39] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.96s
+[07:26:39] [INFO] [Tiến trình] Đã xử lý 77/86 cảnh · 75 câu
+[07:26:39] [INFO] [Tiến trình] Viết cảnh 85–91 · Đã ghép 75 câu
+[07:26:39] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 67
+[07:26:49] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 9.73s
+[07:26:49] [INFO] [Tiến trình] Đã xử lý 84/86 cảnh · 82 câu
+[07:26:49] [INFO] [Tiến trình] Viết cảnh 92–93 · Đã ghép 82 câu
+[07:26:49] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 68
+[07:26:57] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 8.85s
+[07:26:57] [INFO] [Tiến trình] Sửa dữ liệu cảnh 92–93 · Cảnh 93 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:26:57] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 69
+[07:27:00] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.02s
+[07:27:00] [INFO] [Tiến trình] Tách nhóm 92–93 để xử lý từng phần
+[07:27:00] [INFO] [Tiến trình] Viết cảnh 92 · Đã ghép 82 câu
+[07:27:00] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 1 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:01] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 70
+[07:27:08] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 7.32s
+[07:27:08] [INFO] [Tiến trình] Đã xử lý 85/86 cảnh · 83 câu
+[07:27:08] [INFO] [Tiến trình] Viết cảnh 93 · Đã ghép 83 câu
+[07:27:08] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 71
+[07:27:11] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.26s
+[07:27:11] [INFO] [Tiến trình] Sửa dữ liệu cảnh 93 · Cảnh 93 cần trích nguyên văn dữ kiện ở chính cảnh này
+[07:27:12] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 72
+[07:27:15] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.73s
+[07:27:15] [INFO] [Tiến trình] Đã xử lý 86/86 cảnh · 84 câu
+[07:27:15] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 1
+[07:27:15] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 1 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:16] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 73
+[07:27:17] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.12s
+[07:27:17] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 11
+[07:27:17] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:20] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 74
+[07:27:22] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.30s
+[07:27:22] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 21
+[07:27:24] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 75
+[07:27:25] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 2.24s
+[07:27:25] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 31
+[07:27:25] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:28] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 76
+[07:27:29] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.90s
+[07:27:29] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 41
+[07:27:29] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:32] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 77
+[07:27:34] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 5.18s
+[07:27:34] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 51
+[07:27:34] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 2 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:36] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 78
+[07:27:41] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 6.87s
+[07:27:41] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 61
+[07:27:41] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 79
+[07:27:43] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 1.85s
+[07:27:43] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 71
+[07:27:43] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:45] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 80
+[07:27:47] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 3.80s
+[07:27:47] [INFO] [Tiến trình] Biên tập AI · đối chiếu 4 câu · từ câu 81
+[07:27:47] [INFO] [Tiến trình] Kịch bản · Giãn nhịp 3 giây · Google Gemini · gemini-3.5-flash-lite
+[07:27:49] [INFO] [Tiến trình] Kịch bản · Google Gemini · gemini-3.5-flash-lite · Lượt 81
+[07:27:52] [INFO] [Kịch bản] OK · gemini-3.5-flash-lite (khóa 1) trong 4.48s
+[07:27:58] [INFO] [Tiến trình] Nạp VieNeu-TTS v3 Turbo · Lần đầu cần mạng để tải dữ liệu.
+[07:28:04] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 1/127 câu
+[07:28:05] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 2/127 câu
+[07:28:10] [ERROR] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] LỖI (RuntimeError): cit_tts · câu 3 · Chưa kết nối được CIT Voice Studio tại http://127.0.0.1:8001 (HTTP 503). Hãy mở app CIT Voice Studio trước.
+Traceback (most recent call last):
+  File "D:\auto_movie_review\tts_omnivoice.py", line 740, in _synth_cit_tts_wav
+    resp.raise_for_status()
+    ~~~~~~~~~~~~~~~~~~~~~^^
+  File "D:\auto_movie_review\.venv\Lib\site-packages\requests\models.py", line 1167, in raise_for_status
+    raise HTTPError(http_error_msg, response=self)
+requests.exceptions.HTTPError: 503 Server Error: Service Unavailable for url: http://localhost:8001/api/tts/generate
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1396, in render
+    duration, cues = synth.synthesize_segment_with_timings(
+                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        seg.narration_text,
+        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+        script.language,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1222, in synthesize_segment_with_timings
+    arr, _ = quota.voice_call(self.cfg, speak, cancel_event)
+             ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\auto_movie_review\studio_quota.py", line 679, in voice_call
+    return fn()
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1218, in speak
+    return self._synth_single_utterance(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        " ".join(group), profile, emotion_tag, temp, cancel_event, language
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\auto_movie_review\tts_omnivoice.py", line 999, in _synth_single_utterance
+    return _synth_cit_tts_wav(
+        text,
+    ...<5 lines>...
+        cancel_event,
+    )
+  File "D:\auto_movie_review\tts_omnivoice.py", line 748, in _synth_cit_tts_wav
+    raise RuntimeError(
+        f"Chưa kết nối được CIT Voice Studio tại {base_url} ({status}). Hãy mở app CIT Voice Studio trước."
+    ) from exc
+RuntimeError: Chưa kết nối được CIT Voice Studio tại http://127.0.0.1:8001 (HTTP 503). Hãy mở app CIT Voice Studio trước.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "D:\auto_movie_review\studio_server.py", line 1354, in task
+    ans = single(p, opts, j["action"], cb, j["stop"], context)
+  File "D:\auto_movie_review\studio_server.py", line 1166, in single
+    tl = layout(cfg, sc, cb, stop)
+  File "D:\auto_movie_review\studio_server.py", line 967, in layout
+    tl = prepare_timeline(
+        cfg,
+    ...<5 lines>...
+        cancel_event=stop,
+    )
+  File "D:\auto_movie_review\review_timeline.py", line 373, in prepare_timeline
+    synthesize_script_audio(
+    ~~~~~~~~~~~~~~~~~~~~~~~^
+        narration,
+        ^^^^^^^^^^
+    ...<5 lines>...
+        output_name_prefix=f"{narration_signature}_",
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1537, in synthesize_script_audio
+    fut.result()
+    ~~~~~~~~~~^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 447, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1524, in run_one
+    res = render(script.segments[idx])
+  File "D:\auto_movie_review\tts_omnivoice.py", line 1416, in render
+    raise RuntimeError(f"{cfg.mode} · câu {seg.segment_id} · {exc}") from exc
+RuntimeError: cit_tts · câu 3 · Chưa kết nối được CIT Voice Studio tại http://127.0.0.1:8001 (HTTP 503). Hãy mở app CIT Voice Studio trước.
+[07:29:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Chuẩn bị
+[07:29:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Đọc bài tham khảo
+[07:29:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Tìm cảnh và mốc chuyển
+[07:29:12] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · Đọc SRT, phụ đề nhúng hoặc nhận dạng thoại bằng Whisper
+[07:29:13] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 1% · SRT đính kèm · Đọc hình từ 93 cảnh
+[07:29:14] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 23% · Đối chiếu phụ đề và viết lời dẫn
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 7–13 · Đã ghép 0 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 7–13 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 7–9 · Đã ghép 0 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 3/86 cảnh · 3 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 10–13 · Đã ghép 3 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 7/86 cảnh · 7 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 14–20 · Đã ghép 7 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 14/86 cảnh · 14 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 21–28 · Đã ghép 14 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 21–28 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 21–23 · Đã ghép 14 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 17/86 cảnh · 17 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 24–28 · Đã ghép 17 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 21/86 cảnh · 21 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 29–35 · Đã ghép 21 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 28/86 cảnh · 26 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 36–42 · Đã ghép 26 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 35/86 cảnh · 33 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 43–49 · Đã ghép 33 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 43–49 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 43–45 · Đã ghép 33 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 38/86 cảnh · 36 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 46–49 · Đã ghép 36 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 42/86 cảnh · 40 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 50–56 · Đã ghép 40 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 50–56 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 50–52 · Đã ghép 40 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 45/86 cảnh · 43 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 53–56 · Đã ghép 43 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 53–56 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 53–54 · Đã ghép 43 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 53–54 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 53 · Đã ghép 43 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 46/86 cảnh · 44 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 54 · Đã ghép 44 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 47/86 cảnh · 45 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 55–56 · Đã ghép 45 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 49/86 cảnh · 47 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 57–63 · Đã ghép 47 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 56/86 cảnh · 54 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 64–70 · Đã ghép 54 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 64–70 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 64–66 · Đã ghép 54 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 64–66 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 64 · Đã ghép 54 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 57/86 cảnh · 55 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 65–66 · Đã ghép 55 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 59/86 cảnh · 57 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 67–70 · Đã ghép 57 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 63/86 cảnh · 61 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 71–77 · Đã ghép 61 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 70/86 cảnh · 68 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 78–84 · Đã ghép 68 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 78–84 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 78–80 · Đã ghép 68 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 73/86 cảnh · 71 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 81–84 · Đã ghép 71 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 77/86 cảnh · 75 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 85–91 · Đã ghép 75 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 84/86 cảnh · 82 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 92–93 · Đã ghép 82 câu
+[07:29:15] [INFO] [Tiến trình] Tách nhóm 92–93 để xử lý từng phần
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 92 · Đã ghép 82 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 85/86 cảnh · 83 câu
+[07:29:15] [INFO] [Tiến trình] Viết cảnh 93 · Đã ghép 83 câu
+[07:29:15] [INFO] [Tiến trình] Đã xử lý 86/86 cảnh · 84 câu
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 1
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 11
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 21
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 31
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 41
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 51
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 61
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 10 câu · từ câu 71
+[07:29:16] [INFO] [Tiến trình] Biên tập AI · đối chiếu 4 câu · từ câu 81
+[07:29:27] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 1/127 câu
+[07:29:29] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 2/127 câu
+[07:29:30] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 3/127 câu
+[07:29:32] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 4/127 câu
+[07:29:34] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 5/127 câu
+[07:29:36] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 6/127 câu
+[07:29:37] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 7/127 câu
+[07:29:38] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 8/127 câu
+[07:29:40] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 9/127 câu
+[07:29:41] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 10/127 câu
+[07:29:43] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 11/127 câu
+[07:29:44] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 12/127 câu
+[07:29:46] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 13/127 câu
+[07:29:47] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 14/127 câu
+[07:29:49] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 15/127 câu
+[07:29:51] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 16/127 câu
+[07:29:52] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 17/127 câu
+[07:29:53] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 18/127 câu
+[07:29:55] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 19/127 câu
+[07:29:57] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 20/127 câu
+[07:29:58] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 21/127 câu
+[07:30:00] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 22/127 câu
+[07:30:01] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 23/127 câu
+[07:30:03] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 24/127 câu
+[07:30:05] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 25/127 câu
+[07:30:06] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 26/127 câu
+[07:30:08] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 27/127 câu
+[07:30:09] [INFO] [Thành Dã Tiêu Hà Tập 1 Thuyết Minh] 58% · Đã đọc 28/127 câu

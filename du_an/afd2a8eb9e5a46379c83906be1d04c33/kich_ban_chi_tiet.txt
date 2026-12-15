@@ -1,257 +1,845 @@
-KỊCH BẢN CHI TIẾT: Thành Dã Tiêu Hà Tập 1 Thuyết Minh
-Thể loại: anime_recap | Ngôn ngữ: vi | Số đoạn: 83
-========================================================================
-
-NHÂN VẬT ĐÃ XÁC ĐỊNH:
-- Thẩm Tâm: nữ chính, tân sinh viên (Tâm Tâm, mình vui quá.)
-- Hướng Nam: bạn của Thẩm Tâm, sinh viên được tuyển thẳng (Hướng Nam, cậu không nhận ra.)
-- Tiêu Hà: nam chính, sinh viên khoa Y (Nam thần Khoa Y đích thân đón tân sinh viên.)
-
-[Đoạn 001] Cảnh: [10] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Cổng trường Đại học Đông Xuyên rộng mở đón chào các tân sinh viên bước vào một hành trình tri thức hoàn toàn mới.
-
-[Đoạn 002] Cảnh: [11] | Thời lượng: 6.67s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm cùng Hướng Nam bước qua cổng trường Đại học Đông Xuyên, rồi hào hứng chụp ảnh kỷ niệm để đánh dấu ngày đầu tiên nhập học.
-
-[Đoạn 003] Cảnh: [12] | Thời lượng: 7.14s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Giữa khuôn viên trường đại học tấp nập, Thẩm Tâm cùng người bạn là Hướng Nam đang rảo bước tiến về phía trước thì Hướng Nam bất ngờ giơ tay chào và bày tỏ sự hồi hộp xen lẫn lo lắng trước ngày khai giảng, khiến Thẩm Tâm phải lên tiếng nhắc nhở rằng mọi người xung quanh đang dồn mọi ánh mắt tò mò về phía họ.
-
-[Đoạn 004] Cảnh: [13] | Thời lượng: 8.33s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Hướng Nam hào hứng khoe với Thẩm Tâm về việc cả hai đã chính thức trúng tuyển vào cùng một ngôi trường đại học và quyết tâm phải cho cả thế giới biết điều đó.
-
-[Đoạn 005] Cảnh: [14] | Thời lượng: 7.86s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm vội vã quay lưng chạy đi vì sợ gây chú ý, nhưng nhanh chóng bị Hướng Nam kéo lại nhắc nhở về nhiệm vụ quan trọng nhất trong ngày hôm nay.
-
-[Đoạn 006] Cảnh: [15] | Thời lượng: 6.43s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Tiêu Hà bước đến khu vực báo danh tân sinh viên Khoa Y, lập tức thu hút mọi ánh nhìn ngưỡng mộ từ đám đông xung quanh.
-
-[Đoạn 007] Cảnh: [16] | Thời lượng: 6.43s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Được mệnh danh là nam thần Khoa Y, Tiêu Hà trực tiếp chào đón các tân binh nhập học với nụ cười rạng rỡ đầy cuốn hút.
-
-[Đoạn 008] Cảnh: [17] | Thời lượng: 8.10s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Tại bàn đăng ký tân sinh viên đông đúc, Tiêu Hà trong vai trò tình nguyện viên đang cần mẫn hướng dẫn các bạn khóa dưới, đúng lúc đó một nữ sinh ngập ngừng ngỏ lời mời cậu đi ăn tối tại một nhà hàng Tây mới mở gần cổng trường.
-
-[Đoạn 009] Cảnh: [18] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Ngay lập tức, Tiêu Hà từ chối thẳng thừng vì lý do bận chơi game, khiến đối phương đành ngậm ngùi hẹn lần sau.
-
-[Đoạn 010] Cảnh: [19] | Thời lượng: 4.76s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Dù đối mặt với lời mời ngọt ngào và sự chú ý từ đông đảo người xung quanh, Tiêu Hà vẫn giữ thái độ lạnh lùng, bước đi dứt khoát để nhanh chóng thoát khỏi sự vây quanh của đám đông nam thanh nữ tú đang ngóng chờ.
-
-[Đoạn 011] Cảnh: [20] | Thời lượng: 7.62s | Cảm xúc: neutral | Nghỉ: 650ms | Giọng: default
-Khi bị trêu chọc về sức hút cá nhân, Tiêu Hà khoanh tay từ chối và thản nhiên tuyên bố bản thân đã sớm trở thành nam thần Khoa Y ngay từ năm nhất, khiến cô bạn đứng ngay bên cạnh tỏ thái độ bất mãn ra mặt trước sự tự tin có phần phô trương ấy.
-
-[Đoạn 012] Cảnh: [21] | Thời lượng: 7.38s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Thẩm Tâm cùng Hướng Nam đứng xếp hàng ngoài khu vực báo danh và ngạc nhiên trước lượng sinh viên đông đảo đang đổ dồn về phía nam thần Khoa Y.
-
-[Đoạn 013] Cảnh: [22] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Ngay lập tức, Hướng Nam liền bật mí thông tin sốt dẻo về nam thần đại học Đông Xuyên vẫn còn đang độc thân.
-
-[Đoạn 014] Cảnh: [23] | Thời lượng: 7.38s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Trong khi đám đông xung quanh liên tục bàn tán rôm rả về danh tiếng lẫy lừng của nam thần Khoa Y Tiêu Hà, duy chỉ có Thẩm Tâm là ngơ ngác đứng ngoài lề, hoàn toàn chẳng hay biết gì về nhân vật đình đám đang làm mưa làm gió trong trường.
-
-[Đoạn 015] Cảnh: [24] | Thời lượng: 7.86s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Vì có lịch hẹn với một người bạn trên mạng đúng vào ngày bận rộn đón tân sinh viên, Tiêu Hà dứt khoát từ chối ở lại trực bàn hướng dẫn mà quyết định đùn đẩy nhiệm vụ lại cho người bạn thân thiết có mái tóc đỏ đang đứng cạnh.
-
-[Đoạn 016] Cảnh: [25] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Sau một hồi đôi co và ép buộc đối phương, chàng trai tóc đỏ đành bất lực nhận lấy nhiệm vụ đi gặp mặt người lạ thay cho Tiêu Hà, trong khi Tiêu Hà thản nhiên bày tỏ sự hài lòng vì vừa vẹn toàn cả việc trường lẫn chuyện hẹn hò thế giới ảo.
-
-[Đoạn 017] Cảnh: [26] | Thời lượng: 4.76s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Sau khi giao phác xong xuôi mọi việc cho bạn thân, Tiêu Hà lập tức quay người chiều lòng đám đông sinh viên đang vây quanh, vui vẻ nở nụ cười chụp ảnh lưu niệm cùng những người hâm mộ.
-
-[Đoạn 018] Cảnh: [28] | Thời lượng: 4.52s | Cảm xúc: neutral | Nghỉ: 650ms | Giọng: default
-Cùng lúc đó, Thẩm Tâm cũng vừa nhận được lời nhờ vả từ người bạn cùng phòng để thay mặt đi gặp một ai đó tại khu vực lịch sử gần thư viện trường.
-
-[Đoạn 019] Cảnh: [29] | Thời lượng: 4.05s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm bước đi vững chãi giữa dòng người đông đúc dưới ánh nắng rực rỡ của khuôn viên đại học, chuẩn bị tiến đến điểm hẹn mà bạn cô đã sắp đặt sẵn.
-
-[Đoạn 020] Cảnh: [30] | Thời lượng: 7.38s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Màn hình điện thoại hiển thị tin nhắn nhắc nhở về việc dùng tài khoản game để hẹn gặp người lạ tại thư viện khiến Thẩm Tâm vô cùng tức giận.
-
-[Đoạn 021] Cảnh: [31] | Thời lượng: 6.43s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Trong không gian tĩnh lặng của thư viện, Tiêu Hà cầm điện thoại bước đến khu vực lịch sử theo chỉ dẫn để chờ người hẹn gặp.
-
-[Đoạn 022] Cảnh: [32] | Thời lượng: 6.19s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà bước đến khu vực lịch sử trong thư viện tìm người hẹn gặp nhưng chỉ chạm mặt bạn của Thẩm Tâm đang đứng đợi.
-
-[Đoạn 023] Cảnh: [33] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm bất ngờ xuất hiện thay mặt bạn mình xin lỗi Tiêu Hà vì đã dùng tài khoản game phụ để liên lạc.
-
-[Đoạn 024] Cảnh: [34] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm vô cùng tức giận khi trò đùa của bạn bè khiến cô rơi vào tình huống khó xử trước mặt người lạ.
-
-[Đoạn 025] Cảnh: [35] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tại khu lịch sử trong thư viện, Tiêu Hà đội mũ lưỡi trai tiến đến gần và cất tiếng chào một nữ sinh tóc vàng đeo kính đang chăm chú đọc sách.
-
-[Đoạn 026] Cảnh: [36] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà thẳng thắn hỏi nữ sinh tóc vàng xem có phải là Tiểu Tâm Tâm hay không, khiến cô ngẩn người vì câu hỏi khó hiểu.
-
-[Đoạn 027] Cảnh: [37] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Sau vài câu xã giao ngắn ngủi, Tiêu Hà nhanh chóng nói lời cáo từ rồi rời đi, để lại nữ sinh tóc vàng ngơ ngác đứng tại chỗ.
-
-[Đoạn 028] Cảnh: [38] | Thời lượng: 5.95s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Tiêu Hà nhận được tin nhắn từ bạn bè nhắc nhở về cuộc hẹn trước khi bị ai đó tóm cổ áo trong thư viện.
-
-[Đoạn 029] Cảnh: [39] | Thời lượng: 5.24s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà và Thẩm Tâm có màn giằng co căng thẳng giữa các kệ sách khi hiểu lầm về buổi hẹn hò.
-
-[Đoạn 030] Cảnh: [40] | Thời lượng: 4.29s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Tiêu Hà cầm điện thoại lướt xem tin nhắn với vẻ mặt đầy đăm chiêu trong lúc tiếp tục đọc sách.
-
-[Đoạn 031] Cảnh: [41] | Thời lượng: 4.76s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Đúng lúc đó, Thẩm Tâm bất ngờ xuất hiện, trực tiếp nhận lỗi với Tiêu Hà vì người quen đã dùng tài khoản phụ game của cô để liên lạc nhầm.
-
-[Đoạn 032] Cảnh: [42] | Thời lượng: 4.05s | Cảm xúc: neutral | Nghỉ: 650ms | Giọng: default
-Vẫn còn chút bối rối, Thẩm Tâm ngập ngừng gửi lời xin lỗi rồi chính thức đứng thẳng người tự giới thiệu tên mình với Tiêu Hà.
-
-[Đoạn 033] Cảnh: [43] | Thời lượng: 3.81s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Tiêu Hà im lặng lắng nghe Thẩm Tâm nhắc đến người bạn đã gây ra màn hiểu lầm tai hại vừa rồi.
-
-[Đoạn 034] Cảnh: [44] | Thời lượng: 4.52s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Thẩm Tâm thở phào nhẹ nhõm thông báo rằng gã con trai hẹn gặp trên mạng đã không tới, chính thức khép lại cuộc hẹn trớ trêu.
-
-[Đoạn 035] Cảnh: [45] | Thời lượng: 4.52s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà lặng lẽ bước qua các kệ sách dưới ánh nắng vàng chiếu rọi khắp không gian thư viện trường học.
-
-[Đoạn 036] Cảnh: [46] | Thời lượng: 8.33s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Thẩm Tâm không chịu thua kém mà dằn mặt bạn mình vì tội dám dùng tài khoản của cô để đi tán trai vơ vẩn, khiến Hướng Nam phải vội vàng ngọt nhạt giảng hòa.
-
-[Đoạn 037] Cảnh: [47] | Thời lượng: 8.33s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Sau một hồi cãi vã, Hướng Nam dỗi hờn tuyên bố mặc kệ Thẩm Tâm rồi nhanh chóng ném lại mật khẩu mạng trường dài mười sáu ký tự để đối phương tự mò mẫm.
-
-[Đoạn 038] Cảnh: [48] | Thời lượng: 7.14s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Bị dồn vào thế khó, Thẩm Tâm đành hạ mình nịnh nọt Hướng Nam hết lời để xin cho bằng được mật khẩu phòng ký túc xá kết nối mạng.
-
-[Đoạn 039] Cảnh: [49] | Thời lượng: 4.29s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm với mái tóc trắng cài nơ hồng hướng ánh mắt ngắm nhìn khung cảnh thành phố khi màn đêm dần buông xuống.
-
-[Đoạn 040] Cảnh: [50] | Thời lượng: 4.29s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Tiêu Hà trong vai trò Tiêu Vô Tận ngồi trước máy tính, mỉm cười trêu chọc và thông báo sẽ dẫn đồng đội đi câu cá lớn ngay trong thế giới ảo.
-
-[Đoạn 041] Cảnh: [51] | Thời lượng: 3.57s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Tiêu Hà liền giục đối phương nói tiếng người rõ ràng trước khi hành động, khiến đồng đội phải hứa hẹn sẽ sớm làm rõ ý đồ.
-
-[Đoạn 042] Cảnh: [52] | Thời lượng: 4.29s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Nhân vật đồng đội thảnh thơi ngồi chiếc kiệu lộng lẫy bay trên trời, khiến Tiêu Hà phải ngước nhìn và trêu chọc về độ chịu chi của người có tiền.
-
-[Đoạn 043] Cảnh: [53] | Thời lượng: 6.67s | Cảm xúc: neutral | Nghỉ: 650ms | Giọng: default
-Tiêu Hà xuất hiện giữa bãi cỏ xanh ngát trong thế giới game Tuyệt Kính Thiên Hạ khi những người chơi xung quanh đang hoảng hốt kêu cứu.
-
-[Đoạn 044] Cảnh: [54] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Ngay lập tức, Tiêu Hà vung kiếm tung đòn chí mạng hạ gục con quái vật mặc giáp gai đang đe dọa người chơi.
-
-[Đoạn 045] Cảnh: [55] | Thời lượng: 5.95s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Một chú thỏ phát sáng bay lượn trên bầu trời rồi nhẹ nhàng hạ xuống trước mặt Tiêu Hà như một phần thưởng chiến công.
-
-[Đoạn 046] Cảnh: [56] | Thời lượng: 6.67s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Được mệnh danh là đại thần đứng đầu toàn khu mùa trước, Tiêu Hà nhanh chóng trở thành tâm điểm ngưỡng mộ của những người chơi xung quanh.
-
-[Đoạn 047] Cảnh: [57] | Thời lượng: 5.95s | Cảm xúc: neutral | Nghỉ: 650ms | Giọng: default
-Tiêu Hà vừa giơ chú thỏ trắng lên thì Thẩm Tâm trong tài khoản Đào Chi Yêu Yêu xuất hiện từ trên cành cây cao.
-
-[Đoạn 048] Cảnh: [58] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Thẩm Tâm dùng tài khoản Đào Chi Yêu Yêu nhanh nhẹn cầm đao sáng rực áp sát, khiến những người chơi khác phải hỏi tìm và lùi lại vì khiếp sợ.
-
-[Đoạn 049] Cảnh: [59] | Thời lượng: 6.19s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Dù mang danh tội phạm bị truy nã số một, Thẩm Tâm vẫn thản nhiên giữ chú thỏ trên tay với vẻ mặt đầy thách thức.
-
-[Đoạn 050] Cảnh: [60] | Thời lượng: 3.57s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm lao từ trên cành cây cao xuống với vẻ mặt đầy thách thức để tiếp tục cuộc săn lùng quái vật.
-
-[Đoạn 051] Cảnh: [61] | Thời lượng: 4.05s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Ngay lập tức, một con giác hổ xuất hiện trên bãi cỏ khiến Thẩm Tâm vui mừng nhận ra hôm nay gặp vận may lớn.
-
-[Đoạn 052] Cảnh: [62] | Thời lượng: 3.81s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Con thú hung dữ bất ngờ gầm gừ lao thẳng về phía người chơi áo tím đang đứng hoảng loạn trước hiểm họa cận kề.
-
-[Đoạn 053] Cảnh: [63] | Thời lượng: 4.76s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Người chơi áo tím ngã ngồi trên thảm cỏ tỏ rõ vẻ hoảng hốt khi bị con giác hổ to lớn màu xanh truy đuổi gắt gao.
-
-[Đoạn 054] Cảnh: [64] | Thời lượng: 3.81s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà nhanh chóng đeo tai nghe và hô lên chỉ dẫn Thẩm Tâm ném quả cầu điện theo chiều kim đồng hồ để phản công.
-
-[Đoạn 055] Cảnh: [65] | Thời lượng: 4.29s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm lơ lửng giữa vòng tròn các khối cầu phát sáng rực rỡ, sẵn sàng tung ra đòn tấn công diện rộng áp đảo đối thủ.
-
-[Đoạn 056] Cảnh: [66] | Thời lượng: 4.52s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà trong tạo hình Tiêu Vô Tận cùng Thẩm Tâm trong tài khoản Đào Chi Yêu Yêu đứng đối diện nhau căng thẳng trên đồng cỏ gần một gốc cây lớn để tranh giành con thú nhỏ. Khi Thẩm Tâm tuyên bố giác hổ là của mình, Tiêu Hà lập tức tung kỹ năng bay lên không trung phát sáng màu hồng, chính thức châm ngòi cho cuộc chiến tranh giành phần thưởng giữa hai cao thủ.
-
-[Đoạn 057] Cảnh: [67] | Thời lượng: 8.33s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm trong vai nữ tặc Đào Chi Yêu Yêu sắc sảo đối đầu trực diện, tuyên bố chờ đợi đối thủ từ lâu trước khi tung kiếm bước vào màn tranh đấu căng thẳng.
-
-[Đoạn 058] Cảnh: [68] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm lao thẳng từ trên không trung xuống để tấn công Tiêu Hà đang cầm kiếm thủ thế giữa rừng hoa anh đào.
-
-[Đoạn 059] Cảnh: [69] | Thời lượng: 5.95s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm tung song kiếm phát sáng cực kỳ sắc bén liên tục áp sát, buộc Tiêu Hà phải bật người né đòn trên không.
-
-[Đoạn 060] Cảnh: [70] | Thời lượng: 5.48s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm trong vai Đào Chi Yêu Yêu di chuyển nhanh qua cảnh quan và tung song kiếm tấn công đầy tập trung.
-
-[Đoạn 061] Cảnh: [71] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Thẩm Tâm và Tiêu Hà giao đấu trực diện tóe lửa trước khi Tiêu Hà lơ lửng giữa các khối ánh sáng năng lượng.
-
-[Đoạn 062] Cảnh: [72] | Thời lượng: 5.24s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Tiêu Hà tóm gọn Thẩm Tâm và giam cô vào lồng sắt, khiến cô bất ngờ thốt lên hỏi anh là ai.
-
-[Đoạn 063] Cảnh: [73] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà liệt kê tội danh của Đào Chi Yêu Yêu vì hại hàng ngàn người chơi và tuyên bố hoàn thành nhiệm vụ.
-
-[Đoạn 064] Cảnh: [74] | Thời lượng: 5.48s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Vô Tận đã tóm gọn Đào Chi Yêu Yêu khiến cả server được một phen chấn động và bàn tán sôi nổi.
-
-[Đoạn 065] Cảnh: [75] | Thời lượng: 7.14s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Đào Chi Yêu Yêu ấm ức mắng đối phương hèn hạ khi dùng bẫy mai phục, nhưng Tiêu Vô Tận điềm tĩnh đáp lại đó là chiến thuật thông minh.
-
-[Đoạn 066] Cảnh: [76] | Thời lượng: 5.48s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Bị giam sau song sắt ngục tối, Đào Chi Yêu Yêu hậm hực tuyên bố sẽ đổi tài khoản khác để phục thù.
-
-[Đoạn 067] Cảnh: [77] | Thời lượng: 6.67s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Tiêu Hà trong nhân vật Tiêu Vô Tận ngồi trên kiệu vàng lộng lẫy được khiêng đi, thản nhiên nhận định công trạng trợ băng và giữ lấy thú nhỏ trong tay. Anh mỉm cười hướng về phía thuộc hạ để hỏi về cô gái vừa đối đầu xem có dụng ý gì với mình hay không.
-
-[Đoạn 068] Cảnh: [78] | Thời lượng: 8.57s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Không gian chuyển về thế giới thực, Tiêu Hà ngồi trên ghế văn phòng xoay với vẻ mặt phơi phới, trong khi nam sinh mặc áo khoác sọc xanh trắng ngồi cạnh tỏ ra khó chịu, kêu lên rằng mắt cậu sắp bị màn hình của Tiêu Hà làm cho lóa và chê bai đối phương không có chút khiếu thẩm mỹ nào.
-
-[Đoạn 069] Cảnh: [79] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Thẩm Tâm xuất hiện trở lại trong khung cảnh cổ trang lấp ló sau cột gỗ, bồi hồi đối diện với nam nhân trước mặt và được nghe lời xin lỗi chân thành vì đối phương đã có việc bận nên lỡ hẹn ngày hôm nay.
-
-[Đoạn 070] Cảnh: [80] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Khi nhận ra người đứng trước mặt chính là Tiêu Vô Tận, Thẩm Tâm lập tức thay đổi sắc mặt, trừng mắt nhìn thẳng và lạnh lùng thách thức đối thủ chuẩn bị chịu chết.
-
-[Đoạn 071] Cảnh: [81] | Thời lượng: 8.81s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Thẩm Tâm nghiến răng phẫn nộ khi toàn bộ tài khoản game quý giá đều bị Tiêu Vô Tận tống giam vào ngục tối, khiến cô thề sẽ sớm tìm cơ hội đòi lại món nợ này.
-
-[Đoạn 072] Cảnh: [82] | Thời lượng: 9.76s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Ngay sau đó, Thẩm Tâm chạm trán một nam sinh mặc áo khoác chữ G ngay giữa khuôn viên trường, mở đầu cho chuỗi màn đối đáp đầy căng thẳng nhưng không kém phần trêu ngươi giữa hai oan gia ở đời thực.
-
-[Đoạn 073] Cảnh: [83] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Khung cảnh chuyển ngược về thế giới kiếm hiệp, nơi Thẩm Tâm cùng các nhân vật chibi lao vào những pha giao tranh quyết liệt trong rừng sâu, liên tục tung đòn tấn công khiến đối phương ngã sấp dưới đất.
-
-[Đoạn 074] Cảnh: [84] | Thời lượng: 6.43s | Cảm xúc: neutral | Nghỉ: 850ms | Giọng: default
-Đứng trước bảng truy nã toàn server có hình ảnh của mình, Thẩm Tâm lọt vào tầm ngắm của các cao thủ, trong đó có Tiêu Vô Tận cùng người đồng hành đang bàn tán về lệnh truy nã vô cùng đắt giá này.
-
-[Đoạn 075] Cảnh: [85] | Thời lượng: 10.00s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Với những đường kiếm sắc bén phát ra tia sáng tím rực rỡ, Thẩm Tâm dễ dàng hạ gục nhiều đối thủ ngáng đường trước khi câu chuyện bất ngờ quay về khoảnh khắc thanh xuân ngọt ngào ở trạm xe buýt.
-
-[Đoạn 076] Cảnh: [86] | Thời lượng: 6.43s | Cảm xúc: neutral | Nghỉ: 750ms | Giọng: default
-Tại trạm xe buýt, phiên bản chibi của hai cô gái nhỏ cùng nhau thưởng thức trà sữa trong lúc bảng credit chạy dọc ghi lại những khoảnh khắc chuyển mình nhẹ nhàng và ngọt ngào.
-
-[Đoạn 077] Cảnh: [87] | Thời lượng: 6.19s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Một chiếc xe tải màu xanh lướt qua màn đêm tĩnh lặng dưới ánh trăng non, khơi gợi nhịp tim rung động theo từng chuyển động.
-
-[Đoạn 078] Cảnh: [88] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Giữa những giai điệu ngọt ngào của bài hát, Thẩm Tâm và Tiêu Hà lặng lẽ lưu giữ từng khoảnh khắc nhẹ nhàng trong tim, khép lại tập phim bằng những cảm xúc rung động chớm nở giữa thế giới ảo và đời thực.
-
-[Đoạn 079] Cảnh: [89] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 600ms | Giọng: default
-Tại trạm xe buýt ban đêm, Thẩm Tâm ngồi bên cạnh chú mèo nhỏ và Tiêu Hà đang trầm ngâm tựa đầu nghỉ ngơi.
-
-[Đoạn 080] Cảnh: [90] | Thời lượng: 5.71s | Cảm xúc: neutral | Nghỉ: 550ms | Giọng: default
-Những bước chân lướt qua nhau trong ký ức khiến Thẩm Tâm càng thêm trân trọng từng kỷ niệm ngọt ngào vừa chớm nở.
-
-[Đoạn 081] Cảnh: [91] | Thời lượng: 5.95s | Cảm xúc: neutral | Nghỉ: 500ms | Giọng: default
-Dù bản thân còn nhiều vụng về, Thẩm Tâm vẫn dũng cảm tiến bước về phía trước để nắm bắt thế giới của chính mình.
-
-[Đoạn 082] Cảnh: [92] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 700ms | Giọng: default
-Từng khung hình khép lại, đưa Tiêu Hà và Thẩm Tâm từ những bước di chuyển ngập ngừng trong thế giới ảo dần bước đến điểm hẹn thực tế đầy mong đợi.
-
-[Đoạn 083] Cảnh: [93] | Thời lượng: 5.00s | Cảm xúc: neutral | Nghỉ: 800ms | Giọng: default
-Logo iQIYI xuất hiện trên màn hình, chính thức khép lại tập đầu tiên nhiều biến động của đôi trẻ giữa thế giới game và đời thực.
+﻿Thành Dã Tiêu Hà Tập 1 Thuyết Minh
+anime_recap   ·   vi   ·   84 đoạn
+Bản lời dự kiến
+
+NHÂN VẬT VÀ CÁCH GỌI
+Tiêu Hà  ·  nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game Tuyệt Kính Thiên Hạ (tài khoản Tiêu Vô Tận)
+Thẩm Tâm  ·  nữ chính, cựu đội trưởng đội tuyển eSport YG đã giải nghệ, dùng tài khoản Đào Chi Yêu Yêu trong game
+Tiêu Vô Tận  ·  nhân vật trong game của Tiêu Hà
+Đào Chi Yêu Yêu  ·  nhân vật nữ tặc bị truy nã toàn server của Thẩm Tâm
+Anh trai của Tiêu Hà  ·  tuyển thủ thể thao điện tử chuyên nghiệp nổi tiếng, người vướng vào bê bối dư luận trên mạng
+Thẩm Tâm  ·  Thẩm Tâm  ·  nữ chính, cựu đội trưởng đội tuyển eSport YG  ·  Thẩm Tâm  ·  Hướng Nam và Thẩm Tâm đã đổ cùng một trường.
+Hướng Nam  ·  Hướng Nam  ·  bạn thân của Thẩm Tâm  ·  Hướng Nam  ·  Hướng Nam, cậu không nhận ra.
+Tiêu Hà  ·  Tiêu Hà  ·  nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game  ·  Tiêu Hà  ·  Vì có đàn anh Tiêu Hà.
+
+LỜI KỂ THEO DIỄN BIẾN
+
+Đoạn 1   ·   Cảnh 7   ·   Ước tính 7.73 giây
+Tiêu Hà bước vào thế giới ảo đầy biến động của tựa game Tuyệt Kính Thiên Hạ, nơi những trận chiến kiếm pháp quyết định mở màn cho mối lương duyên trắc trở.
+Hình    65.422s: Cảnh quay cây cầu gỗ vào ban đêm với dòng nước và những chiếc đèn hoa đăng thắp sáng. SUB: 孤独着失重的伤
+Nhân vật    Tiêu Hà
+Căn cứ    Cảnh quay cây cầu gỗ vào ban đêm với dòng nước
+Hệ quả    Mở màn chuỗi tình huống oan gia giữa Tiêu Hà và Thẩm Tâm.
+
+Đoạn 2   ·   Cảnh 8   ·   Ước tính 6.56 giây
+Nhóm nhân vật anime xuất hiện với tạo hình chiến binh mạnh mẽ, chuẩn bị cho những thử thách cam go sắp đổ bộ lên đấu trường mạng.
+Hình    669.064s: Nhóm nhân vật anime gồm nam nhân tóc tím dài cầm giáo và các đồng đội đứng tạo dáng. SUB: 总要在蜕变前品尝
+Nhân vật    Nhóm nhân vật anime
+Căn cứ    Nhóm nhân vật anime gồm nam nhân tóc tím dài
+Hệ quả    Các mối quan hệ và phe phái dần được hé lộ.
+
+Đoạn 3   ·   Cảnh 9   ·   Ước tính 6.32 giây
+Ánh kiếm lóe lên cùng câu hỏi về ánh sáng soi rọi tương lai, đẩy hai nhân vật chính tiến sát vào những ngã rẽ định mệnh.
+Hình    9.532s: Hình ảnh cho thấy hai thanh kiếm được cầm bởi hai người, với phụ đề hiển thị "我会变成那束光". Phụ đề: SUB: "我会变成那束光".
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Hình ảnh cho thấy hai thanh kiếm được cầm
+Hệ quả    Tạo bước ngoặt để họ chính thức đối đầu và đồng hành cùng nhau.
+
+Đoạn 4   ·   Cảnh 10   ·   Ước tính 5.62 giây
+Cổng trường Đại học Đông Xuyên rộng mở dưới bầu trời trong xanh, chào đón hàng loạt sinh viên bước vào năm học mới.
+Hình    123.021s: Cổng trường đại học với cây cối xanh tươi dưới trời quang mây tạnh, có dòng chữ "Đại Học Đông Xuyên" trên cổng. Phụ đề không xuất hiện.
+Nhân vật    Sinh viên
+Căn cứ    Đại Học Đông Xuyên
+Hệ quả    Các sinh viên chính thức bước vào khuôn viên trường.
+
+Đoạn 5   ·   Cảnh 11   ·   Ước tính 7.26 giây
+Thẩm Tâm cùng cô bạn Hướng Nam hào hứng tiến vào khuôn viên, không quên chụp lại bức ảnh kỷ niệm để ghi dấu khoảnh khắc bước chân vào giảng đường.
+Hình    136.510s: Nhiều học sinh bước qua cổng trường lớn. 141.366s: Cô gái tóc ngắn mặc áo vàng giơ hai tay hào hứng, bên cạnh là cô gái tóc trắng. SUB: 我们来啦. 146.357s: Cận cảnh màn hình điện thoại hiển thị ảnh chụp chung của hai cô gái với hiệu ứng dễ thương. SUB: 纪念一下.
+Thoại    [138.04–141.48s] Đại học Đông Xuyên, chúng ta tới rồi. | [145.29–146.83s] Nào, chụp ảnh kỷ niệm đi. | [146.99–148.73s] Cuộc sống đại học của chúng ta sắp bắt đầu
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Đại học Đông Xuyên, chúng ta tới rồi.
+Hệ quả    Lưu giữ kỷ niệm ngày đầu nhập học.
+
+Đoạn 6   ·   Cảnh 12   ·   Ước tính 8.66 giây
+Cảm nhận được ánh mắt của mọi người xung quanh, Thẩm Tâm liền quay sang trêu chọc cô bạn thân được tuyển thẳng rằng bản thân đã phải nỗ lực rất nhiều mới thi đỗ vào đây.
+Hình    149.999s: Hai cô gái nắm tay nhau đi giữa khuôn viên trường, xung quanh có các bạn học sinh khác. 154.855s: Cô gái tóc trắng giơ tay chào, nét mặt ngạc nhiên. SUB: 你没发现. 159.846s: Cô gái tóc vàng khóc mếu máo, biểu cảm hài hước. SUB: 你这个保送的学霸不能理解我现在的心情
+Thoại    [146.99–148.73s] Cuộc sống đại học của chúng ta sắp bắt đầu | [148.73–148.98s] rồi. | [151.82–153.07s] Tâm Tâm, mình vui quá. | [154.02–155.65s] Hướng Nam, cậu không nhận ra. | [155.96–157.52s] Mọi người đều đang nhìn chúng ta sao? | [158.20–159.90s] Không bá được tuyển thẳng như cậu, không | [159.90–161.34s] hiểu được tâm trạng của mình lúc này đâu.
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Tâm Tâm, mình vui quá.
+Hệ quả    Hai người chia sẻ cảm xúc trong ngày đầu đại học.
+
+Đoạn 7   ·   Cảnh 13   ·   Ước tính 6.56 giây
+Với tất cả sự quyết tâm và nỗ lực hết mình, Thẩm Tâm cuối cùng cũng đường hoàng bước chung một ngôi trường đại học với Hướng Nam.
+Hình    163.488s: Hình ảnh chibi cô gái tóc vàng quỳ gối dưới ánh đèn sân khấu. SUB: 我可是拼了小命. 168.344s: Cô gái tóc trắng mỉm cười. 173.335s: Cô gái tóc vàng lấy tay che miệng cười, đứng cạnh cô gái tóc trắng. SUB: 向楠和沈心考入同一所大学啦
+Thoại    [162.14–165.50s] Mình đã nhiều cả mạng, với thi đổ cùng | [165.50–166.50s] trường đại học với cậu đấy. | [169.18–170.48s] Mình phải chơi cả thế giới biết. | [171.62–173.28s] Hướng Nam và Thẩm Tâm đã đổ cùng một trường.
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Hướng Nam và Thẩm Tâm đã đổ cùng một trường.
+Hệ quả    Chính thức bắt đầu cuộc sống sinh viên cùng nhau.
+
+Đoạn 8   ·   Cảnh 14   ·   Ước tính 5.86 giây
+Thẩm Tâm vội vã cắm cổ chạy trốn nhưng nhanh chóng bị Hướng Nam tóm lại, trách yêu vì sợ gây chú ý khắp trường.
+Hình    176.977s: Cô gái tóc trắng quay lưng chạy đi. 181.833s: Góc nhìn từ trên cao cho thấy cô gái tóc vàng đang nắm tay kéo cô gái tóc trắng lại. SUB: 马上就要在全校出名啦. 186.824s: Tòa nhà lớn của trường dưới bầu trời xanh. SUB: 今天最重要的事情
+Thoại    [176.32–178.36s] Tâm Tâm, sao cậu lại chạy? | [178.56–180.62s] Mình mà không giữ khoảng cách với cậu, không | [180.62–181.90s] thì sắp nổi tiếng khắp trường mất. | [182.12–183.93s] Phải lắm, cậu chê mình à? | [184.61–185.11s] Không có. | [186.10–186.66s] À, phải rồi. | [186.88–189.48s] Việc quan trọng nhất hôm nay là đi báo danh
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Tâm Tâm, sao cậu lại chạy?
+Hệ quả    Thẩm Tâm chịu đứng lại trò chuyện với bạn thân.
+
+Đoạn 9   ·   Cảnh 15   ·   Ước tính 4.68 giây
+Cả hai nhanh chóng tiến đến khu vực đón tiếp tân sinh viên tấp nập dưới băng rôn đỏ rực.
+Hình    190.466s Tại sự kiện chào đón tân sinh viên, nhiều học sinh tập trung quanh một lều bạt có băng rôn đỏ chữ Hán. SUB: 195.322s: 谢谢学姐. 200.313s Cảnh chuyển sang góc nhìn từ phía sau một nam sinh mặc áo sơ mi sọc xanh đứng trước đám đông.
+Thoại    [186.88–189.48s] Việc quan trọng nhất hôm nay là đi báo danh | [189.48–190.02s] tân sinh viên. | [191.02–192.80s] Biển Mỹ, lại đây, chị Khóa Trên. | [193.05–194.27s] Chào mừng tân sinh viên Khoa. | [194.59–195.27s] Cảm ơn chị. | [196.94–198.46s] Đàn em Khóa này sướng thực lý. | [201.14–204.66s] Đàn anh, đàn anh đẹp trai Khóa.
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Việc quan trọng nhất hôm nay là đi báo danh
+Hệ quả    Họ bước vào khu vực làm thủ tục nhập học.
+
+Đoạn 10   ·   Cảnh 16   ·   Ước tính 5.39 giây
+Nam sinh tài năng Tiêu Hà xuất hiện trong chiếc áo blouse trắng, trực tiếp tiếp đón các tân sinh viên khoa Y.
+Hình    203.955s Tay một nữ sinh cầm tài liệu hướng dẫn màu xanh. SUB: 203.955s: 学长好帅. 208.811s Cận cảnh cằm và miệng một nam sinh mỉm cười. 213.802s Nam sinh tóc đen mắt xanh mặc áo khoác trắng đứng dưới băng rôn hướng dẫn.
+Thoại    [201.14–204.66s] Đàn anh, đàn anh đẹp trai Khóa. | [204.99–206.75s] Phiên được việc xuất và thuyết minh bởi | [206.75–208.49s] gian hh3d .mi | [208.59–210.71s] Xin chào, đây là Khoa Y. | [212.04–214.06s] Nam thần Khoa Y đích thân đón tân sinh viên. | [215.17–216.43s] Chào mừng em đến báo danh.
+Nhân vật    Tiêu Hà
+Căn cứ    Nam thần Khoa Y đích thân đón tân sinh viên.
+Hệ quả    Tiêu Hà thu hút mọi ánh nhìn ngưỡng mộ từ các tân sinh viên.
+
+Đoạn 11   ·   Cảnh 17   ·   Ước tính 5.15 giây
+Tiêu Hà điềm tĩnh trao tài liệu hướng dẫn cho học sinh, hoàn thành trách nhiệm của một đàn anh khóa trên.
+Hình    217.444s Nam sinh tóc đen trao tài liệu cho nữ sinh đối diện, bên cạnh có nữ sinh tóc tím nhạt. 222.300s Góc nhìn toàn cảnh từ trên cao xuống khu vực đông đúc học sinh. 227.291s Một nam sinh tóc nâu đỏ cầm biển hiệu hướng dẫn nở nụ cười.
+Thoại    [215.17–216.43s] Chào mừng em đến báo danh. | [217.90–219.40s] Chỉ là dịch vụ trưởng Khoa Giao thôi. | [223.56–225.90s] Đàn anh, cho em hỏi Khoa Y dựng cẩm năng tân | [225.90–226.64s] sinh viên ở đây sao? | [226.70–227.88s] Đúng vậy, bàn học. | [228.54–230.38s] Dựng cẩm năng xong thì vào trong đăng ký
+Nhân vật    Tiêu Hà
+Căn cứ    Chỉ là dịch vụ trưởng Khoa Giao thôi.
+Hệ quả    Tân sinh viên nhận đầy đủ cẩm năng nhập học.
+
+Đoạn 12   ·   Cảnh 18   ·   Ước tính 6.56 giây
+Khi được nữ sinh bên cạnh ngỏ ý mời đi ăn nhà hàng Tây sau giờ học, Tiêu Hà liền thẳng thừng từ chối vì bận chơi game.
+Hình    230.933s Nam sinh tóc đen cầm tài liệu hướng dẫn đứng cạnh nữ sinh tóc tím dưới băng rôn đỏ. SUB: 230.933s: 记得出示你的证件. 235.789s Nữ sinh tóc tím nhìn nam sinh mỉm cười nói chuyện. 240.780s Nam sinh tóc đen quay sang trả lời nữ sinh tóc tím trong khi xung quanh có nhiều học sinh.
+Thoại    [228.54–230.38s] Dựng cẩm năng xong thì vào trong đăng ký | [230.38–230.63s] nhé. | [230.74–231.62s] Nhớ xuất trình giấy tờ. | [231.86–232.64s] Vâng, cảm ơn anh. | [232.86–236.14s] Tiêu Hà, bên cạnh trường mới mở một nhà hàng | [236.14–236.39s] Tây. | [236.98–238.44s] Tối nay cùng đi ăn thử nhé. | [239.18–240.74s] Xin lỗi, tôi phải chơi game. | [240.92–241.62s] Không có thời gian. | [242.30–244.46s] Vậy, lần sau chúng ta hẹn tiếp, em có thể
+Nhân vật    Tiêu Hà
+Căn cứ    Xin lỗi, tôi phải chơi game.
+Hệ quả    Lời mời hẹn hò bị gạt phăng một cách phũ phàng.
+
+Đoạn 13   ·   Cảnh 19   ·   Ước tính 5.15 giây
+Đứng trước mặt Tiêu Hà, nữ sinh xung quanh không giấu nổi sự thắc mắc về danh hiệu nam thần của anh.
+Hình    244.422s Tại một sự kiện ngoài trời, các nhân vật hoạt hình tụ tập. Nhân vật nữ tóc ngắn màu đỏ thẫm mỉm cười nói: SUB 我可以问你一个问题吗
+Thoại    [242.30–244.46s] Vậy, lần sau chúng ta hẹn tiếp, em có thể | [244.46–245.36s] hỏi anh một câu không? | [246.53–248.85s] Bàn học, em đã nghe nói đến. | [249.52–250.84s] Nam thần dương dữ chưa? | [253.37–255.55s] Anh Tiêu Hà, sau này mong được chỉ giáo. | [256.06–258.50s] Tiêu Hà, không có cậu.
+Nhân vật    Tiêu Hà
+Căn cứ    Anh Tiêu Hà, sau này mong được chỉ giáo.
+Hệ quả    Không khí xung quanh trở nên rôm rả hơn.
+
+Đoạn 14   ·   Cảnh 20   ·   Ước tính 5.62 giây
+Tiêu Hà tỏ vẻ khó chịu ra mặt khi bị trêu chọc, khẳng định sự nổi bật của mình đã có từ năm nhất.
+Hình    257.911s Nam thanh niên tóc đen mặc áo khoác trắng khoanh tay vẻ mặt khó chịu. Cô gái tóc ngắn đứng cạnh tỏ vẻ giận dữ. Biển hiệu phía sau ghi chữ Trung Quốc.
+Thoại    [256.06–258.50s] Tiêu Hà, không có cậu. | [258.68–260.06s] Tôi đã là nam thần Khoa Y rồi. | [260.44–261.16s] Không có tôi. | [261.64–263.44s] Năm nhất cậu đã đến đầu bảng trực môn rồi. | [265.11–266.17s] Nói cũng không sai. | [269.10–270.94s] Đây có phải chỗ báo danh của Khoa Y không?
+Nhân vật    Tiêu Hà
+Căn cứ    Tôi đã là nam thần Khoa Y rồi.
+Hệ quả    Sự kiêu ngạo đáng yêu của Tiêu Hà khiến người xem bật cười.
+
+Đoạn 15   ·   Cảnh 21   ·   Ước tính 9.37 giây
+Giữa dòng người đông đúc tập trung tại khu vực báo danh của khoa Y, Thẩm Tâm ngỡ ngàng khi nghe các nữ sinh xung quanh bàn tán rôm rả về sự xuất hiện của một nhân vật nổi bật.
+Hình    271.400s Đám đông sinh viên tập trung ngoài trời. Cô gái tóc trắng dài ngạc nhiên nhìn về phía trước trong khi nữ sinh tóc đỏ đứng cạnh quan sát.
+Thoại    [269.10–270.94s] Đây có phải chỗ báo danh của Khoa Y không? | [271.60–272.50s] Hình như đúng đấy. | [272.98–274.42s] Vậy chúng ta xếp hàng ở đây đi. | [274.86–277.12s] Khoa Y năm nay chỉ tuyển chưa đến 100 người. | [277.68–279.24s] Sau chỗ đó tân sinh viên lại đông thế. | [279.82–281.18s] Vì có đàn anh Tiêu Hà. | [282.32–284.44s] Tiêu Hà, là ai vậy?
+Nhân vật    Thẩm Tâm
+Căn cứ    Vì có đàn anh Tiêu Hà.
+Hệ quả    Thẩm Tâm chú ý đến cái tên Tiêu Hà.
+
+Đoạn 16   ·   Cảnh 22   ·   Ước tính 8.66 giây
+Khi Thẩm Tâm vẫn còn ngơ ngác chưa hiểu chuyện gì đang xảy ra, bạn bè lập tức chỉ cho cô bức ảnh nam thần khoa Y đang gây sốt toàn trường trên màn hình điện thoại.
+Hình    284.890s Cận cảnh màn hình điện thoại hiển thị ảnh nam sinh tóc đen cầm tờ rơi. Phía dưới xuất hiện dòng chữ phụ đề: SUB 冬川大学的男神
+Thoại    [282.32–284.44s] Tiêu Hà, là ai vậy? | [284.58–286.32s] Nam thần đại học Đông Duyên. | [286.66–288.10s] Học báo Khoa Y của các cậu. | [288.50–289.82s] Quan trọng nhất là... | [290.18–291.50s] Anh ấy vẫn còn độc thân. | [292.23–292.73s] Thấy chưa? | [292.87–293.57s] Sao cậu biết? | [295.67–296.47s] Viện quan trọng như thế. | [296.75–298.53s] Chắc chỉ có thẩm tâm cậu không biết thôi.
+Nhân vật    Thẩm Tâm
+Căn cứ    Nam thần đại học Đông Duyên.
+Hệ quả    Thẩm Tâm biết được danh tính của nam thần khoa Y.
+
+Đoạn 17   ·   Cảnh 23   ·   Ước tính 8.20 giây
+Giữa bầu trời trong xanh ngày khai giảng, các nam sinh đứng thành từng nhóm trò chuyện ngoài sân trường, hoàn toàn không hay biết những thử thách nào đang chờ đón họ phía trước.
+Hình    298.379s: Bầu trời xanh với mây trắng và mặt trời rực rỡ. 303.235s: Chàng trai tóc xanh mặc áo khoác sọc trắng đứng ngoài trời, bên cạnh là một người tóc đỏ ngồi ghế cầm chai nước. 308.226s: Hai chàng trai đứng uống nước ngoài trời.
+Thoại    [296.75–298.53s] Chắc chỉ có thẩm tâm cậu không biết thôi. | [309.34–310.66s] Nhưng dịu, tôi chung trước đây.
+Nhân vật    Tiêu Hà
+Căn cứ    bên cạnh là một người tóc đỏ ngồi ghế cầm chai nước.
+Hệ quả    Khung cảnh trường đại học tiếp diễn với nhịp sống thường ngày.
+
+Đoạn 18   ·   Cảnh 24   ·   Ước tính 9.37 giây
+Giữa khung cảnh nhộn nhịp của ngày tự trường, chàng sinh viên đội mũ lưỡi trai nhìn người bạn tóc đỏ đầy ái ngại khi đối phương liên tục than thở về chuyện tình cảm và những buổi hẹn hò.
+Hình    311.868s: SUB: 你不来了吗, Chàng trai tóc đỏ thắc mắc hỏi người đối diện. 316.724s: SUB: 难怪你今天, Chàng trai đội mũ lưỡi trai nhìn thẳng. 321.715s: Chàng trai đội mũ đặt tay lên vai người tóc đỏ đang tựa vào mình.
+Thoại    [309.34–310.66s] Nhưng dịu, tôi chung trước đây. | [310.82–312.06s] Chỗ này giao cho cậu. | [312.16–313.14s] Cậu không ở lại sao? | [313.49–315.63s] Nhưng nát nữa tôi có hẹn với một em gái. | [316.22–317.04s] Chẳng trích hôm nay. | [317.98–319.14s] Cậu ăn diện ra phết. | [321.51–324.22s] Đại ca, cậu chẳng sạch phần đào hoa của tôi
+Nhân vật    Tiêu Hà
+Căn cứ    Cậu không ở lại sao
+Hệ quả    Tiêu Hà từ chối ở lại để đi gặp gỡ các tân sinh viên.
+
+Đoạn 19   ·   Cảnh 25   ·   Ước tính 9.84 giây
+Bị đẩy vào thế khó trước những lời trêu chọc về chuyện độc thân, cậu đành nhờ bạn mình thay thế đi gặp người bạn trên mạng, hy vọng không bỏ lỡ cả mối lương duyên thực tế lẫn thế giới ảo.
+Hình    325.357s: SUB: 你不想谈恋爱, Chàng trai đội mũ đứng cạnh người tóc đỏ. 330.213s: Phiên bản chibi, chàng trai tóc đỏ cầm chai nước nói chuyện, người đội mũ đứng nghe. 335.204s: Phiên bản chibi, chàng trai tóc đỏ ôm chai nước cười hài lòng.
+Thoại    [321.51–324.22s] Đại ca, cậu chẳng sạch phần đào hoa của tôi | [324.22–324.47s] rồi. | [324.64–325.64s] Cậu không muốn yêu đứa. | [325.74–327.80s] Chẳng lẽ bắt tôi phí cả tuổi xuân để độc | [327.80–328.58s] thân cùng cậu chết? | [329.60–330.34s] Hay là... | [330.34–331.58s] Cậu đi gặp giúp tôi nhé. | [331.94–333.24s] Lỡ là người đẹp thì sao? | [333.32–335.68s] Như vậy, tôi không bỏ lỡ đám tân sinh viên. | [335.74–337.64s] Tôi cũng không bỏ lỡ của bạn trên mạng.
+Nhân vật    Tiêu Hà
+Căn cứ    Cậu đi gặp giúp tôi nhé
+Hệ quả    Nhờ bạn đi gặp người quen trên mạng để không bỏ lỡ cơ hội.
+
+Đoạn 20   ·   Cảnh 26   ·   Ước tính 7.49 giây
+Ngay lúc ấy, đám đông sinh viên xung quanh bỗng ùa tới vây quanh Tiêu Hà, hào hứng ngỏ lời xin chụp ảnh cùng nam thần khoa Y ngay giữa sân trường.
+Hình    338.846s: SUB: 看不出你是这样的人, Phiên bản chibi, chàng trai tóc đỏ ôm chai nước nhắm mắt, người đội mũ nhìn sang. 343.702s: Chàng trai tóc xanh đặt tay lên vai người tóc đỏ quay lưng lại. 348.693s: SUB: 跟我拍怎么样, Chàng trai tóc đỏ quay mặt trước đông đảo sinh viên.
+Thoại    [335.74–337.64s] Tôi cũng không bỏ lỡ của bạn trên mạng. | [338.25–339.91s] Không ngờ cậu lại là người như thế. | [340.95–343.16s] Anh Tiêu Hà, em chụp ảnh cùng anh được | [343.16–343.41s] không? | [344.84–345.58s] Chuyện vừa nói. | [345.88–347.24s] Cứ vui vẻ quyết định vậy nhé. | [347.68–349.42s] Bạn học, chụp với tôi thì sao? | [349.42–350.06s] Đam,
+Nhân vật    Tiêu Hà
+Căn cứ    Anh Tiêu Hà, em chụp ảnh cùng anh được
+Hệ quả    Tiêu Hà trở thành tâm điểm chú ý của đông đảo tân sinh viên.
+
+Đoạn 21   ·   Cảnh 28   ·   Ước tính 7.49 giây
+Đứng từ xa quan sát cảnh tượng náo nhiệt, cô gái tóc trắng khẽ nhíu mày ngạc nhiên trước khi đưa ra một yêu cầu bất ngờ dành cho người đứng cạnh.
+Hình    365.824s: Cô gái tóc trắng buông xõa bím tóc tết ngạc nhiên nhìn sang bên cạnh. SUB: 向楠.
+370.680s: Cô gái tóc trắng nhìn người khác trong đám đông. SUB: 我先告退了.
+375.671s: Góc quay cao toàn cảnh đám đông sinh viên, cô gái tóc trắng đứng giữa. SUB: 那你帮我办件事.
+Thoại    [366.87–368.09s] anh thường cậu ngắm giúp mình nhé. | [368.19–369.91s] Cậu đang tân sinh viên cũng lấy giúp mình. | [370.01–370.75s] Minh chuồng trước đây. | [372.05–373.31s] Không ngắm cậu sẽ mới lần đấy. | [373.74–374.80s] Cậu ngắm thêm mình là được. | [375.48–377.18s] Vậy cậu giúp mình một việc không quá đáng | [377.18–377.43s] chứ? | [377.50–378.64s] Lát nữa mình nhắn cho cậu.
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Vậy cậu giúp mình một việc không quá đáng
+Hệ quả    Thẩm Tâm nhờ vả người bên cạnh thực hiện một việc quan trọng.
+
+Đoạn 22   ·   Cảnh 30   ·   Ước tính 6.56 giây
+Bị đẩy vào tình thế dở khóc dở cười, Thẩm Tâm đành bấm bụng nhờ người bạn thân liên lạc với đối phương qua chiếc điện thoại nhỏ.
+Hình    392.802s: Cận cảnh màn hình điện thoại hồng hiển thị tin nhắn trò chuyện với nền hoa hướng dương và hoa hồng. SUB: 说好了，你要帮我见网友! Hướng Nam: Nói rồi đấy, cậu phải đi gặp cô bạn trên mạng giúp tôi! Hướng Nam: Ở khu lịch sử thư viện Hướng Nam: Mà này, hẹn với nick phụ trong Tuyệt Kinh Thiên Hạ nhé!
+397.658s: Phiên bản hoạt hình chibi giận dữ của cô gái tóc trắng nắm chặt điện thoại. SUB: 用我的游戏小号在图书馆约网友见面
+402.649s: Nhân vật chibi tóc trắng đứng trong không gian tối tăm với các biểu tượng xoắn ốc tím u ám xung quanh.
+Thoại    [396.22–396.80s] làm chết tiệt. | [397.68–399.44s] Lại dùng đích phụ game của mình hẹn gặp bạn | [399.44–400.30s] trên mạng ở thư viện. | [400.40–401.68s] Cũng chỉ cậu mới nghĩ ra được.
+Nhân vật    Thẩm Tâm
+Căn cứ    Lại dùng đích phụ game của mình hẹn gặp bạn
+Hệ quả    Thẩm Tâm buộc phải nhờ người gặp hộ.
+
+Đoạn 23   ·   Cảnh 31   ·   Ước tính 5.15 giây
+Giữa không gian tĩnh lặng của thư viện trường đại học, Tiêu Hà bước đến khu lịch sử theo đúng lời hẹn.
+Hình    406.291s: Góc cao nhìn toàn cảnh bên trong thư viện hiện đại với các kệ sách cong và cầu thang trắng.
+411.147s: Nam thanh niên đội mũ lưỡi trai xám cầm điện thoại, đứng trong thư viện.
+416.138s: Không gian bên trong thư viện với nhiều kệ sách gỗ và các sinh viên đang đứng đọc sách. SUB: 萧河
+Thoại    [409.56–410.14s] Khu lịch sử. | [411.84–412.54s] Anh Tiêu Hà. | [412.80–413.94s] Khu lịch sử ở bên kia. | [415.45–415.97s] Cảm ơn. | [416.11–416.53s] Tiêu Hà. | [417.99–422.38s] Anh Tiêu Hà.
+Nhân vật    Tiêu Hà
+Căn cứ    Khu lịch sử.
+Hệ quả    Tiêu Hà xuất hiện tại khu lịch sử trong thư viện.
+
+Đoạn 24   ·   Cảnh 33   ·   Ước tính 5.86 giây
+Thẩm Tâm liền tiến tới nhận diện và gửi lời xin lỗi chân thành vì sự nhầm lẫn oái oăm do người bạn gây ra.
+Hình    433.269s Chàng trai đội mũ lưỡi trai nhìn xung quanh. 438.125s Cô gái tóc dài trắng nhìn điện thoại, SUB: 我朋友用我游戏的小号联系你的. 443.116s Biểu cảm cô gái ngạc nhiên, SUB: 我帮她说声抱歉.
+Thoại    [432.70–433.14s] Dương Diệu. | [434.07–434.71s] Ở bên kia. | [434.87–435.12s] Anh. | [435.25–435.75s] Xin chào. | [436.09–437.05s] Tôi là Thẩm Tâm. | [437.48–439.36s] Bạn tôi dùng đích phụ game của tôi liên lạc | [439.36–439.64s] với anh. | [440.35–441.63s] Cô ấy có việc không thấy được. | [441.89–443.25s] Tôi thay cậu ấy xin lỗi anh.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Tôi thay cậu ấy xin lỗi anh.
+Hệ quả    Tiêu Hà biết được lý do của cuộc hẹn.
+
+Đoạn 25   ·   Cảnh 34   ·   Ước tính 6.09 giây
+Quá đỗi bức xúc trước tình huống trớ trêu, cô nàng tức tối cắn chặt điện thoại trong sự ngơ ngác của những người xung quanh.
+Hình    446.758s Cô gái tóc dài trắng tức giận cắn điện thoại, SUB: 塑料姐妹毀一生. 451.614s Hai nam sinh ngạc nhiên nhìn từ xa, SUB: 她是在吃手机吗. 456.605s Chàng trai đội mũ quay lưng rời đi.
+Thoại    [445.88–447.16s] Bạn bè giả tạo hai cả đây. | [447.48–448.88s] Bắt chuyện với người lạ khó quá. | [450.59–452.23s] Cô ấy đang ăn điện thoại đấy à? | [454.56–456.00s] Ngoài cùng bên trái khu lịch sử. | [456.83–458.11s] Chắc là người phía trước rồi.
+Nhân vật    Thẩm Tâm
+Căn cứ    Cô ấy đang ăn điện thoại đấy à?
+Hệ quả    Thẩm Tâm tự chuốc lấy sự bẽ bàng.
+
+Đoạn 26   ·   Cảnh 35   ·   Ước tính 6.09 giây
+Trong khi đó, Tiêu Hà lặng lẽ quay lưng bước đi và nhanh chóng tìm gặp đúng nữ sinh đang chờ ở khu vực bên cạnh.
+Hình    460.247s Một cô gái tóc vàng tết bím đeo kính đang đọc sách. 465.103s Chàng trai đội mũ đứng gần đó. 470.094s Cô gái tóc vàng đỏ mặt, ngại ngùng.
+Thoại    [467.48–467.98s] Xin chào. | [471.85–472.35s] Bạn học.
+Nhân vật    Tiêu Hà
+Căn cứ    Bạn học.
+Hệ quả    Tiêu Hà tiếp tục tìm kiếm người hẹn gặp thực sự.
+
+Đoạn 27   ·   Cảnh 36   ·   Ước tính 6.79 giây
+Tiêu Hà xuất hiện tại thư viện với vẻ mặt nghiêm túc, đối diện câu hỏi bất ngờ từ bạn học khiến bầu không khí trở nên bối rối.
+Hình    473.737s Cô gái tóc vàng đeo kính đỏ đang đọc sách. 478.593s Nam thanh niên đội mũ lưỡi trai xanh nhìn thẳng với vẻ mặt nghiêm túc. 483.584s Cô gái nói chuyện với nam thanh niên trong thư viện. SUB: 心心吗 (Loa không rõ)
+Thoại    [471.85–472.35s] Bạn học. | [472.53–473.51s] Cậu tìm tôi sao? | [476.25–476.65s] Cho. | [476.91–478.27s] Cho hỏi cậu có phải tiểu. | [478.67–479.39s] Tâm Tâm không? | [481.88–482.40s] Bạn học. | [484.78–485.52s] Hãy nạp với tôi sao?
+Nhân vật    Tiêu Hà
+Căn cứ    Cho hỏi cậu có phải tiểu.
+Hệ quả    tiếp nhận câu hỏi từ bạn học
+
+Đoạn 28   ·   Cảnh 37   ·   Ước tính 6.56 giây
+Chàng thanh niên chỉnh lại vành mũ khi nhận lời chào hỏi xã giao, còn cô gái tóc vàng chỉ biết phồng má lộ rõ vẻ hụt hẫng.
+Hình    487.226s Nam thanh niên đội mũ chỉnh vành mũ, cô gái tóc vàng phồng má. SUB: 很高兴认识你 (Loa không rõ). 492.082s Cảnh góc cao thư viện có cây xanh và ghế ngồi. 497.073s Nam thanh niên che mặt bằng cuốn sách.
+Thoại    [486.86–488.06s] Rất vui được làm quen. | [488.14–489.34s] Tôi có việc đi trước đây. | [489.54–490.22s] Đừng đi mà. | [490.44–491.08s] Anh đẹp trai.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Rất vui được làm quen.
+Hệ quả    cuộc gặp gỡ nhanh chóng kết thúc
+
+Đoạn 29   ·   Cảnh 38   ·   Ước tính 7.49 giây
+Màn hình điện thoại hiển thị tin nhắn dò hỏi kết quả khiến Tiêu Hà thoáng ngẩn ngơ, trước khi anh bị một người bạn tóm chặt cổ áo đầy bất ngờ.
+Hình    500.715s Tay người cầm điện thoại hiển thị tin nhắn. 505.571s Nam thanh niên nhìn điện thoại, phía sau là hình ảnh tưởng tượng cô gái bĩu môi. 510.562s Nam thanh niên bị một người khác tóm cổ áo trong thư viện.
+Thoại    [501.42–502.10s] Gặp được chưa? | [502.52–503.32s] Có đáng yêu không? | [507.41–507.87s] Đáng yêu. | [508.23–509.45s] Cực kỳ xứng đôi với cậu. | [510.97–512.81s] Lỡ mất lần đầu gặp mặt quan trọng nhất rồi.
+Nhân vật    Tiêu Hà
+Căn cứ    Gặp được chưa?
+Hệ quả    bị kéo vào tình huống giằng co
+
+Đoạn 30   ·   Cảnh 39   ·   Ước tính 7.03 giây
+Hai người bạn lời qua tiếng lại giữa các kệ sách chật hẹp, tranh cãi về sự nóng lòng mai mối đến mức đẩy cuộc trò chuyện vào thế khó.
+Hình    514.204s Hai người giằng co giữa các kệ sách trong thư viện. 519.060s Họ tiếp tục giằng co đẩy nhau. 524.051s Nam thanh niên mặc áo sọc xanh cầm sách và điện thoại, nhìn sang bên cạnh với vẻ bực bội.
+Thoại    [510.97–512.81s] Lỡ mất lần đầu gặp mặt quan trọng nhất rồi. | [513.75–515.33s] Biết ông chủ Dương nóng lòng thoát ế. | [515.43–516.97s] Nhưng không ngờ lại cấp bách đến vậy. | [517.59–519.47s] Cậu nhắn cho người ta một tiếng nói có việc | [519.47–520.01s] không thấy được. | [520.17–521.17s] Hẹn hôm khác gặp lại đi. | [521.39–521.85s] Anh đánh thúc. | [522.07–522.85s] Vẫn là cậu chú đáo. | [522.95–523.57s] Quá ổn luôn.
+Nhân vật    Tiêu Hà
+Căn cứ    Biết ông chủ Dương nóng lòng thoát ế.
+Hệ quả    làm xáo trộn không gian thư viện
+
+Đoạn 31   ·   Cảnh 40   ·   Ước tính 6.56 giây
+Góc máy chuyển về đôi mắt xanh lá đầy ưu tư khi những dòng suy nghĩ vẩn vơ về các mối nhân duyên sai lầm thoáng hiện qua.
+Hình    527.693s: Tay cầm điện thoại hiển thị tin nhắn trò chuyện, sau đó chuyển sang cận cảnh đôi mắt xanh lá và cảnh nam đội mũ xám đọc sách. SUB: 会先遇到很多错误的人
+Thoại    [533.10–534.84s] Có lẽ trước khi gặp được người phù hợp.
+Nhân vật    Tiêu Hà
+Căn cứ    Có lẽ trước khi gặp được người phù hợp.
+Hệ quả    chìm đalam vào suy nghĩ cá nhân
+
+Đoạn 32   ·   Cảnh 41   ·   Ước tính 7.03 giây
+Đạo lý quen thuộc bỗng vang lên bên tai như lời thức tỉnh, đúng lúc Thẩm Tâm bước đến chính thức nhận diện và giải thích rõ sự hiểu lầm.
+Hình    541.182s: Nam đội mũ xám, mặc áo khoác trắng kẻ sọc nhắm mắt đọc sách trong thư viện. SUB: 你应该心存感激 害死人啊 我朋友用我游戏的小号联系的你
+Thoại    [544.44–545.38s] Đạo lý độc hại. | [545.48–546.52s] Hại chết người ta rồi. | [548.12–548.78s] Xin chào. | [548.92–549.86s] Tôi là Thẩm Tâm. | [550.20–552.12s] Bạn tôi dùng đích phụ game của tôi liên lạc | [552.12–552.40s] với anh.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Tôi là Thẩm Tâm.
+Hệ quả    Tiêu Hà biết được danh tính người đối diện
+
+Đoạn 33   ·   Cảnh 42   ·   Ước tính 6.79 giây
+Đôi mắt mở to vì kinh ngạc trước khi Thẩm Tâm vội vã cúi đầu gửi lời xin lỗi chân thành, khép lại màn hội ngộ đầy trớ trêu.
+Hình    554.671s: Nam nhân đội mũ xám mở to mắt ngạc nhiên, chuyển sang nữ tóc trắng búi cao cầm điện thoại quay người, và nam nhân giơ tay lên. SUB: 她 我帮她说一声抱歉
+Thoại    [554.32–554.90s] Cậu ấy. | [555.64–556.94s] Cậu ấy có việc không thấy được. | [557.78–559.06s] Tôi thay cậu ấy xin lỗi anh. | [561.04–561.90s] Vẫn thấy lo quá. | [563.18–563.70s] Làm lại. | [564.72–565.28s] Xin chào. | [565.54–566.52s] Tôi là Thẩm Tâm.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Tôi thay cậu ấy xin lỗi anh.
+Hệ quả    hoàn tất lời xin lỗi muộn màng
+
+Đoạn 34   ·   Cảnh 43   ·   Ước tính 4.21 giây
+Thẩm Tâm đứng ngây người khi nghe bạn mình nhắc đến cuộc hẹn trực tuyến đầy ngượng ngùng.
+Hình    568.160s: Nam đội mũ xám quay người nhìn sang bên, tiếp theo là nữ tóc trắng búi cao nhìn qua vai và biểu cảm ngạc nhiên của cô ấy. SUB: 我朋友
+Thoại    [566.92–567.18s] Tôi. | [567.70–568.22s] Bạn tôi.
+Nhân vật    Thẩm Tâm
+Căn cứ    Bạn tôi.
+Hệ quả    Thẩm Tâm biết tin hẹn hò gặp trục trặc
+
+Đoạn 35   ·   Cảnh 44   ·   Ước tính 4.21 giây
+Thẩm Tâm bực bội lướt điện thoại, thông báo đối phương đã bỏ hẹn vì bận việc riêng.
+Hình    581.649s: SUB: 网友见面果然不靠谱，他有事不来了！ 收队 591.496s: SUB: 男生放鸽子了. Tại 581.649s, ngón tay thao tác trên điện thoại màn hình hồng. Tại 591.496s, cô gái tóc tím dài mặc yếm xanh cười lớn.
+Thoại    [582.46–584.22s] Các bạn trên mạng quả nhiên chẳng đáng tin | [584.22–584.47s] mặt. | [584.58–585.94s] Anh ta có việc không tới nữa. | [586.10–586.50s] Rút quân. | [588.11–588.49s] Tuyệt quá. | [589.76–590.18s] Tuyệt quá. | [590.34–590.62s] Tuyệt quá. | [590.76–592.36s] Tên con trai đó chưa lâu cây rồi. | [592.36–592.82s] Được
+Nhân vật    Thẩm Tâm
+Căn cứ    Anh ta có việc không tới nữa.
+Hệ quả    buổi gặp mặt qua mạng bị hủy bỏ
+
+Đoạn 36   ·   Cảnh 45   ·   Ước tính 3.51 giây
+Tiêu Hà lặng lẽ bước qua dãy hành lang ngập nắng của khu nhà học.
+Hình    595.138s: Nam thanh niên đội mũ lưỡi trai xám đi ngang qua kệ sách. 599.994s: Thiếu nữ tóc tím búi tóc nhìn sang phải. 604.985s: Tòa nhà chung cư cao tầng ngập tràn ánh nắng và cây xanh.
+Thoại    [596.96–598.20s] việc xuất và thuyết minh với | [598.20–598.72s] Yang. | [599.30–600.10s] HH3D .me | [600.10–600.50s] Nam.
+Nhân vật    Tiêu Hà
+Căn cứ    Nam.
+Hệ quả    hai nhân vật tiếp tục di chuyển trong khuôn viên trường
+
+Đoạn 37   ·   Cảnh 46   ·   Ước tính 7.03 giây
+Thẩm Tâm bực bội tuyên bố sẽ không để yên, nhưng Hướng Nam thản nhiên đáp lại rằng bản thân chỉ muốn giúp bạn mình quen thêm nhiều bạn mới.
+Hình    608.627s: Chân nhân vật mang giày trắng tất tím. 613.483s: SUB: 我跟你没完. Cô gái tóc tím mặc yếm xanh đứng cạnh cô gái tóc hồng ngồi ghế xoay. 618.474s: SUB: 人家也是想帮你多认识几个朋友啦. Cô gái tóc hồng cúi ôm lấy cô gái tóc tím.
+Thoại    [611.24–613.08s] Sau này còn dùng tài khoản của mình đi tán | [613.08–613.34s] trai. | [613.50–614.88s] Mình sẽ không để yên cho cậu đâu. | [615.43–617.17s] Mình cũng chỉ muốn giúp cậu quen thêm và | [617.17–617.89s] người bạn thôi mặt. | [619.44–621.36s] Rõ ràng là chính cậu muốn quen thêm bạn thì
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Mình sẽ không để yên cho cậu đâu.
+Hệ quả    Thẩm Tâm tiếp tục tranh cãi với Hướng Nam.
+
+Đoạn 38   ·   Cảnh 47   ·   Ước tính 7.49 giây
+Sau màn đôi co không hồi kết, Thẩm Tâm quyết định ngắt kết nối và thách thức bạn thân tự tìm cách giải mã mười sáu ký tự để đăng ký mạng.
+Hình    622.116s: SUB: 明明就是你自己想多认识几个朋友好吗. Biểu cảm giận dữ hoạt hình phóng đại. 626.972s: Cô gái tóc hồng ngồi ghế xoay nhắm mắt mỉm cười. 631.963s: SUB: 十六位密码你慢慢排列组合哈. Thiếu nữ tóc tím quay người rời đi.
+Thoại    [619.44–621.36s] Rõ ràng là chính cậu muốn quen thêm bạn thì | [621.36–621.61s] có. | [623.49–624.63s] Không thèm quan tâm cậu nữa. | [625.29–626.63s] Thực sự không quan tâm mình sao? | [628.32–629.64s] Mình đăng ký mạng trường xong rồi. | [630.43–631.37s] Mật khẩu 16 số. | [631.51–633.37s] Cậu cưới từ từ thử tổ hợp đi nhé.
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    Mật khẩu 16 số.
+Hệ quả    Thẩm Tâm rời đi và để lại thử thách mật khẩu.
+
+Đoạn 39   ·   Cảnh 48   ·   Ước tính 6.56 giây
+Hướng Nam đành nhượng bộ gọi với theo lời nịnh nọt, nhận về mật khẩu là số phòng ký túc xá rồi hào hứng thử tốc độ mạng.
+Hình    635.605s Nhân vật tóc trắng ôm cô gái mặc áo vàng, cô gái có đôi mắt xoắn ốc buồn cười. SUB: Hǎo Xiáng Nán. 640.461s Cô gái tóc đỏ với đôi mắt xoắn ốc nhìn thẳng. SUB: Qù lián ba. 645.452s Cô gái tóc trắng quay lưng rời đi, cô gái tóc đỏ há hốc mồm kinh ngạc với hồn phách bay lên. SUB: Ràng wǒ lái shì shì wǎng sù.
+Thoại    [634.72–635.62s] Hướng Nam thúc bụng. | [635.95–636.83s] Nói cho mình đi mặt. | [637.22–638.90s] Mình yêu cậu nhất nhất nhất luôn đấy. | [638.90–640.58s] Mật khẩu là số phòng ký thức xá. | [640.76–641.38s] Đi kết nối đi. | [643.46–643.96s] Yêu cậu. | [644.12–644.50s] Yêu cậu. | [644.77–646.05s] Để mình thử tốc độ mạng nào.
+Nhân vật    Hướng Nam
+Căn cứ    Mật khẩu là số phòng ký thức xá.
+Hệ quả    Hướng Nam lấy được mật khẩu và kiểm tra mạng.
+
+Đoạn 40   ·   Cảnh 49   ·   Ước tính 5.39 giây
+Khung cảnh chuyển sang màn đêm tĩnh lặng khi cô gái tóc trắng ngước nhìn pháo hoa rực rỡ bên khung cửa sổ.
+Hình    649.094s Cô gái tóc trắng cài nơ hồng mặc áo thủy thủ nhìn sang bên cạnh. 653.950s Đôi chân đi giày đỏ đứng trên mái nhà trong đêm có pháo hoa. 658.942s Gương mặt cô gái tóc trắng tai gắn chuông nhìn ngược hướng.
+Nhân vật    Thẩm Tâm
+Căn cứ    Đôi chân đi giày đỏ đứng trên mái nhà trong đêm có
+Hệ quả    Khung cảnh kết thúc ngày đầu tại trường đại học.
+
+Đoạn 41   ·   Cảnh 50   ·   Ước tính 7.26 giây
+Tiêu Hà bước đến bên người bạn đồng hành trong thế giới ảo, mỉm cười thông báo hôm nay sẽ dẫn đối phương đi săn những món đồ giá trị lớn.
+Hình    662.584s Nhân vật nam tóc dài mặc áo trắng xanh cầm cuộn giấy đi cạnh người mặc áo tím viền lông. 667.440s Nhân vật nam tóc đen ngắn mặc áo trắng sọc ngồi ghế xoay, đeo tai nghe, mỉm cười nói chuyện. SUB: Jīn tiān dài nǐ diào dà yú. 672.431s Nhân vật nam tóc dài mặc áo tím viền lông đi dạo trong khu vườn hoa anh đào.
+Thoại    [665.52–665.84s] Đi. | [666.82–668.50s] Hôm nay dẫn cậu đi câu cá lớn. | [668.76–669.12s] Hả? | [669.79–670.51s] Là gì vậy? | [673.58–674.56s] Há miệng chờ sung.
+Nhân vật    Tiêu Hà
+Căn cứ    Hôm nay dẫn cậu đi câu cá lớn.
+Hệ quả    Tiêu Hà bắt đầu chuyến hành trình bất ngờ trong game
+
+Đoạn 42   ·   Cảnh 51   ·   Ước tính 6.56 giây
+Trước những lời trêu đùa vòng vo, nhân vật áo trắng bèn giục đối phương bỏ ngay kiểu nói chuyện bóng gió để đi thẳng vào vấn đề.
+Hình    676.073s Nhân vật nam tóc dài buộc cao mặc áo trắng viền vàng bước đi nhanh nhẹn. SUB: Shuō rén huà. 680.929s Nhân vật này tiếp tục di chuyển qua khung cảnh thiên nhiên có thác nước và cây cỏ. 685.920s Các phụ nữ lớn tuổi mặc trang phục cổ trang múa mừng quanh chiếc ghế kiệu.
+Thoại    [673.58–674.56s] Há miệng chờ sung. | [674.68–675.92s] Lấy gậy ông đập lưng ông. | [676.04–676.76s] Nói tiếng người đi. | [677.30–678.38s] Lát nữa cậu sẽ biết.
+Nhân vật    Tiêu Hà
+Căn cứ    Nói tiếng người đi.
+Hệ quả    Đối phương phải nhượng bộ và hé lộ điểm đến tiếp theo
+
+Đoạn 43   ·   Cảnh 52   ·   Ước tính 9.37 giây
+Ngồi thảnh thơi trên chiếc kiệu lộng lẫy bay giữa tầng không, nhân vật áo tím thản nhiên đáp rằng đây là món bảo vật giới hạn mùa này mà chỉ những người giàu có mới đủ sức sở hữu.
+Hình    689.562s Nhân vật nam tóc dài mặc áo tím viền lông ngồi thảnh thơi trên chiếc kiệu lộng lẫy được khiêng đi. 694.418s Nhân vật nam tóc dài mặc áo trắng che tay trước trán nhìn lên trời. SUB: Tuǐ jiǎo bù hǎo. 699.409s Nhân vật áo trắng ngước nhìn chiếc kiệu bay trên không trung có các phụ nữ bao quanh. SUB: Yǒu qián rén cái mǎi de qǐ.
+Thoại    [691.96–693.52s] Cậu mua thứ vô trưng thế này làm gì? | [694.29–695.21s] Trên cảng không tiền. | [695.33–696.83s] Đây là thuốc vừa giới hạn của mùa này đấy | [696.83–697.09s] nhé. | [697.88–699.20s] Chỉ người có tiền mới mua đổi. | [699.60–701.32s] Bên bức nhà ông chủ dương có mỏ à?
+Nhân vật    Tiêu Hà
+Căn cứ    Chỉ người có tiền mới mua đổi.
+Hệ quả    Xác định rõ sự chênh lệch tài chính giữa hai nhân vật trong game
+
+Đoạn 44   ·   Cảnh 53   ·   Ước tính 11.47 giây
+Tiêu Hà điềm tĩnh đứng trên bãi cỏ rộng lớn, bất ngờ nghe thấy tiếng kêu cứu hoảng hốt từ phía Thẩm Tâm khi nữ nhân vật mặc váy đỏ đang hớt hơ hớt hải chạy trốn rồi lao thẳng vào người khác trong sự hoảng loạn tột độ.
+Hình    703.051s: Nhân vật nam tóc đen dài chắp tay đứng trên bãi cỏ.
+707.907s: Nhân vật nữ mặc váy đỏ chạy trên cỏ. SUB: 救命呀
+712.898s: Hai nhân vật nữ chạy và tóm lấy nhau hoảng hốt.
+Thoại    [701.71–703.05s] Mỏ nước khoáng ấy hả? | [704.49–704.95s] Tiêu hà. | [705.35–706.55s] Cậu như vậy sẽ mất tôi đấy. | [707.14–707.58s] Phú mạng. | [707.74–707.99s] Phú | [713.60–714.00s] mạng với.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Nhân vật nữ mặc váy đỏ chạy trên cỏ
+Hệ quả    Thẩm Tâm chạy trốn và lao vào đối phương trong hoảng loạn.
+
+Đoạn 45   ·   Cảnh 54   ·   Ước tính 7.96 giây
+Tiêu Hà vung kiếm dứt khoát đâm thẳng vào ngực kẻ địch mặc giáp gai, khiến quái vật gục ngã tại chỗ trong khi các hạt sáng xanh bay lơ lửng khắp khu rừng.
+Hình    716.540s Nhân vật nam áo trắng đâm kiếm vào ngực đối thủ quái vật mặc giáp gai. 721.396s Quái vật ngã xuống. 726.387s Các hạt sáng xanh bay lơ lửng trong rừng cây.
+Nhân vật    Tiêu Hà
+Căn cứ    Nhân vật nam áo trắng đâm kiếm vào ngực đối thủ quái vật mặc giáp gai.
+Hệ quả    quái vật ngã xuống và tan thành hạt sáng
+
+Đoạn 46   ·   Cảnh 55   ·   Ước tính 7.49 giây
+Con thỏ phát sáng lấp lánh bay lượn trên bầu trời rồi nhẹ nhàng hạ xuống trước mặt Tiêu Hà, người nam sinh mặc áo trắng điềm tĩnh giơ tay đón lấy.
+Hình    730.029s Con thỏ phát sáng bay trên bầu trời. 734.885s Con thỏ hạ xuống trước mặt các nhân vật. 739.876s Nhân vật nam mặc áo trắng giơ tay đón con thỏ.
+Nhân vật    Tiêu Hà
+Căn cứ    Con thỏ phát sáng bay trên bầu trời.
+Hệ quả    Tiêu Hà đón lấy con thỏ phát sáng.
+
+Đoạn 47   ·   Cảnh 56   ·   Ước tính 7.49 giây
+Tiêu Vô Tận ngay lập tức thu hút mọi ánh nhìn ngưỡng mộ khi đám đông xung quanh liên tục gọi tên và ngỏ ý xin được kết bạn cùng đại thần.
+Hình    743.518s: Cảnh cận cảnh đôi mắt nhắm lại của nhân vật nam tóc đen.
+748.374s: Các nhân vật đứng dưới tán cây hoa anh đào. SUB: 太帅了
+753.365s: Cảnh cận cảnh bím tóc màu trắng đính chuông chuông. SUB: 嘤嘤嘤
+Thoại    [744.57–745.13s] Tiêu vô tận. | [746.51–748.07s] Không hổ là hạnh nhất toàn khu mùa trước. | [748.64–749.22s] Ngầu quá. | [749.50–750.10s] Xin kéo ạ. | [751.30–751.70s] Đại thần. | [751.82–753.64s] Có thể giúp bọn tôi đánh quái trực kết bạn | [753.64–753.89s] không? | [755.26–755.76s] Đưa tay đây.
+Nhân vật    Tiêu Hà
+Căn cứ    Tiêu vô tận.
+Hệ quả    Được người chơi xung quanh ngưỡng mộ và xin kết bạn.
+
+Đoạn 48   ·   Cảnh 57   ·   Ước tính 5.39 giây
+Tiêu Hà ra hiệu đưa tay để cùng Thẩm Tâm tìm kiếm và tiêu diệt mục tiêu truy nã số một toàn khu.
+Hình    757.007s: Nhân vật giơ một chú thỏ trắng lên. SUB: 桃之夭夭
+761.863s: Cận cảnh dải lụa đỏ hoa văn bay phất phới.
+766.854s: Nhân vật nữ tai thú mặc trang phục đỏ đứng trên cành cây hoa anh đào.
+Thoại    [755.26–755.76s] Đưa tay đây. | [758.32–758.90s] Đi thôi. | [759.57–760.13s] Đi đâu? | [760.40–761.32s] Đi đánh giác hổ. | [763.96–765.08s] Làm việc tốt giúp người. | [765.22–765.74s] Ai vậy? | [766.69–767.49s] Đào chí yêu yêu. | [768.52–769.98s] Tội phạm tri nạn số một toàn khu.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Đưa tay đây.
+Hệ quả    Cả hai bắt đầu lên đường thực hiện nhiệm vụ.
+
+Đoạn 49   ·   Cảnh 58   ·   Ước tính 4.45 giây
+Thẩm Tâm nhanh nhẹn cầm đao đứng thủ thế phía sau khiến người xung quanh bất ngờ ngoái nhìn.
+Hình    770.496s: Nhân vật từ trên cây nhảy xuống. SUB: 人呢
+775.352s: Nhân vật tai thú cầm đao sáng rực đứng sau hai phụ nữ hoảng hốt.
+780.343s: Nhân vật tai thú cầm dao đứng cẩn trọng giữa phong cảnh cây hoa anh đào, hai người khác ngã nằm dưới cỏ.
+Thoại    [768.52–769.98s] Tội phạm tri nạn số một toàn khu. | [774.70–775.38s] Người đâu rồi?
+Nhân vật    Thẩm Tâm
+Căn cứ    Người đâu rồi?
+Hệ quả    Mục tiêu nhanh chóng biến mất khỏi tầm mắt.
+
+Đoạn 50   ·   Cảnh 59   ·   Ước tính 4.21 giây
+Cô nàng quay lưng giữ chú thỏ phát sáng rồi cất lời bình tĩnh quan sát xung quanh.
+Hình    783.985s Nhân vật nữ tóc trắng mặc trang phục đỏ-trắng đứng dưới tán cây anh đào, hai người ngã dưới đất. 788.841s Nhân vật quay lưng giữ chú thỏ, phụ đề hiển thị "小可爱". 793.832s Nhân vật nữ biểu cảm ngạc nhiên, phụ đề hiển thị "没劲".
+Thoại    [788.10–788.58s] Bé cưng. | [789.56–790.30s] Tôi nhìn nhé. | [793.94–794.46s] Bình tĩnh. | [794.46–795.98s] Cho một con giác hổ đi.
+Nhân vật    Thẩm Tâm
+Căn cứ    Bé cưng.
+Hệ quả    Xác định được vị trí của con mồi.
+
+Đoạn 51   ·   Cảnh 60   ·   Ước tính 4.21 giây
+Từ trên cành cây cao, Thẩm Tâm nhẹ nhàng nhảy xuống bãi cỏ để tiếp cận mục tiêu.
+Hình    797.474s Nhân vật nữ nhìn từ trên cây xuống hai người mặc đồ sáng và hai người ngã. 802.330s Nhân vật nữ nhảy xuống từ cây anh đào. 807.321s Nhân vật nữ mỉm cười nhìn lên.
+Thoại    [794.46–795.98s] Cho một con giác hổ đi. | [797.58–798.54s] Đi đánh giác hổ.
+Nhân vật    Thẩm Tâm
+Căn cứ    Đi đánh giác hổ.
+Hệ quả    Đối mặt trực diện với quái vật.
+
+Đoạn 52   ·   Cảnh 61   ·   Ước tính 4.21 giây
+Một con thú lớn bất ngờ xuất hiện khiến cả nhóm vui mừng vì gặp được giác hổ.
+Hình    810.963s Cận cảnh nhân vật nữ tóc trắng nhìn sang một bên. 815.819s Con thú lớn xuất hiện trên bãi cỏ, phụ đề hiển thị "今天点儿太正了". 820.810s Nhân vật nam tóc dài mặc đồ trắng đứng dưới tán cây.
+Thoại    [813.83–814.15s] Đúng rồi. | [814.98–815.88s] Hôm nay may thật đấy. | [816.87–817.91s] Lại gặp được giác hổ.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Hôm nay may thật đấy.
+Hệ quả    Trận chiến mới chính thức kích hoạt.
+
+Đoạn 53   ·   Cảnh 62   ·   Ước tính 4.45 giây
+Con thú hung dữ gầm gừ lao thẳng về phía nam nhân áo tím khiến đối phương hoảng loạn.
+Hình    824.452s Con thú xanh có sừng đỏ đang nằm ngủ. 829.308s Con thú gầm gừ lao tới gần nam nhân áo tím. 834.299s Con thú há to miệng gầm.
+Nhân vật    Tiêu Hà
+Căn cứ    Con thú há to miệng gầm.
+Hệ quả    Bị ép vào thế thủ yếu thế.
+
+Đoạn 54   ·   Cảnh 63   ·   Ước tính 3.98 giây
+Khung thông báo hệ thống hiện lên ngay lúc nguy cấp khi con thú lớn xuất hiện.
+Hình    837.941s Nhân vật nam mặc áo choàng tím ngã ngồi trên bãi cỏ, tỏ vẻ hoảng hốt. 842.797s Khung thông báo hệ thống hiển thị chữ Trung Quốc. 847.788s Con thú lớn màu xanh xuất hiện phía sau nhân vật nam.
+Thoại    [838.86–839.56s] Cậu đâu rồi? | [843.44–844.08s] Không phải chứ. | [845.21–846.81s] Bàn trưng ráp rửa lại rất đúng lúc này.
+Nhân vật    Tiêu Hà
+Căn cứ    Không phải chứ.
+Hệ quả    Tình huống trở nên cực kỳ nguy hiểm.
+
+Đoạn 55   ·   Cảnh 64   ·   Ước tính 4.92 giây
+Tiêu Hà bình tĩnh nhắc nhở đồng đội ném cầu theo chiều kim đồng hồ để hóa giải đòn tấn công.
+Hình    851.431s Khung cảnh đồng cỏ xanh. 856.287s Nhân vật nam tóc đen mặc áo khoác sọc trắng đeo tai nghe, tay cầm một quả cầu. SUB: 你顺时针甩雷球啊. 861.278s Nhân vật nữ tóc dài tím mặc áo choàng có lông vũ xung quanh cổ, nắm chặt tay.
+Thoại    [852.80–853.34s] Cứu mạng. | [855.30–857.30s] Cậu ném cầu xếp theo chiều kim đồng hồ đi. | [857.44–857.88s] Tôi tới đây.
+Nhân vật    Tiêu Hà
+Căn cứ    你顺时针甩雷球啊
+Hệ quả    hướng dẫn chiến thuật cho đồng đội
+
+Đoạn 56   ·   Cảnh 65   ·   Ước tính 5.86 giây
+Nhân vật mặc trang phục trắng tím bay lượn giữa các khối cầu phát sáng trước khi cảnh chuyển sang khu rừng hoa anh đào.
+Hình    864.920s Nhân vật tóc tím mặc trang phục trắng tím với cổ áo lông vũ bay lượn trên không. 869.776s Nhân vật đó lơ lửng giữa vòng tròn các khối cầu phát sáng màu tím rực rỡ. 874.767s Cảnh chuyển sang khu rừng xanh tươi với những tán cây hoa anh đào hồng rực.
+Nhân vật    Tiêu Hà
+Căn cứ    Nhân vật tóc tím mặc trang phục trắng tím với cổ áo lông vũ bay lượn trên không.
+Hệ quả    Không gian chuyển từ vùng năng lượng sang khu rừng anh đào.
+
+Đoạn 57   ·   Cảnh 66   ·   Ước tính 5.39 giây
+Hai người đối diện nhau trên đồng cỏ gần gốc cây lớn và sinh vật nhỏ cất lời khẳng định quyền sở hữu.
+Hình    878.409s Hai nhân vật đối diện nhau trên đồng cỏ gần gốc cây lớn, ở giữa có một sinh vật nhỏ. 883.265s Nhân vật tóc dài tím quay người hướng về nhân vật mặc đồ trắng cầm kiếm. 888.256s Nhân vật tóc trắng mặc trang phục đỏ bay trên không trung phát sáng màu hồng.
+Thoại    [880.45–881.57s] Giác hổ là của ông đây.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Giác hổ là của ông đây.
+Hệ quả    Bắt đầu cuộc tranh chấp phần thưởng trên đồng cỏ.
+
+Đoạn 58   ·   Cảnh 67   ·   Ước tính 6.32 giây
+Thẩm Tâm trong tạo hình Đào Chi Yêu Yêu sắc sảo đối mặt với Tiêu Hà, lạnh lùng cất lời thách thức ngay giữa không gian ảo.
+Hình    891.898s Cận cảnh nhân vật nữ tóc trắng mắt tím biểu cảm sắc sảo. 896.754s Cận cảnh đôi mắt và phần trán của nhân vật tóc trắng. SUB: 等你多时了. 901.745s Nhân vật tóc trắng cầm kiếm quay lưng đối diện nhân vật áo trắng.
+Thoại    [895.05–895.73s] Đào chí yêu yêu. | [896.64–897.70s] Tôi đợi cô lau rồi.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Tôi đợi cô lau rồi.
+Hệ quả    Hai bên chính thức bước vào trận chiến quyết liệt.
+
+Đoạn 59   ·   Cảnh 68   ·   Ước tính 6.79 giây
+Đào Chi Yêu Yêu lập tức bay vụt lên không trung, lao thẳng về phía nhân vật áo trắng đang cầm kiếm thủ thế giữa rừng hoa anh đào.
+Hình    905.387s Nhân vật nữ bay trên không trung hướng về phía nhân vật mặc áo trắng trong rừng hoa anh đào. 910.243s Nhân vật mặc áo trắng đứng cầm kiếm trong khi nhân vật nữ lao tới tấn công. 915.234s Nhân vật nữ vung kiếm tạo ra một đường sáng màu đỏ bên dưới nhân vật mặc áo trắng đang nhảy lên.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Nhân vật nữ bay trên không trung hướng về phía nhân vật mặc áo trắng
+Hệ quả    Cuộc giao tranh cận chiến bùng nổ với tốc độ cao.
+
+Đoạn 60   ·   Cảnh 69   ·   Ước tính 6.09 giây
+Cú vung kiếm dũng mãnh tạo ra đường sáng rực rỡ khi hai nhân vật liên tục tung đòn ăn miếng trả miếng trên không trung.
+Hình    918.876s: Nhân vật nữ tóc trắng tai thú mặc trang phục đỏ đang chiến đấu, đỡ đòn kiếm phát sáng. 923.732s: Nhân vật nam áo trắng lộn nhào trên không đối đầu nữ nhân vật. 928.723s: Nữ nhân vật chạy với song kiếm phát sáng.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Nhân vật nữ tóc trắng tai thú mặc trang phục đỏ đang chiến đấu
+Hệ quả    Áp lực dồn dập đè nặng lên đối thủ trong từng nhịp tấn công.
+
+Đoạn 61   ·   Cảnh 70   ·   Ước tính 6.32 giây
+Với đôi song kiếm trên tay, nữ tặc di chuyển cực nhanh qua các tán cây lớn, chớp lấy từng khoảnh khắc sơ hở của đối phương.
+Hình    932.365s: Nhân vật nữ tóc trắng di chuyển nhanh qua cảnh quan có cây lớn. 937.221s: Nữ nhân vật cầm song kiếm di chuyển, biểu cảm tập trung. 942.212s: Nữ nhân vật tóc trắng liếc nhìn sang bên.
+Nhân vật    Thẩm Tâm
+Căn cứ    Nữ nhân vật cầm song kiếm di chuyển, biểu cảm tập trung.
+Hệ quả    Thế trận giằng co tiếp tục duy trì với sự tập trung cao độ từ cả hai phía.
+
+Đoạn 62   ·   Cảnh 71   ·   Ước tính 8.66 giây
+Tiêu Hà trong nhân vật Tiêu Vô Tận tung đòn kiếm pháp dũng mãnh, chính thức tóm gọn tội phạm truy nã số một Đào Chi Yêu Yêu của Thẩm Tâm ngay giữa rừng hoa anh đào.
+Hình    945.854s Nhân vật áo trắng và nhân vật tóc trắng chiến đấu trực diện, kiếm giao nhau tóe lửa đỏ. 950.710s Nhân vật áo trắng lơ lửng giữa không trung được bao quanh bởi các khối ánh sáng trắng hình tam giác. 955.701s Nhân vật áo trắng đứng thủ thế bên trái, tạo ra nhiều hình bóng năng lượng màu xanh tấn công nhân vật tóc trắng ở phía đối diện.
+Thoại    [948.82–950.38s] Được việc xuất và thiết minh bởi. | [950.66–950.91s] Gian. | [951.46–951.82s] HH3D.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Nhân vật áo trắng và nhân vật tóc trắng chiến đấu trực diện, kiếm giao nhau tóe lửa đỏ.
+Hệ quả    Đào Chi Yêu Yêu bị giam vào lồng sắt
+
+Đoạn 63   ·   Cảnh 72   ·   Ước tính 6.32 giây
+Thẩm Tâm trong tạo hình Đào Chi Yêu Yêu bị nhốt vào lồng sắt, phẫn nộ chất vấn kẻ vừa ra tay bắt giữ mình là ai.
+Hình    959.343s: Một nhân vật nữ tai thỏ tóc trắng mặc đồ đỏ lông thú đang cầm giáo, cạnh đó một người nam tóc dài trắng cằm gươm. 964.199s: SUB: 第一通缉犯. 969.190s: Nhân vật tóc trắng bị giam trong lồng sắt, người nam tóc dài đứng ngoài nhìn.
+Thoại    [960.61–961.49s] Bắt được cô rồi. | [962.80–963.78s] Tội phạm tri nạn số một. | [969.50–970.06s] Anh là ai? | [970.40–971.46s] Dám bắt bộn tiểu thư.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Nhân vật tóc trắng bị giam trong lồng sắt, người nam tóc dài đứng ngoài nhìn.
+Hệ quả    Thẩm Tâm nổi giận chất vấn
+
+Đoạn 64   ·   Cảnh 73   ·   Ước tính 6.56 giây
+Hệ thống thông báo nhiệm vụ truy bắt nữ tặc gây hại cho hơn hai nghìn người chơi đã hoàn thành trong tiếng hò reo của toàn server.
+Hình    972.832s: SUB: 通缉犯桃之天天. 977.688s: Nhân vật tai thỏ bám lồng sắt tức giận. 982.679s: SUB: 今天抓捕通缉犯的任务完成了
+Thoại    [970.40–971.46s] Dám bắt bộn tiểu thư. | [971.46–973.20s] Tội phạm tri nạn đào chí yêu yêu. | [973.58–975.26s] Trong đêm tùy ý biết hại người chơi. | [975.78–977.52s] Hơn 2 .731 người. | [978.42–979.62s] Quả thực tội ác chống chức. | [982.65–984.61s] Hôm nay đã hoàn thành nhiệm vụ bắt tội phạm | [984.61–984.93s] tri nạn.
+Nhân vật    Thẩm Tâm
+Căn cứ    Nhân vật tai thỏ bám lồng sắt tức giận.
+Hệ quả    Tiêu Vô Tận lập kỷ lục truy nã
+
+Đoạn 65   ·   Cảnh 74   ·   Ước tính 7.49 giây
+Toàn server được một phen xôn xao khi chứng kiến Tiêu Vô Tận lập chiến công lớn, khiến Thẩm Tâm tức tối mắng đối phương là kẻ hèn hạ vô liêm sỉ.
+Hình    986.321s: SUB: 萧无尽居然抓住了桃之天天. 991.177s: SUB: 真的是她啊. 996.168s: SUB: 萧无尽赚翻了
+Thoại    [984.61–984.93s] tri nạn. | [985.15–985.57s] Ôi trời. | [986.16–987.92s] Tiêu vô tận lại bắt được đào chí yêu yêu. | [988.63–990.25s] Hẳn nhất toàn khu quả nhân danh bất hưu | [990.25–990.50s] truyền. | [991.04–992.08s] Đúng là cô ta kìa. | [992.18–993.66s] Cấp bực của đào chí yêu yêu cao lắm. | [993.78–994.78s] Trước giờ chưa từng bị bắt. | [995.06–995.60s] Tiêu vô tận. | [995.80–996.84s] Tiêu vô tận kiếm lớn rồi. | [997.04–998.60s] Anh đúng là hèn hạ vô liêm sĩ.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    SUB: 萧无尽居然抓住了桃之天天.
+Hệ quả    Cộng đồng mạng bàn tán sôi nổi
+
+Đoạn 66   ·   Cảnh 75   ·   Ước tính 7.26 giây
+Thẩm Tâm bực dọc trách móc đối phương chơi gian xảo dùng bẫy mai phục, nhưng Tiêu Hà điềm tĩnh đáp rằng đó là dùng mưu bắt ba ba trong rọ.
+Hình    999.810s: SUB: 你居然设陷阱蹲点抓我. 1004.666s: Nam nhân cầm lưỡi đao đỏ mỉm cười. 1009.657s: SUB: 讲策略
+Thoại    [997.04–998.60s] Anh đúng là hèn hạ vô liêm sĩ. | [998.60–1000.88s] Trên đùa sư cao lại còn gian bỉ mai phục bắt | [1000.88–1001.13s] tôi. | [1001.34–1002.70s] Có giỏi thì đấu tay đưa đi. | [1009.56–1010.68s] Đây gọi là dùng mưu. | [1010.74–1011.82s] Bắt ba ba trong rõ.
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    Nam nhân cầm lưỡi đao đỏ mỉm cười.
+Hệ quả    Tiêu Hà thản nhiên đáp trả
+
+Đoạn 67   ·   Cảnh 76   ·   Ước tính 5.39 giây
+Bị nhốt trong ngục tối, Thẩm Tâm hậm hực tuyên bố sẽ đổi tài khoản khác để cho Tiêu Vô Tận biết tay.
+Hình    1013.299s Tại ngục tối, một người mang mũ tai cáo, tóc trắng bím hai bên, mặc áo đen thêu hoa văn, mặt tức giận, tay nắm song sắt, trước mặt là đối phương chỉ tay cầm dao. SUB: 竟然还骂我. 1018.155s Người mặc áo trắng bước đi. SUB: 多谢了. 1023.146s Nhân vật tóc trắng bím hai bên nắm song sắt giận dữ. SUB: 让老娘换个号给你好看.
+Thoại    [1010.74–1011.82s] Bắt ba ba trong rõ. | [1013.12–1014.18s] Lại còn dám bắn tôi. | [1017.46–1018.14s] Cảm ơn nhé. | [1018.60–1019.08s] Tiêu vô tận. | [1020.73–1021.71s] Lại do tôi bất cẩn. | [1021.79–1023.81s] Để bà đây đổi tài khoản thất sự đẹp anh.
+Nhân vật    Thẩm Tâm
+Căn cứ    Tại ngục tối, một người mang mũ tai cáo, tóc trắng bím hai bên, mặc áo đen thêu hoa văn, mặt tức giận, tay nắm song sắt, trước mặt là đối phương chỉ tay cầm dao.
+Hệ quả    Thẩm Tâm nung nấu ý định trả thù
+
+Đoạn 68   ·   Cảnh 77   ·   Ước tính 6.79 giây
+Ngồi trên kiệu vàng lộng lẫy, hoàng đế trong game ban thưởng cho Tiêu Vô Tận vì công hộ giá và tò mò hỏi về cô gái vừa gặp.
+Hình    1026.788s Nhân vật nam tóc đen cột cao, mặc áo trắng có viền vàng, nhắm mắt. SUB: 萧无尽. 1031.644s Nhân vật này ngồi trên kiệu vàng lộng lẫy được khiêng đi, tay cầm thú nhỏ. SUB: 今日你护驾有功. 1036.636s Nhân vật cầm thú nhỏ trên kiệu, mỉm cười. SUB: 但是你快告诉朕.
+Thoại    [1026.46–1027.14s] Tiêu vô tận. | [1029.35–1030.11s] Tiêu vô tận. | [1030.62–1032.12s] Hôm nay Khanh có công hội giá. | [1032.68–1033.54s] Trợm băng cho Khanh. | [1034.76–1036.04s] Còn thứ nhỏ quý yếm này. | [1036.18–1037.34s] Nhưng bao nói cho trợm biết. | [1037.40–1038.38s] Cô gái gặp hôm nay. | [1038.42–1039.58s] Có ý gì với trợm không?
+Nhân vật    Tiêu Hà
+Căn cứ    Nhân vật nam tóc đen cột cao, mặc áo trắng có viền vàng, nhắm mắt.
+Hệ quả    Hoàng đế tò mò về mối quan hệ giữa hai người
+
+Đoạn 69   ·   Cảnh 78   ·   Ước tính 7.49 giây
+Tiêu Hà ngồi trên ghế văn phòng thoải mái tận hưởng không gian trong khi đồng nghiệp phàn nàn vì ánh sáng chói mắt từ màn hình khiến mắt họ khó chịu.
+Hình    1040.278s Cảnh quay chân mang giày trắng đá vào ghế văn phòng. 1045.134s Nhân vật nam tóc tím mặc áo hoodie vàng xanh, đeo tai nghe màu xanh lá, nở nụ cười rộng rãi. SUB: 我在享受这不接地气. 1050.125s Nhân vật nam tóc xanh đen mặc áo khoác sọc xanh trắng, mặt lạnh lùng. SUB: 我的眼要被晃瞎了.
+Thoại    [1038.42–1039.58s] Có ý gì với trợm không? | [1041.55–1043.53s] Cậu ngồi ngay cạnh tôi sao không hỏi thẳng. | [1044.41–1045.85s] Cô đang tình hưởng tạm giác. | [1046.13–1047.57s] Cao Sanh không vướng bụi trên này. | [1047.67–1049.37s] Cậu xuống khỏi chiếc ghế đại gia đó được | [1049.37–1049.62s] không? | [1049.69–1051.01s] Bắt tôi sắp bị lấy mù rồi. | [1052.12–1054.16s] Cậu đúng là chẳng có chiếc khu thẩm mỹ nào.
+Nhân vật    Tiêu Hà
+Căn cứ    我在享受这不接地气
+Hệ quả    Tiêu Hà bị phàn nàn vì độ chói.
+
+Đoạn 70   ·   Cảnh 79   ·   Ước tính 6.09 giây
+Thẩm Tâm xuất hiện lấp ló sau cột gỗ cổ trang rồi cất tiếng xin lỗi vì có việc bận nên đã lỡ hẹn từ trước.
+Hình    1053.767s Nhân vật nữ mặc đồ cổ trang lấp ló sau cột gỗ nhìn sang. 1058.623s Cảnh quay chân đeo phụ kiện hoa đỏ, ở hậu cảnh có hai nhân vật nam đứng. 1063.614s Nhân vật nữ tóc trắng trang sức hoa, mặc áo cổ trang tay rộng khoanh tay, đứng trước nền đèn lồng. SUB: 对不起啊.
+Thoại    [1052.12–1054.16s] Cậu đúng là chẳng có chiếc khu thẩm mỹ nào. | [1055.28–1055.90s] Kinh miệng. | [1059.70–1060.22s] Tâm Tâm. | [1060.79–1061.55s] Là em sao? | [1063.24–1063.96s] Xin lỗi nhé. | [1064.30–1066.16s] Hôm nay anh có việc nên đã lỡ hẹn.
+Nhân vật    Thẩm Tâm
+Căn cứ    对不起啊
+Hệ quả    Thẩm Tâm xin lỗi vì lỡ hẹn.
+
+Đoạn 71   ·   Cảnh 80   ·   Ước tính 5.86 giây
+Thẩm Tâm xác nhận lại danh tính của Tiêu Vô Tận ngay trước khi lao vào trận chiến đầy cam go trong thế giới ảo.
+Hình    1067.256s: Hai nhân vật áo hồng và tím đứng bên trái, người mặc áo trắng đứng bên phải, dưới phụ đề "心心". 1072.112s: Nhân vật tóc đen dài mặc áo trắng nhìn thẳng. 1077.103s: Màn hình đen với vệt sáng, phụ đề: [ Đón xem tập tiếp theo tại : YanHH3D.ME ].
+Thoại    [1064.30–1066.16s] Hôm nay anh có việc nên đã lỡ hẹn. | [1066.36–1066.90s] Tâm Tâm. | [1069.11–1069.85s] Là anh đúng không? | [1070.54–1071.12s] Tiêu vô tận. | [1072.97–1073.65s] Tìm tôi à. | [1074.11–1074.67s] Chịu chết đi.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    Tiêu vô tận
+Hệ quả    Thẩm Tâm chuẩn bị giao chiến.
+
+Đoạn 72   ·   Cảnh 81   ·   Ước tính 7.03 giây
+Thẩm Tâm nghiến răng phẫn nộ khi toàn bộ tài khoản trong game bị Tiêu Vô Tận tống giam vào ngục tối, thề sẽ tìm cách báo thù rửa hận.
+Hình    1080.745s: Cận cảnh bàn tay nhân vật áo trắng phát sáng dưới phụ đề tương tự. 1085.601s: Nhân vật tóc trắng búi cao giận dữ với mắt tóe lửa. 1090.592s: Toàn cảnh khu chung cư, phụ đề: 我迟早会报复回来的.
+Thoại    [1081.76–1082.32s] Cảm ơn nhé. | [1083.78–1084.22s] Chết mất. | [1084.22–1088.33s] Tên khốn tiêu vô tận là nhúc cả hai tài | [1088.33–1089.23s] khoản của tôi vào tù. | [1090.22–1091.70s] Sớm buồn vì tôi cũng sẽ báo tù. | [1091.70–1092.06s] Chịu
+Nhân vật    Thẩm Tâm
+Căn cứ    我迟早会报复回来的
+Hệ quả    Thẩm Tâm nung nấu ý định trả thù Tiêu Vô Tận.
+
+Đoạn 73   ·   Cảnh 82   ·   Ước tính 6.32 giây
+Giữa khung cảnh đời thực, Thẩm Tâm chạm trán nam sinh mặc áo khoác chữ G, khiến mọi hiểu lầm và duyên nợ bắt đầu đan xen.
+Hình    1094.234s: Poster quảng cáo phim với hai nhân vật nam nữ nằm cạnh nhau và mã QR. 1099.090s: Nhân vật áo xanh cầm cành cây trên đầu nhân vật tóc trắng ngậm kẹo, phụ đề: 你谁啊. 1104.081s: Nhân vật tóc trắng đối diện nam sinh mặc áo khoác chữ G.
+Thoại    [1101.19–1101.53s] cháu. | [1101.53–1102.55s] Tôi là anh chị. | [1102.97–1103.53s] Tôi là anh chị. | [1103.89–1104.14s] Tôi là anh chị. | [1104.14–1104.80s] Tôi là anh chị. | [1105.40–1106.82s] Chịu chó.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    你谁啊
+Hệ quả    Hai nhân vật chính đối mặt nhau ngoài đời.
+
+Đoạn 74   ·   Cảnh 83   ·   Ước tính 6.56 giây
+Những màn giao đấu kiếm pháp liên tục diễn ra trong thế giới ảo, phản ánh sự ăn miếng trả miếng không khoan nhượng giữa hai cao thủ.
+Hình    1107.723s: Hai nhân vật cầm kiếm đối đầu trong rừng, phụ đề: 我说你有了这个心之向往. 1112.579s: Ba nhân vật chibi, một người ngã sấp dưới đất. 1117.570s: Cận cảnh nhân vật nữ tóc trắng mắt tím, phụ đề: 不是吗.
+Thoại    [1105.40–1106.82s] Chịu chó. | [1107.92–1109.00s] Anh không cần ổn. | [1109.02–1109.72s] Bạn có lấy mùa. | [1109.72–1110.06s] Chịu cháu? | [1113.45–1113.91s] Chịu cháu. | [1113.99–1115.87s] Chịu cháu bây giờ để chọn thêm. | [1117.07–1117.63s] Chịu
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    我说你有了这个心之向往
+Hệ quả    Xung đột trong game tiếp tục leo thang.
+
+Đoạn 75   ·   Cảnh 84   ·   Ước tính 6.56 giây
+Tờ lệnh truy nã toàn server cùng những bí ẩn phía sau dần hé lộ, đẩy mối quan hệ oan gia này sang một chương hoàn toàn mới.
+Hình    1121.212s: Nhân vật tóc trắng búi sen profile. SUB: 她不是我想的那样. 1126.068s: Nhân vật cổ trang cầm búa quay lưng. SUB: 第一次见到这么肥的通缉令. 1131.059s: Hai nam nhân cổ trang, một mặc đồ trắng, một choàng áo lông. SUB: 老萧
+Thoại    [1121.42–1121.70s] cháu. | [1129.92–1131.20s] Chịu cháu. | [1131.58–1132.06s] Nói cháu. | [1132.16–1132.41s] Bạn có lấy mùa cháu. | [1132.58–1132.96s] Xin xin. | [1132.96–1133.42s] Chịu cháu.
+Nhân vật    Thẩm Tâm, Tiêu Hà
+Căn cứ    第一次见到这么肥的通缉令
+Hệ quả    Thân phận và mục tiêu của cả hai dần sáng tỏ.
+
+Đoạn 76   ·   Cảnh 85   ·   Ước tính 7.03 giây
+Hai nhân vật cổ trang đối thoại căng thẳng trong thế giới ảo trước khi nữ nhân tóc trắng vung kiếm phát ra luồng sáng tím áp đảo đối thủ.
+Hình    1134.701s: Hai nam nhân cổ trang đối thoại. SUB: 想让她跟咱组队么. 1139.557s: Nữ nhân tóc trắng múa kiếm phát tia sáng tím đánh ngã nhiều người. 1144.548s: Hoạt hình hai cô gái chibi ở trạm xe buýt. SUB: 好像我们的遇见比想象中早一点
+Thoại    [1132.96–1133.42s] Chịu cháu. | [1133.46–1134.14s] Hòa lầy. | [1134.40–1134.65s] Anh không có lấy mùa cháu. | [1134.92–1136.35s] Chịu cháu lầy. | [1143.92–1145.18s] Hòa lầy.
+Nhân vật    Tiêu Vô Tận, Đào Chi Yêu Yêu
+Căn cứ    想让她跟咱组队么
+Hệ quả    Nữ nhân tóc trắng đánh ngã hàng loạt kẻ địch.
+
+Đoạn 77   ·   Cảnh 86   ·   Ước tính 5.39 giây
+Cảnh chuyển sang hình ảnh chibi đáng yêu của hai cô gái ngồi bên trạm xe buýt cùng nhau thưởng thức trà sữa.
+Hình    1148.190s: Hai cô gái chibi uống trà sữa trạm xe buýt, bảng credit bên phải. SUB: 转过身擦过肩. 1153.046s: Hai cô gái chibi uống trà sữa trạm xe buýt, bảng credit. SUB: 你的样子比想象中甜一点. 1158.037s: Hai cô gái chibi, bảng credit. SUB: 想带你一点点走近我的身边
+Thoại    [1147.58–1148.68s] Chịu cháu? | [1156.36–1157.93s] Hãy subscribe cho kênh La La School Để không | [1157.93–1158.18s] bỏ lỡ những
+Nhân vật    Thẩm Tâm, Hướng Nam
+Căn cứ    转过身擦过肩
+Hệ quả    Không khí chuyển sang nhẹ nhàng thư giãn.
+
+Đoạn 78   ·   Cảnh 87   ·   Ước tính 4.68 giây
+Một chiếc xe tải màu xanh lặng lẽ chạy ngang qua trạm xe buýt dưới ánh trăng non tĩnh lặng.
+Hình    1161.679s: Hai cô gái chibi ở trạm xe buýt, bảng credit chạy chữ. 1166.535s: Xe tải màu xanh chạy ngang trạm xe buýt, bảng credit. 1171.526s: Hai nhân vật chibi nam ngồi trạm xe buýt, có trăng non. SUB: 心跳触动
+Thoại    [1168.82–1173.78s] video
+Căn cứ    心跳触动
+Hệ quả    Cảnh vật dịch chuyển theo thời gian về đêm.
+
+Đoạn 79   ·   Cảnh 88   ·   Ước tính 4.45 giây
+Tiếng lòng người kể chuyện vang lên nhịp nhàng theo từng khung hình chuyển động lưu chuyển qua lại.
+Hình    1175.168s [chú thích người kể chuyện] SUB: Một chút.
+1180.024s [chú thích người kể chuyện] SUB: Đây算不算心动.
+1185.015s [chú thích người kể chuyện] SUB: Vì bạn bắt đầu lưu chuyển.
+Thoại    [1168.82–1173.78s] video | [1175.36–1175.61s] hấp dẫn
+Căn cứ    Đây算不算心动
+Hệ quả    Mạch cảm xúc lắng đọng.
+
+Đoạn 80   ·   Cảnh 89   ·   Ước tính 5.86 giây
+Tại trạm xe buýt ban đêm, nam sinh mặc áo khoác sáng màu ngồi bên chú mèo cùng cô gái đang nhắm mắt tựa đầu.
+Hình    1188.657s: Tại một trạm xe buýt ban đêm, hoạt hình chibi. Nam thanh niên tóc đen mặc áo khoác sáng màu ngồi bên cạnh một chú mèo và cô gái tóc nâu đang nhắm mắt. SUB: 在眼底倒映我的思念。 1193.513s: Khung cảnh trạm xe buýt ban đêm, cô gái tóc nâu thay đổi thành tóc tím sẫm, đang nhắm mắt dựa nhẹ đầu. SUB: 不知不觉发现你对我的关切。 1198.504s: Ban ngày tại trạm xe buýt có giàn hoa tử đằng, một cô gái tóc trắng tai thỏ đeo tai nghe đang ngồi một mình trên ghế băng. SUB: 好像我们的遇见比想象中早一点。
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    在眼底倒映我的思念
+Hệ quả    Tạo hình nhân vật chuyển đổi nhẹ nhàng.
+
+Đoạn 81   ·   Cảnh 90   ·   Ước tính 5.39 giây
+Ban ngày quay lại với giàn hoa tử đằng rực rỡ, nơi một cô gái đeo tai nghe ngồi ngẩn ngơ một mình.
+Hình    1202.146s [chú thích người kể chuyện] SUB: 转过身擦过肩.
+1207.002s [chú thích người kể chuyện] SUB: 你的样子比想象中甜一点.
+1211.993s [chú thích người kể chuyện] SUB: 想给你分享每个瞬间.
+Thoại    [1201.97–1205.47s] Hãy subscribe cho kênh La La School Để | [1205.47–1207.25s] không | [1207.25–1211.61s] bỏ | [1211.61–1215.96s] lỡ những
+Nhân vật    Thẩm Tâm
+Căn cứ    想给你分享每个瞬间
+Hệ quả    Khung cảnh bừng sáng dưới ánh nắng ngày mới.
+
+Đoạn 82   ·   Cảnh 91   ·   Ước tính 5.15 giây
+Khoảnh khắc hội ngộ khép lại bằng lời nhắn nhủ nhẹ nhàng, mở ra thế giới đầy hy vọng cho cả hai.
+Hình    1215.635s [chú thích người kể chuyện] SUB: 就算我比想象更笨拙一点.
+1220.491s [chú thích người kể chuyện] SUB: 于是我拥有了全世界.
+1225.483s [chú thích người kể chuyện] SUB: 快上前 别胆怯.
+Thoại    [1211.61–1215.96s] lỡ những | [1215.96–1216.50s] video | [1217.82–1221.18s] hấp | [1221.85–1228.03s] dẫn
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    快上前 别胆怯
+Hệ quả    Kết thúc tập phim với tâm trạng trọn vẹn.
+
+Đoạn 83   ·   Cảnh 92   ·   Ước tính 4.92 giây
+Hướng về điểm kết nối định mệnh, Tiêu Hà và Thẩm Tâm cùng bước vào chặng đường mới đầy thử thách.
+Hình    1229.125s [chú thích người kể chuyện] SUB: 向我们命̧中注定相遇的终点.
+Thoại    [1221.85–1228.03s] dẫn
+Nhân vật    Tiêu Hà, Thẩm Tâm
+Căn cứ    向我们命̧中注定相遇的终点
+Hệ quả    khép lại tập phim với mở đầu đầy hy vọng
+
+Đoạn 84   ·   Cảnh 93   ·   Ước tính 4.92 giây
+Khung cảnh bến xe buýt ngập tràn sắc hoa tử đằng khép lại tập phim với những dư âm đẹp đẽ.
+Hình    1242.614s: Màn hình hiển thị cảnh nền hoạt hình với bến xe buýt và hoa tử đằng. 1247.470s: Màn hình đen với chữ credit màu hồng. 1252.461s: Màn hình hiển thị logo iQIYI màu xanh lá cây.
+Căn cứ    : Màn hình hiển thị cảnh nền hoạt hình với bến xe
+
+KIỂM DUYỆT BẢN THẢO
+Đoạn 1   ·   Đạt   ·   
+Đoạn 2   ·   Đạt   ·   
+Đoạn 3   ·   Đạt   ·   
+Đoạn 4   ·   Đạt   ·   
+Đoạn 5   ·   Đạt   ·   
+Đoạn 6   ·   Đạt   ·   
+Đoạn 7   ·   Đạt   ·   
+Đoạn 8   ·   Đạt   ·   
+Đoạn 9   ·   Đạt   ·   
+Đoạn 10   ·   Đạt   ·   
+Đoạn 11   ·   Đạt   ·   
+Đoạn 12   ·   Đạt   ·   
+Đoạn 13   ·   Đạt   ·   
+Đoạn 14   ·   Đạt   ·   
+Đoạn 15   ·   Đạt   ·   
+Đoạn 16   ·   Đạt   ·   
+Đoạn 17   ·   Đạt   ·   
+Đoạn 18   ·   Đạt   ·   
+Đoạn 19   ·   Đạt   ·   
+Đoạn 20   ·   Đạt   ·   
+Đoạn 21   ·   Đạt   ·   
+Đoạn 22   ·   Đạt   ·   
+Đoạn 23   ·   Đạt   ·   
+Đoạn 24   ·   Đạt   ·   
+Đoạn 25   ·   Đạt   ·   
+Đoạn 26   ·   Đạt   ·   
+Đoạn 27   ·   Đạt   ·   
+Đoạn 28   ·   Đạt   ·   
+Đoạn 29   ·   Đạt   ·   
+Đoạn 30   ·   Đạt   ·   
+Đoạn 31   ·   Đạt   ·   
+Đoạn 32   ·   Đạt   ·   
+Đoạn 33   ·   Đạt   ·   
+Đoạn 34   ·   Đạt   ·   
+Đoạn 35   ·   Đạt   ·   
+Đoạn 36   ·   Đạt   ·   
+Đoạn 37   ·   Đạt   ·   
+Đoạn 38   ·   Đạt   ·   
+Đoạn 39   ·   Đạt   ·   
+Đoạn 40   ·   Đạt   ·   
+Đoạn 41   ·   Đạt   ·   
+Đoạn 42   ·   Đạt   ·   
+Đoạn 43   ·   Đạt   ·   
+Đoạn 44   ·   Đạt   ·   
+Đoạn 45   ·   Đạt   ·   
+Đoạn 46   ·   Đạt   ·   
+Đoạn 47   ·   Đạt   ·   
+Đoạn 48   ·   Đạt   ·   
+Đoạn 49   ·   Đạt   ·   
+Đoạn 50   ·   Đạt   ·   
+Đoạn 51   ·   Đạt   ·   
+Đoạn 52   ·   Đạt   ·   
+Đoạn 53   ·   Đạt   ·   
+Đoạn 54   ·   Đã viết lại   ·   Câu kể trước và sau chưa khớp hoàn toàn với ngữ cảnh khung thông báo hệ thống và lời thoại cụ thể trong nguồn.
+Bản trước    Khung thông báo hệ thống hiện lên ngay lúc nguy cấp khi con thú lớn bất ngờ áp sát.
+Đoạn 55   ·   Đạt   ·   
+Đoạn 56   ·   Đạt   ·   
+Đoạn 57   ·   Đạt   ·   
+Đoạn 58   ·   Đạt   ·   
+Đoạn 59   ·   Đạt   ·   
+Đoạn 60   ·   Đạt   ·   
+Đoạn 61   ·   Đạt   ·   
+Đoạn 62   ·   Đạt   ·   
+Đoạn 63   ·   Đạt   ·   
+Đoạn 64   ·   Đạt   ·   
+Đoạn 65   ·   Đạt   ·   
+Đoạn 66   ·   Đạt   ·   
+Đoạn 67   ·   Đạt   ·   
+Đoạn 68   ·   Đạt   ·   
+Đoạn 69   ·   Đạt   ·   
+Đoạn 70   ·   Đạt   ·   
+Đoạn 71   ·   Đạt   ·   
+Đoạn 72   ·   Đạt   ·   
+Đoạn 73   ·   Đạt   ·   
+Đoạn 74   ·   Đạt   ·   
+Đoạn 75   ·   Đạt   ·   
+Đoạn 76   ·   Đạt   ·   
+Đoạn 77   ·   Đạt   ·   
+Đoạn 78   ·   Đạt   ·   
+Đoạn 79   ·   Đạt   ·   
+Đoạn 80   ·   Đạt   ·   
+Đoạn 81   ·   Đạt   ·   
+Đoạn 82   ·   Đạt   ·   
+Đoạn 83   ·   Đạt   ·   
+Đoạn 84   ·   Đạt   ·   
+Chưa rõ phản ứng cụ thể của các nhân vật phụ khi đối mặt với thử thách trong game.
+Cần thêm thông tin về tình tiết anh trai Tiêu Hà vướng vào lùm xùm.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Cần xác định rõ thời điểm Tiêu Hà xuất hiện trực tiếp tại trường đại học trong các tập sau.
+Đối chiếu phiên âm AI · Hướng Nam → Hướng Nam
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Xác định chính xác thời điểm Thẩm Tâm biết về danh tính của Tiêu Hà.
+Kiểm tra phản ứng của Thẩm Tâm khi nhận ra nam thần khoa Y chính là đại thần Tiêu Vô Tận.
+Đã đối chiếu danh tính các nhân vật chính qua bối cảnh đại học.
+Kiểm tra khớp thời gian và lời thoại trong phân cảnh sân trường.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Hướng Nam
+Đối chiếu cách gọi hoặc vai trò của Tiêu Hà · nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game / nam chính, sinh viên khoa Y
+Xác nhận danh tính Tiêu Vô Tận trong game của Tiêu Hà.
+Quan hệ cụ thể giữa Tiêu Hà và Thẩm Tâm ngoài đời.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Cần theo dõi thêm mật khẩu mạng 16 số và phản ứng kết nối của Thẩm Tâm.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Hướng Nam
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Hướng Nam
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Thiếu lời thoại trực tiếp trong cảnh 54, chỉ có hành động chiến đấu.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đảm bảo khớp thời gian cảnh 55 và 56.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Nhân vật tóc tím chưa được gọi tên rõ ràng trong phân đoạn này, tiếp tục giữ mô tả nhận diện.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu cách gọi hoặc vai trò của Thẩm Tâm · Đại học Đông Xuyên / Tuyệt Kính Thiên Hạ
+Đối chiếu cách gọi hoặc vai trò của Tiêu Hà · Đại học Đông Xuyên / Tuyệt Kính Thiên Hạ
+Khớp thông tin đối thoại trong trận chiến game của Tiêu Vô Tận và Đào Chi Yêu Yêu.
+Đối chiếu cách gọi hoặc vai trò của Tiêu Hà · nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game / nam chính, đại thần kiếm sĩ trong game
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Kiểm tra tính liên tục của phân cảnh game và đời thực.
+Đối chiếu cách gọi hoặc vai trò của Tiêu Hà · nam chính, sinh viên khoa Y và đại thần kiếm sĩ trong game / nam chính
+Đối chiếu cách gọi hoặc vai trò của Tiêu Hà · Đại học Đông Xuyên / Đại học
+Đối chiếu cách gọi hoặc vai trò của Thẩm Tâm · nữ chính, cựu đội trưởng đội tuyển eSport YG / nữ chính
+Đối chiếu cách gọi hoặc vai trò của Thẩm Tâm · Đại học Đông Xuyên / Đại học
+Cần xác minh thêm mối quan hệ thực tế giữa Tiêu Hà và Thẩm Tâm ngoài đời.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Một số đoạn credit và bài hát cuối tập chứa hình ảnh hoạt hình không ảnh hưởng đến mạch cốt truyện chính.
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Tiêu Hà
+Đối chiếu tên chưa đủ căn cứ trong nhóm cảnh này · Thẩm Tâm
+Đã bỏ qua cảnh có xung đột giữa chữ trên hình và lời thoại · 27
+Đối chiếu danh tính ở đoạn 2, 3, 5, 6, 10, 12, 13. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 15, 17, 18, 19, 21, 22, 24, 25, 26, 27, 28. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 29, 30, 40, 41, 42. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 43, 44, 46, 49, 50, 53, 56. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 57, 59, 60, 62, 68. Giữ mô tả khi chưa rõ tên.
+Đối chiếu danh tính ở đoạn 73, 76, 77, 80, 81. Giữ mô tả khi chưa rõ tên.

@@ -72,95 +72,91 @@ def chat_json(client, **kwargs):
 
 GEMINI_EXCLUDE_RE = (
     r"tts|embedd|realtime|whisper|moderation|image|audio|transcribe|dall-e|agent|"
-    r"research|antigravity|robotic|computer-use|live-|native-audio|embedding|"
-    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|argon|carbon|neon|gemini-1\\.|gemini-2\\.0|exp-"
+    r"research|antigravity|robotic|computer-use|(?:^|-)live(?:-|$)|embedding|"
+    r"deep-think|veo-|lyria|aqa|music|imagen|learnlm|gemini-1\.|gemini-2\.0(?:-|$)|exp-"
 )
-
-GEMINI_MODEL_CASCADE: List[str] = [
-    "gemini-3.8-flash",
-    "gemini-3.5-flash-lite",
-    "gemini-3.5-flash",
-    "gemini-3-flash-preview",
-    "gemini-3.1-pro-preview",
-    "gemini-4-hydrogen",
-    "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-]
-
-_DISCOVER_LOCK = threading.Lock()
-_DISCOVER_CACHE: Dict[str, tuple[float, List[str]]] = {}
 
 
 def gemini_model_sort_key(name: str):
+    """Numeric releases first. Never mistake a product suffix for an older generation."""
     import re
 
     low = (name or "").strip().lower().removeprefix("models/")
-    is_gemma = 1 if low.startswith("gemma-") else 0
-    m = re.search(r"(?:gemini|gemma)-(\d+)(?:\.(\d+))?(?:\.(\d+))?", low)
-    major = int(m.group(1)) if m else 0
-    minor = int(m.group(2) or 0) if m else 0
-    patch = int(m.group(3) or 0) if m else 0
-    if "flash" in low and "lite" not in low:
-        tier = 0
-    elif "lite" in low:
-        tier = 1
-    elif "pro" in low:
-        tier = 2
-    else:
-        tier = 3
-    stability = 1 if any(tok in low for tok in ("preview", "exp", "latest")) else 0
-    is_experimental = 1 if tier == 3 else 0
-    return (is_gemma, is_experimental, -major, -minor, -patch, tier, stability, low)
+    version = re.match(r"(?:gemini|gemma)-(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-|$)", low)
+    order = tuple(-int(n or 0) for n in version.groups()) if version else (0, 0, 0)
+    tier = next((i for i, word in enumerate(("hydrogen", "neon", "carbon", "flash-lite", "flash", "pro"))
+                 if "-" + word in low), 6)
+    if tier in (3, 4):
+        tier = 3 if "lite" not in low else 4
+    release = re.search(r"-(\d{2})-(20\d{2})$", low)
+    date = -(100*int(release[2])+int(release[1])) if release else 0
+    revision = re.search(r"-(\d{3})$", low)
+    return (low.startswith("gemma-"), *order, tier, "preview" in low or "exp" in low, date,
+            -int(revision[1]) if revision else 0, low)
 
 
-def discover_gemini_models(
-    api_key: Optional[str], base_url: str = "https://generativelanguage.googleapis.com/v1beta"
-) -> List[str]:
+GEMINI_MODEL_CASCADE = sorted([
+    "gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon", "gemini-3.8-flash",
+    "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview", "gemini-3-flash-preview",
+    "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro",
+], key=gemini_model_sort_key)
+
+_DISCOVER_LOCK = threading.Lock()
+_DISCOVER_CACHE = {}
+
+
+def discover_gemini_models(api_key, base_url="https://generativelanguage.googleapis.com/v1beta", *,
+                           refresh=False, strict=False):
+    """Load all pages per key. Keep a working catalog if a later refresh times out."""
     import hashlib
     import re
     import requests
 
-    keys = split_api_keys(api_key)
-    first_key = keys[0] if keys else ""
-    if not first_key or not first_key.startswith(("AIza", "AQ.")) or len(first_key) < 20:
+    first_key = (split_api_keys(api_key) or [""])[0]
+    if not first_key or (not refresh and len(first_key) < 20):
         return list(GEMINI_MODEL_CASCADE)
-    digest = hashlib.sha256(first_key.encode("utf-8", errors="ignore")).hexdigest()
+    endpoint = base_url.rstrip("/") + "/models"
+    digest = (endpoint, hashlib.sha256(first_key.encode()).digest())
     now = time.monotonic()
     with _DISCOVER_LOCK:
         cached = _DISCOVER_CACHE.get(digest)
-        if cached and now - cached[0] < 600:
+        if not refresh and cached and now < cached[0]:
             return list(cached[1])
-    discovered: List[str] = []
+    seen, ids = set(), set()
+    params = {"pageSize": 1000}
     try:
-        resp = requests.get(
-            base_url.rstrip("/") + "/models",
-            headers={"x-goog-api-key": first_key},
-            params={"pageSize": 1000},
-            timeout=(4, 8),
-        )
-        if resp.ok:
-            data = resp.json()
-            ids = [
-                it["name"].removeprefix("models/")
-                for it in data.get("models", [])
-                if "generateContent" in it.get("supportedGenerationMethods", [])
-            ]
-            discovered = [
-                x
-                for x in sorted(set(ids), key=gemini_model_sort_key)
-                if x.startswith(("gemini-", "gemma-"))
-                and not re.search(GEMINI_EXCLUDE_RE, x.lower())
-            ]
-    except Exception:
-        discovered = []
-    gemini_only = [m for m in discovered if m.startswith("gemini-")]
-    pool = gemini_only if gemini_only else discovered
-    if not pool:
-        pool = list(GEMINI_MODEL_CASCADE)
-    pool.sort(key=gemini_model_sort_key)
+        for _ in range(20):
+            response = requests.get(endpoint, headers={"x-goog-api-key": first_key},
+                                    params=dict(params), timeout=(3, 6))
+            response.raise_for_status()
+            page = response.json()
+            for entry in page.get("models", []):
+                name = entry.get("name","").removeprefix("models/").lower()
+                if ("generateContent" in (entry.get("supportedGenerationMethods") or [])
+                    and re.fullmatch(r"(?:gemini|gemma)-[a-z0-9._-]{1,95}", name)
+                    and not re.search(GEMINI_EXCLUDE_RE, name)):
+                    ids.add(name)
+            token = page.get("nextPageToken")
+            if not token:
+                break
+            if token in seen:
+                raise ValueError("Google trả trùng trang danh sách model.")
+            seen.add(token)
+            params["pageToken"] = token
+        else:
+            raise ValueError("Danh sách model có quá nhiều trang.")
+        if not ids:
+            raise ValueError("Tài khoản chưa liệt kê model nào dùng được cho kịch bản.")
+        pool = sorted([m for m in ids if m.startswith("gemini-")] or ids, key=gemini_model_sort_key)
+        ttl = 300
+    except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+        if strict:
+            raise
+        pool, ttl = (cached[1] if cached else list(GEMINI_MODEL_CASCADE)), 30
+        import studio_quota as q
+        q.progress("Chưa nạp được danh sách Gemini mới. Tạm dùng danh sách dự phòng.")
     with _DISCOVER_LOCK:
-        _DISCOVER_CACHE[digest] = (now, pool)
+        _DISCOVER_CACHE[digest] = (time.monotonic() + ttl, pool)
     return list(pool)
 
 
@@ -168,8 +164,11 @@ _VERIFIED_CACHE: Dict[str, tuple[float, List[str]]] = {}
 _DEAD_MODELS: Dict[tuple[str, str], tuple[float, str]] = {}
 
 
-def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0) -> None:
+def mark_gemini_model_dead(
+    api_key: Optional[str], model: str, reason: str = "unavailable", ttl: float = 1800.0
+) -> None:
     import hashlib
+
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     if not clean:
@@ -186,6 +185,7 @@ def mark_gemini_model_dead(api_key: Optional[str], model: str, reason: str = "un
 
 def is_gemini_model_dead(api_key: Optional[str], model: str) -> Optional[str]:
     import hashlib
+
     keys = split_api_keys(api_key) or [str(api_key or "")]
     clean = (model or "").strip().removeprefix("models/")
     now = time.monotonic()
@@ -264,33 +264,29 @@ def build_gemini_model_candidates(
     *,
     include_cascade: bool = True,
 ) -> List[str]:
-    import hashlib
-
     primary = (primary_model or "").strip().removeprefix("models/")
-    pool = discover_gemini_models(api_key) if include_cascade else []
-    keys = split_api_keys(api_key)
-    first_key = keys[0] if keys else ""
-    verified: List[str] = []
-    if first_key:
-        digest = hashlib.sha256(first_key.encode("utf-8", errors="ignore")).hexdigest()
-        with _DISCOVER_LOCK:
-            cached = _VERIFIED_CACHE.get(digest)
-            if cached and time.monotonic() - cached[0] < 900:
-                verified = list(cached[1])
-    ordered = []
-    for m in verified + pool:
-        if m not in ordered and not is_gemini_model_dead(api_key, m):
-            ordered.append(m)
-    if not ordered:
-        ordered = list(pool or GEMINI_MODEL_CASCADE)
-    if not primary or primary.lower() == "auto":
-        return ordered
-    if not include_cascade:
+    if not include_cascade and primary and primary.lower() != "auto":
         return [primary]
-    # If using a real Google AIza key and saved primary isn't in discovered models, prefer verified/discovered models first.
-    if first_key.startswith(("AIza", "AQ.")) and len(first_key) >= 20 and pool and primary not in pool:
-        return ordered
-    return [primary] + [m for m in ordered if m != primary]
+    pool = discover_gemini_models(api_key)
+    ordered = sorted(set(pool), key=gemini_model_sort_key)
+    # Probe results never outrank newly discovered releases.
+    live = [m for m in ordered if not is_gemini_model_dead(api_key, m)]
+    if primary and primary.lower() != "auto" and not is_gemini_model_dead(api_key, primary):
+        key = (split_api_keys(api_key) or [""])[0]
+        if len(key) < 20 or primary in ordered:
+            live = [primary] + [m for m in live if m != primary]
+    return live or ordered or list(GEMINI_MODEL_CASCADE)
+
+
+def gemini_pairs(primary_model, keys):
+    """Transpose per-key catalogs so Auto exhausts a version before falling back."""
+    by_key = {k: build_gemini_model_candidates(primary_model, k) for k in keys}
+    ranked = sorted({m for pool in by_key.values() for m in pool}, key=gemini_model_sort_key)
+    explicit = str(primary_model or "").strip().removeprefix("models/")
+    if explicit in ranked:
+        ranked.remove(explicit)
+        ranked.insert(0, explicit)
+    return [(m, k) for m in ranked for k in by_key if m in by_key[k]]
 
 
 def gemini_generate_with_fallback(
@@ -500,7 +496,18 @@ class VoiceProfile(BaseModel):
 
 class OmniVoiceConfig(BaseModel):
     mode: Literal[
-        "local", "cit_tts", "vieneu_tts", "api", "edge_tts", "gemini_tts", "piper_tts", "openai_tts", "elevenlabs_tts", "azure_tts"
+        "local",
+        "vieneu_clone",
+        "external",
+        "cit_tts",
+        "vieneu_tts",
+        "api",
+        "edge_tts",
+        "gemini_tts",
+        "piper_tts",
+        "openai_tts",
+        "elevenlabs_tts",
+        "azure_tts",
     ] = Field(
         default=os.getenv("OMNIVOICE_MODE", "local")  # type: ignore[arg-type]
     )
@@ -517,6 +524,12 @@ class OmniVoiceConfig(BaseModel):
     azure_region: str = "southeastasia"
     azure_voice: str = "vi-VN-NamMinhNeural"
     voice_direction: str = ""
+    pronunciation: Dict[str, str] = Field(default_factory=dict)
+    aliases: Dict[str, str] = Field(default_factory=dict)
+    external_srt: Optional[str] = None
+    cit_identity: str = ""
+    cit_threads: int = Field(default=0, ge=0, le=32)
+    cit_model: str = "VieNeu-TTS v3 Turbo"
     piper_model: str = Field(default=os.getenv("PIPER_MODEL", "vi_VN-vais1000-medium"))
     model_id: str = Field(default=os.getenv("OMNIVOICE_MODEL", "k2-fsa/OmniVoice"))
     device: str = Field(default=os.getenv("OMNIVOICE_DEVICE", "auto"))
@@ -563,7 +576,7 @@ GENRE_VOICE_PROFILES: Dict[str, dict] = {
         "cit_voice": "Hải Đăng",
         "edge_voice": "vi-VN-NamMinhNeural",
         "speed": 1.14,
-        "pause_ms": 450,
+        "pause_ms": 500,
         "max_pause_ms": 800,
         "tone": "Căng thẳng, dồn dập, tốc độ nhanh gọn theo từng pha ra đòn và phản kích; ngắt nhịp dưới 0.8s.",
     },
@@ -587,9 +600,9 @@ GENRE_VOICE_PROFILES: Dict[str, dict] = {
         "cit_voice": "Adam bựa",
         "edge_voice": "vi-VN-NamMinhNeural",
         "speed": 1.12,
-        "pause_ms": 450,
+        "pause_ms": 500,
         "max_pause_ms": 850,
-        "tone": "Trẻ trung, cuốn hút, vào thẳng xung đột, nối mạch nhanh gọn; ngắt nhịp 0.45-0.85s.",
+        "tone": "Trẻ trung, cuốn hút, vào thẳng xung đột, nối mạch nhanh gọn; ngắt nhịp 0.50-0.85s.",
     },
     "mystery": {
         "cit_voice": "Thiện Minh",
@@ -611,9 +624,44 @@ GENRE_VOICE_PROFILES: Dict[str, dict] = {
         "cit_voice": "Adam bựa",
         "edge_voice": "vi-VN-NamMinhNeural",
         "speed": 1.12,
-        "pause_ms": 450,
+        "pause_ms": 500,
         "max_pause_ms": 800,
         "tone": "Linh hoạt, dí dỏm, bắt đúng nhịp tình huống hài.",
+    },
+    "fantasy": {
+        "cit_voice": "Thái Sơn",
+        "speed": 1.06,
+        "pause_ms": 560,
+        "max_pause_ms": 950,
+        "tone": "Rõ quy tắc thế giới ngay khi chi phối hành động.",
+    },
+    "drama": {
+        "cit_voice": "Ngọc Huyền",
+        "speed": 1.02,
+        "pause_ms": 630,
+        "max_pause_ms": 950,
+        "tone": "Gần gũi, theo mạch quyết định và hệ quả giữa các nhân vật.",
+    },
+    "short_drama": {
+        "cit_voice": "Ngọc Trân",
+        "speed": 1.13,
+        "pause_ms": 510,
+        "max_pause_ms": 850,
+        "tone": "Vào thẳng xung đột, chuyển nhịp theo từng lần đổi thế.",
+    },
+    "documentary": {
+        "cit_voice": "Mai Anh",
+        "speed": 1.0,
+        "pause_ms": 620,
+        "max_pause_ms": 980,
+        "tone": "Rõ sự kiện, mốc thời gian, phân biệt lời kể với điều đã xác nhận.",
+    },
+    "gaming_story": {
+        "cit_voice": "Đức Trí",
+        "speed": 1.12,
+        "pause_ms": 510,
+        "max_pause_ms": 900,
+        "tone": "Nhanh, rõ mục tiêu và kết quả từng nhiệm vụ.",
     },
     "movie_review": {
         "cit_voice": "Thiện Minh",
@@ -721,9 +769,13 @@ class ReviewConfig(BaseModel):
     whisper_model: str = "large-v3-turbo"
     source_srt: Optional[Path] = None
     generate_metadata: bool = True
+    ai_audit: bool = False
+    dialogue_lang: Literal["auto", "zh", "ja", "vi", "en", "ko"] = "auto"
     character_roster: List[Dict[str, str]] = Field(default_factory=list)
     ad_skip_mode: Literal["off", "auto", "manual"] = "auto"
     series_context: str = ""
+    perspective: str = "story"
+    focus: str = ""
     story_context: str = Field(default="", max_length=12000)
     story_url: str = Field(default="", max_length=2048)
     grounded: bool = False

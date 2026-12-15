@@ -133,11 +133,19 @@ class Recovery(unittest.TestCase):
             with self.assertRaises(ValueError):
                 validate_rows([dict(clip_indices=[1], narration_text="An kéo cửa.", **ref)], group)
 
-    @unittest.skipUnless((Path(__file__).parents[1] / "Tien_Nghich_172_bang_dung.json").is_file(), "sample 172 removed")
-    def test_board_172_valid_and_wrong_film_rejected(self):
-        data = json.loads(
-            (Path(__file__).parents[1] / "Tien_Nghich_172_bang_dung.json").read_text(encoding="utf-8-sig")
-        )
+    def test_board_valid_and_wrong_film_rejected(self):
+        # Generate a 67-row board with the same time limits, no removed sample file required.
+        data = {
+            "scenes": [
+                dict(
+                    source_file="Bản thử.mp4",
+                    source_in_ms=4000 + i * 7900,
+                    source_out_ms=529000 if i == 66 else 11500 + i * 7900,
+                    narration=f"An đọc đến trang thứ {i + 1}.",
+                )
+                for i in range(67)
+            ]
+        }
         cfg = ReviewConfig(
             input_video=self.root / ("Film_" + data["scenes"][0]["source_file"]), output_dir=self.root
         )

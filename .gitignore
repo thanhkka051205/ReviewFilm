@@ -1,10 +1,51 @@
-.env
-.venv/
+# Python & virtual environments
 __pycache__/
-output_review/
-logs/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# Bỏ qua toàn bộ mọi cấp thư mục và file trong du_an
-du_an/**
-!du_an/**/
-!du_an/**/*.txt
+# Secrets & local user settings
+.env
+.env.*
+!.env.example
+default_voice.json
+
+# Studio runtime folders, cache & logs
+du_an/
+voice_cache/
+uploads/
+logs/
+_ai_cache/
+models/
+piper_models/
+*.log
+
+# Generated media, audio & subtitle files (keep sample audio in web/)
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+*.srt
+*.zip
+!web/*.mp3
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
