@@ -557,7 +557,8 @@ async function openProject(id, restore = false) {
   const prev = cur?.id;
   cur = id ? await request("/api/project/" + id) : null;
   if (cur) queue = queue.map((p) => (p.id === id ? cur : p));
-  if (restore && cur?.settings?.writer) loadSettings(cur.settings);
+  if (restore && cur?.recovery?.compilation_settings?.writer) loadSettings(cur.recovery.compilation_settings);
+  else if (restore && cur?.settings?.writer) loadSettings(cur.settings);
   describeProfile();
   if (prev !== id) {
     idx = 0;
@@ -1014,6 +1015,9 @@ function optionsChanged() {
   vis("rangeBox", val("skip") === "manual");
   vis("visionBox", $("vision").checked);
   $("worker_count").disabled = !!val("series");
+  const condensed = ["season", "full"].includes(val("series"));
+  vis("seriesTitleBox", condensed);
+  put("seriesHint", condensed ? "Đọc dẫn chứng mọi tập → chọn tuyến sự kiện chung → viết và dựng. Thời lượng đặt tay là mục tiêu cả bản tổng hợp, không phải mỗi tập. Tệp riêng ở tập đầu. Tự xuất nháp; tối đa 20 tập." : val("series") === "continuity" ? "Viết nối tiếp theo thứ tự, xuất video riêng từng tập. Tối đa 20 tập." : val("series") === "1" ? "Nối bản review của từng tập, không cô đọng cả mùa. Tối đa 20 tập." : "Mỗi tập độc lập. Tối đa 20 tập.");
   estimate();
   ranges();
 }
@@ -1037,6 +1041,9 @@ function settings() {
     voice_model: val("voice_model"),
     voice: v,
     series: !!val("series"),
+    series_mode: val("series") === "1" ? "join" : val("series") || "independent",
+    series_order: val("series_order"),
+    series_title: val("series_title"),
     duration: val("durMode") === "auto" ? 0 : +val("duration"),
     export_srt: val("extra") ? val("extra").split(",") : [],
     translation_writer: val("writer"),
@@ -1125,7 +1132,9 @@ function loadSettings(s) {
   $("focus").value = s.focus || "";
   $("yt_lookup").checked = false;
   $("yt_ai").checked = !!s.yt_ai;
-  $("series").value = s.series ? "1" : "";
+  $("series").value = ({join:"1",continuity:"continuity",season:"season",full:"full",independent:""})[s.series_mode] ?? (s.series ? "1" : "");
+  $("series_order").value = s.series_order === "queue" ? "queue" : "name";
+  $("series_title").value = s.series_title || "";
   $("tempo").value = val("speed");
   $("extra").value = s.export_srt?.join(",") || "";
   if (!$("extra").value) $("extra").value = s.export_srt?.[0] || "";
@@ -1303,7 +1312,7 @@ async function watch(id) {
         renderRescue();
         location.hash = "studio";
         $("rescue").scrollIntoView({ block: "center" });
-        if ($("strict").checked && cur.script_review_pending && reviewItems("script").length) openManualReviewModal("script",55);
+        if (cur.recovery?.stage !== "Tổng hợp" && $("strict").checked && cur.script_review_pending && reviewItems("script").length) openManualReviewModal("script",55);
         return;
       }
     }
@@ -1317,6 +1326,12 @@ async function watch(id) {
       );
     if(j.action==="youtube") $("publish72").scrollIntoView({block:"nearest"});
     if(j.action==="voice_srt") $("source72").scrollIntoView({block:"nearest"});
+    if (["season","full"].includes(j.series_mode)) {
+      toast(j.message || row.message);
+      if (j.action === "auto") $("outputs").scrollIntoView({block:"nearest"});
+      else $("outputs").scrollIntoView({block:"nearest"});
+      return;
+    }
     if (d.preview) {
       if (j.action === "frame") {
         movie(d.preview + "?v=" + Date.now(), d.hint);
@@ -1368,9 +1383,11 @@ async function run(action, resuming = false, board = null) {
   const season72 = action === "season72";
   if(season72) {
     if(manual || queue.length<2) throw Error("Chọn AI viết lời và ít nhất 2 tập.");
-    if(!await askConfirm({title:"Viết kịch bản cả mùa",confirmText:"Viết theo thứ tự tập",
-      message:"Sẽ thay kịch bản và timeline của các tập đã chọn. Không tạo giọng hoặc dựng video.",
-      details:[["Số tập",String(queue.length)]]})) return;
+    optionsChanged();
+    const condensed = ["season","full"].includes(val("series"));
+    if(!await askConfirm({title:"Viết kịch bản nhiều tập",confirmText:"Viết kịch bản",
+      message:condensed ? "Chọn sự kiện chính xuyên suốt các tập, lưu một kịch bản tổng hợp riêng. Không thay kịch bản tập lẻ, chưa tạo giọng." : "Viết nối tiếp và thay kịch bản của các tập đã chọn. Không tạo giọng hoặc dựng video.",
+      details:[["Số tập",String(queue.length)],["Thứ tự",val("series_order")==="queue" ? "Danh sách đã thêm" : "Tên tập"]]})) return;
     action = "script";
   }
   const reuse = action === "keepRecording";
@@ -1381,12 +1398,15 @@ async function run(action, resuming = false, board = null) {
     throw Error("Bấm Lưu lời đã sửa trước khi chạy tiếp.");
   let s = payload();
   if(reuse) s.use_saved_timing = true;
+  const compilation = (action === "auto" || season72 || resuming) && ["season","full"].includes(s.series_mode) && (queue.length > 1 || resuming);
+  if(compilation && (!s.vision || s.edit_profile !== "lucia_story_v1")) throw Error("Tổng hợp mùa/trọn bộ cần preset Mẫu review anime TikTok và bật Đọc hình AI.");
+  if(compilation && action === "auto" && !resuming && !await askConfirm({title:"Tổng hợp một video nhiều tập",confirmText:"Chọn sự kiện & dựng",message:"Sẽ đọc dẫn chứng mọi tập, viết một mạch kể, tạo giọng và xuất bản nháp riêng. Không ghi đè lời/timeline tập lẻ. Dịch vụ AI/TTS có thể tính phí theo thiết lập.",details:[["Số tập",String(queue.length)],["Thứ tự",s.series_order==="queue"?"Danh sách đã thêm":"Tên tập"],["Thời lượng",s.duration?`${s.duration} phút (mục tiêu mềm cả bộ)`:"Auto"]]})) return;
   if(action==="voice_srt") s.audio_track = Math.max(0,Number(val("audio_track"))-1);
   s.yt_lookup = $("yt_lookup").checked;
   if(action==="youtube" && s.yt_ai) s.writer=val("writer");
   if (
     action == "auto" &&
-    !resuming &&
+    !resuming && !compilation &&
     queue.some((x) => x.draft?.length) &&
     !(await askConfirm({
       title: "Viết lại kịch bản & dựng mới",
@@ -1464,8 +1484,9 @@ async function run(action, resuming = false, board = null) {
       $("screen").getAttribute("src") === encodeURI(cur.source)
         ? $("screen").currentTime || 0
         : 0;
-  if(season72) s.series = true;
   s.ids = action == "auto" || season72 ? queue.map((p) => p.id) : [cur.id];
+  if(!resuming && (!['auto','script'].includes(action) || s.ids.length===1)) {s.series_mode="independent";s.series=false;}
+  if(season72) s.series = s.series_mode !== "independent";
   if (resuming) {
     if (!cur.recovery) throw Error("Mở lại dự án đang tạm dừng.");
     s.ids = cur.recovery.ids;
@@ -1729,7 +1750,7 @@ function renderRescue() {
   put("rescueTitle", cur.name + " · Đã tạm dừng");
   const needsApproval = !!($("strict").checked && (cur.script_review_pending || cur.review_pending));
   const autoReviewResume = canResumeAutomaticReview(r);
-  const advice = autoReviewResume ? "Chọn Tiếp tục xuất tự động (bản nháp) để bỏ chặn duyệt thủ công; giữ lời và WAV đã lưu nếu còn khớp. Cảnh chưa xác minh vẫn mang cảnh báo. Hoặc tiếp tục duyệt nếu bạn muốn." : r.stage === "Căn hình" ? "Chỉ sửa câu có mốc hình không đủ như thông báo trên. Không cần duyệt các cảnh khác." : needsApproval
+  const advice = r.stage === "Tổng hợp" ? "Tiếp tục bản tổng hợp riêng; dùng lại dẫn chứng, kế hoạch và WAV còn khớp. Không ghi đè dự án tập lẻ." : autoReviewResume ? "Chọn Tiếp tục xuất tự động (bản nháp) để bỏ chặn duyệt thủ công; giữ lời và WAV đã lưu nếu còn khớp. Cảnh chưa xác minh vẫn mang cảnh báo. Hoặc tiếp tục duyệt nếu bạn muốn." : r.stage === "Căn hình" ? "Chỉ sửa câu có mốc hình không đủ như thông báo trên. Không cần duyệt các cảnh khác." : needsApproval
     ? "Kiểm tra và xác nhận các câu hoặc cảnh cần duyệt trước khi tiếp tục. Không cần đổi giọng."
     : voice
     ? "Đã có kịch bản. Giữ nguyên giọng để dùng lại câu đã đọc, hoặc đổi sang Piper để đọc lại toàn bài."
@@ -1754,7 +1775,7 @@ function renderRescue() {
         : "Tiếp tục viết",
   );
   vis("resumeAutomaticReview", autoReviewResume);
-  vis("resumeLatest", !autoReviewResume && !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
+  vis("resumeLatest", r.stage !== "Tổng hợp" && !autoReviewResume && !voice && !manual && val("writer")==="gemini" && ["script","auto"].includes(r.action));
   vis("switchLocal", !needsApproval && voice && val("voice_provider") !== "piper_tts");
   const logBox = $("rescueLogBox");
   const logPre = $("rescueLogPre");
@@ -1818,7 +1839,7 @@ function updateReferenceUI(reset = false) {
   const g = data?.reference_genres?.[val("genre")];
   const advice = g ? ` Nhịp hình gợi ý ${g.target_shot_sec_advisory}s, không ép mọi cảnh. ${g.editorial_rule_vi}` : "";
   put("referenceInfo", active
-    ? "Mẫu review anime TikTok 7.29: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
+    ? "Mẫu review anime TikTok 7.30: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
     : "Giữ hành vi cũ của v7.17. Các tùy chọn hiệu ứng và nhịp nghỉ được mở lại.");
 }
 function bind() {
@@ -1881,7 +1902,7 @@ function bind() {
   $("grounded").onchange = describeProfile;
   $("profile").onchange = applyProfile;
   click("setupPiper", () => downloadPiper("setupPiper"));
-  click("resumeJob", () => $("strict").checked && cur?.script_review_pending && reviewItems("script").length ? openManualReviewModal("script",55) : run(cur.recovery.action, true));
+  click("resumeJob", () => cur?.recovery?.stage !== "Tổng hợp" && $("strict").checked && cur?.script_review_pending && reviewItems("script").length ? openManualReviewModal("script",55) : run(cur.recovery.action, true));
   click("resumeAutomaticReview", resumeAutomaticReview);
   click("resumeLatest", () => {
     $("model_policy").value = "latest";
@@ -2246,7 +2267,7 @@ function bind() {
         toast("Đã chọn " + $("voiceName").textContent);
       }),
   );
-  for (let k of ["durMode", "skip", "crop", "vision", "series"])
+  for (let k of ["durMode", "skip", "crop", "vision", "series", "series_order"])
     $(k).onchange = optionsChanged;
   all("input[type=range]").forEach(
     (el) =>

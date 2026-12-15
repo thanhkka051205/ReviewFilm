@@ -1,4 +1,6 @@
-# Review Studio 7.29 — Mẫu review anime TikTok
+# Review Studio 7.30 — Mẫu review anime TikTok
+
+**V7.30:** Xem `HUONG_DAN_NANG_CAP_7_30.md`. Review từng tập, nối tiếp, tổng hợp cô đọng cả mùa/trọn bộ theo sự kiện và giữ chế độ ghép bộ cũ. Tối đa 20 tập/lượt; mốc nguồn riêng, kịch bản tổng hợp không ghi đè tập lẻ. Đã tích hợp Hotfix Auto v7.29.
 
 **V7.29:** Xem `HUONG_DAN_NANG_CAP_7_29.md`. Mạch sự kiện, lời kể theo đoạn, TTS liên tục trong giới hạn bộ giọng, căn mốc từ dẫn chứng, báo cáo giọng và kiểm tra nội dung. Muốn áp dụng cách viết mới cho dự án cũ, sao lưu rồi tạo lại kịch bản và giọng; giữ cache hình/thoại.
 

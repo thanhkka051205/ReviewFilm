@@ -1,3 +1,7 @@
+# Kiểm thử 7.30
+
+239 mục chạy toàn bộ: 235 đạt, 4 skip (3 SDK Gemini, 1 clone CPU cũ), 0 failure/error. 7 test mới đạt; FFmpeg thực trên ba nguồn tổng hợp, chọn tập 1 và 3, kiểm tra SRT/CSV, không thay lời gốc; AI/TTS giả lập. Node --check và import Python đạt. Chưa chạy Windows/UI thật hay cả mùa bằng API thật. Xem KIEM_THU_7_30.log.
+
 # Kiểm thử 7.29
 
 232 mục chạy toàn bộ trên mã cuối: 228 đạt, 4 skip (3 thiếu SDK Google, 1 clone CPU đời cũ), 0 failure/error. 11 test mới đạt. Python/JS syntax đạt. Log `KIEM_THU_7_29.log`. Bài thử FFmpeg thực dùng video và WAV tổng hợp; AI/TTS giả lập. Phim Frieren thật được quét hình học: 80 khoảng hình, 66 cửa sổ, 27 vùng ứng viên khi giả định đủ dữ kiện. Chưa chạy AI/TTS/ASR thật hoặc Windows.

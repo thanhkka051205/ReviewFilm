@@ -1451,7 +1451,8 @@ def generate_review_script(
     transcript: Optional[List[dict]] = None,
     visual_descriptions: Optional[Dict[int, str]] = None,
     cancel_event: Optional[threading.Event] = None,
-) -> ReviewScript:
+    *, catalog_only: bool = False,
+) -> ReviewScript | dict:
     """Generate chronological, evidence-grounded narration and clip assignments."""
     if transcript is None:
         transcript, _ = load_source_dialogue(cfg, cancel_event)
@@ -1474,7 +1475,7 @@ def generate_review_script(
     if not clips:
         raise ValueError("Không còn cảnh để kể. Kiểm tra lại các vùng loại trừ.")
     from story_engine729 import enabled as event_enabled, group_windows, word_budget
-    event_mode = event_enabled(cfg)
+    event_mode = catalog_only or event_enabled(cfg)
     event_members = {}
     if event_mode:
         old_count = len(clips)
@@ -1539,6 +1540,13 @@ def generate_review_script(
         json.dumps({str(c["clip_index"]): c for c in clip_summaries}, ensure_ascii=False),
         encoding="utf-8",
     )
+    if catalog_only:
+        # Source evidence only: do not write a full episode recap or call lore/critic.
+        usable = [c for c in clip_summaries if "[CONFLICT]" not in c["visual_description"].upper()
+                  and (c["visual_description"] or c["dialogue_context"])]
+        if not usable:
+            raise quota.ScriptPause("Đọc hình", "Không còn vùng có căn cứ để tổng hợp mùa.")
+        return {"events": usable, "excluded": [c["clip_index"] for c in clip_summaries if c not in usable]}
     eff_speed = max(0.75, min(1.6, float(cfg.omnivoice.speed or 1.12)))
     lore_context = ""
     if cfg.llm.enable_web_search:

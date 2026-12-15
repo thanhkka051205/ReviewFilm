@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#f7f7fb" />
-    <title>Review Studio 7.29 | Story Edit</title>
+    <title>Review Studio 7.30 | Story Edit</title>
     <link rel="stylesheet" href="/web/studio.css?v=722" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.29</b></a
+          Studio <b>7.30</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -209,21 +209,18 @@
               </details>
               <div class="links" id="source72"></div>
               <div hidden id="batch" class="pair separated">
-                <button id="season72" class="soft run">Chỉ viết kịch bản cả mùa</button>
-                <p class="hint">Theo thứ tự tên tập, tối đa 20 tập. Tệp TXT chung nằm ở tập đầu.</p>
-                <label
-                  >Cách xử lý<select id="series">
-                    <option value="">Từng phim riêng</option>
-                    <option value="1">Ghép bộ theo tên tập</option>
-                  </select></label
-                ><label
-                  >Phim chạy đồng thời<input
-                    id="worker_count"
-                    type="number"
-                    value="1"
-                    min="1"
-                    max="20"
-                /></label>
+                <label>Cách xử lý nhiều tập<select id="series">
+                    <option value="">Review từng tập riêng</option>
+                    <option value="continuity">Review nối tiếp nhiều tập</option>
+                    <option value="season">Review cả mùa (Season 1/2/3)</option>
+                    <option value="full">Review trọn bộ nhiều mùa</option>
+                    <option value="1">Ghép bộ cũ (nối các video tập lẻ)</option>
+                  </select></label>
+                <label>Thứ tự nguồn<select id="series_order"><option value="name">Theo tên S01E01, Tập 01...</option><option value="queue">Theo thứ tự danh sách đã thêm</option></select></label>
+                <label id="seriesTitleBox" hidden>Tên bản tổng hợp<input id="series_title" maxlength="100" placeholder="Ví dụ: Frieren - Season 1"></label>
+                <label>Phim chạy đồng thời<input id="worker_count" type="number" value="1" min="1" max="20" /></label>
+                <button id="season72" class="soft run">Chỉ viết kịch bản theo chế độ đã chọn</button>
+                <p class="hint" id="seriesHint">Tối đa 20 tập. Kiểm tra đúng thứ tự trước khi chạy.</p>
               </div>
             </article>
             <article class="card">
@@ -1487,6 +1484,6 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <button id="mrApproveAllResume" class="primary" type="button">Duyệt tất cả &amp; Chạy tiếp</button>
       </div>
     </dialog>
-    <script src="/web/studio.js?v=7291"></script>
+    <script src="/web/studio.js?v=730"></script>
   </body>
 </html>

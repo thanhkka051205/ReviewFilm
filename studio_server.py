@@ -85,7 +85,7 @@ jobs = {}
 locked = set()
 mutex = threading.RLock()
 PUBLIC_SETTINGS = set(
-    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
+    "edit_profile review_policy review_policy_version perspective focus audio_track yt_ai writer model_policy billing_mode free_project_confirmed model vision vision_model backup_model search_names name_map ai_audit translation_writer dialogue_lang cit_threads take take_srt genre style characters story_context story_url grounded source_audio title duration whisper speed pause voice_provider voice_model voice direction emotion region resize ratio fps color crop top bottom cropfit music_volume music lang language export_srt burn intro outro zoom skip ranges worker_count series series_mode series_order series_title strict metadata sharp reference_text consent maxclip gap audio blocking economy ai_rpm tts_rpm retries".split()
 )
 
 
@@ -154,6 +154,16 @@ def update(p, **kw):
         data.update(kw, updated=time.time())
         write_json(p / "state.json", data)
         return data
+
+
+def display_state(p):
+    """Expose compilation outputs/recovery without overwriting the episode's own state."""
+    d = state(p)
+    if d.get("compilation_recovery"):
+        d["recovery"] = d["compilation_recovery"]
+    if d.get("compilation_files"):
+        d["combined"] = list({x["url"]: x for x in [*(d.get("combined") or []), *d["compilation_files"]]}.values())
+    return d
 
 
 def storage():
@@ -322,9 +332,9 @@ def limit(n, default, maximum=600):
 @app.get("/api/init")
 def init():
     storage()
-    items = [state(p) for p in ROOT.iterdir() if (p / "state.json").is_file()]
+    items = [display_state(p) for p in ROOT.iterdir() if (p / "state.json").is_file()]
     return dict(
-        version="7.29",
+        version="7.30",
         **catalog(),
         defaults=defaults(),
         genres=LABELS,
@@ -709,7 +719,7 @@ def _review_lines(p, sc):
 
 
 def project(p):
-    d = state(p)
+    d = display_state(p)
     data = read(p / "script.json")
     if data:
         sc = ReviewScript.from_dict(data)
@@ -853,7 +863,7 @@ def draft(p, sc):
     update(p, draft=saved(p, docs), stage="Có kịch bản", spans=[], files=[], combined=[])
 
 
-def new_script(p, s, cfg, cb, stop, context):
+def new_script(p, s, cfg, cb, stop, context, *, collect_dir=None):
     if s.get("board") is not None:
         from board_import import read_board
 
@@ -1001,7 +1011,14 @@ def new_script(p, s, cfg, cb, stop, context):
                 transcript=transcript,
                 visual_descriptions=visuals,
                 cancel_event=stop,
+                **({"catalog_only": True} if collect_dir is not None else {}),
             )
+            if collect_dir is not None:
+                check_cancelled(stop)
+                collect_dir.mkdir(parents=True, exist_ok=True)
+                for file in temp.glob("*.json"):
+                    file.replace(collect_dir / file.name)
+                return {**sc, "source_kind": source_kind}
             import hashlib
 
             sc.notes["source_kind"] = source_kind
@@ -1568,6 +1585,17 @@ def result(j):
 
 
 def work(j, s):
+    if j.get("series_mode") in ("season", "full"):
+        from season_review730 import run_compilation
+        try:
+            run_compilation(j, s)
+        except Exception as exc:
+            j["error"] = safe_error(exc)
+        finally:
+            with mutex:
+                locked.difference_update(j["ids"])
+                j["done"] = True
+        return
     ids = j["ids"]
     series = j["series"]
     memory = {"cast": {}}
@@ -1639,7 +1667,7 @@ def work(j, s):
                     opts, p / "_ai_cache", j["stop"], lambda text: row.update(message=text), blocked
                 ) as runtime:
                     runtime.meter = clock
-                    quota.progress("Studio 7.29 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn")
+                    quota.progress("Studio 7.30 · Gemini tối đa 3.6 · Mạch sự kiện · TTS theo đoạn")
                     previous = before.get("settings") or {}
                     if (opts.get("resume") and before.get("recovery")
                         and previous.get("writer") == opts.get("writer") == "gemini"):
@@ -1691,6 +1719,8 @@ def work(j, s):
                     ids=ids,
                     group=active_group,
                     series=series,
+                    series_mode=j.get("series_mode", "join" if series else "independent"),
+                    series_order=j.get("series_order", "name"),
                     wait=exc.wait,
                     at=time.time(),
                     stage=exc.stage,
@@ -1718,6 +1748,8 @@ def work(j, s):
                     ids=ids,
                     group=active_group,
                     series=series,
+                    series_mode=j.get("series_mode", "join" if series else "independent"),
+                    series_order=j.get("series_order", "name"),
                     wait=0,
                     at=time.time(),
                     stage="Giọng đọc",
@@ -1758,6 +1790,16 @@ def work(j, s):
                     update(first, combined=j["combined"])
                     j["message"] = "Đã lưu kịch bản cả mùa ở dự án tập đầu. Chưa tạo giọng."
                     return
+                if j.get("series_mode") == "continuity":
+                    first = folder(ids[0])
+                    doc = first / "Kich_ban_noi_tiep.txt"
+                    tmp = doc.with_suffix(".part")
+                    tmp.write_text("\n\n".join(prose(ReviewScript.from_dict(read(folder(pid)/"script.json"))) for pid in ids), encoding="utf-8-sig")
+                    tmp.replace(doc)
+                    j["combined"] = saved(first, [doc])
+                    update(first, combined=j["combined"])
+                    j["message"] = "Đã dựng từng tập riêng, giữ mạch truyện xuyên tập."
+                    return
                 j["message"] = "Đang ghép bộ và cộng dồn thời gian phụ đề"
                 episodes = [
                     (folder(pid) / r["data"]["film"], folder(pid) / r["data"]["srt"])
@@ -1788,6 +1830,8 @@ def work(j, s):
 @app.post("/api/run/{action}")
 def run(action: str, s: dict):
     ids = s.pop("ids", [])
+    from season_review730 import normalize_mode, episode_order
+    mode = normalize_mode(s)
     if action not in (
         "script",
         "lines",
@@ -1808,9 +1852,17 @@ def run(action: str, s: dict):
         raise ValueError("Chọn tác vụ hợp lệ.")
     if not isinstance(ids, list) or not 1 <= len(ids) <= 20 or len(set(ids)) != len(ids):
         raise ValueError("Chọn từ 1 đến 20 phim khác nhau.")
+    if not s.get("resume") and len(ids) == 1 and action not in ("auto", "script"):
+        mode = "independent"
+    if mode in ("season", "full") and (len(ids) < 2 or action not in ("auto", "script")):
+        raise ValueError("Tổng hợp mùa/trọn bộ cần ít nhất 2 tập và tác vụ Chạy tự động hoặc Chỉ viết kịch bản.")
+    if mode in ("season", "full") and (s.get("writer") == "manual" or s.get("board") is not None):
+        raise ValueError("Tổng hợp cần AI đọc dẫn chứng. Không dùng lời nhập tay hoặc bảng dựng một tập.")
+    if mode in ("season", "full") and (s.get("edit_profile") != "lucia_story_v1" or not s.get("vision")):
+        raise ValueError("Tổng hợp mùa/trọn bộ cần Mẫu review anime TikTok và bật Đọc hình AI.")
     if len(ids) > 1 and action=="auto" and s.get("voice_provider") == "external":
         raise ValueError("Mỗi bản thu chỉ ghép với một tập. Chọn riêng tập tương ứng.")
-    if len(ids) > 1 and (not (action=="auto" or (action=="script" and s.get("series"))) or s.get("writer") == "manual"):
+    if len(ids) > 1 and (action not in ("auto", "script") or s.get("writer") == "manual"):
         raise ValueError("Chọn AI viết kịch bản khi chạy nhiều phim.")
     for key, default, maximum in (
         ("ai_rpm", 15, 600),
@@ -1823,20 +1875,30 @@ def run(action: str, s: dict):
         raise ValueError("Chọn một phim và chế độ nhập lời để nhập bảng dựng.")
     group = uuid4().hex
     if s.get("resume"):
-        recs = [state(folder(pid)).get("recovery") or {} for pid in ids]
+        recs = []
+        for pid in ids:
+            d = state(folder(pid))
+            keys = ("compilation_recovery",) if mode in ("season", "full") else ("recovery", "compilation_recovery")
+            recs.extend(d.get(key) or {} for key in keys)
         rec = next((r for r in recs if r.get("action") == action and set(r.get("ids", [])) == set(ids)), None)
         if not rec:
             raise ValueError("Lượt cần tiếp tục đã thay đổi. Mở lại dự án để kiểm tra.")
         ids = list(rec["ids"])
         group = rec["group"]
         s["series"] = rec["series"]
-    series = bool(len(ids) > 1 and s.get("series"))
-    if series:
-        ids.sort(
-            key=lambda x: [
-                int(v) if v.isdigit() else v.casefold() for v in re.split(r"(\d+)", state(folder(x))["name"])
-            ]
-        )
+        mode = rec.get("series_mode", "join" if rec["series"] else "independent")
+        s["series_order"] = rec.get("series_order", "name")
+        if rec.get("series_title") is not None:
+            s["series_title"] = rec["series_title"]
+    series = bool(len(ids) > 1 and mode != "independent")
+    order = s.get("series_order", "name")
+    if order not in ("name", "queue"):
+        raise ValueError("Thứ tự tập không hợp lệ.")
+    if series and not s.get("resume") and order == "name":
+        ids = sorted(ids, key=lambda x: episode_order(state(folder(x))["name"]))
+    s.update(series=series, series_mode=mode, series_order=order)
+    if mode in ("season", "full") and (len(ids) < 2 or action not in ("script", "auto") or s.get("writer") == "manual" or s.get("edit_profile") != "lucia_story_v1" or not s.get("vision")):
+        raise ValueError("Tiếp tục tổng hợp cần đúng danh sách tập, AI và preset anime có đọc hình.")
     rows = [dict(name=state(folder(pid))["name"], message="Đang chờ", percent=0) for pid in ids]
     with mutex:
         if any(not job["done"] for job in _install_jobs.values()):
@@ -1854,6 +1916,8 @@ def run(action: str, s: dict):
             action=action,
             ids=ids,
             series=series,
+            series_mode=mode,
+            series_order=order,
             started_at=time.time(),
             stop=threading.Event(),
             rows=rows,
@@ -2507,7 +2571,7 @@ def launch():
                 if not ip.startswith("127."):
                     print(f"Trên điện thoại mở http://{ip}:{port}")
     url = f"http://127.0.0.1:{port}"
-    print("Review Studio 7.29 ·", url)
+    print("Review Studio 7.30 ·", url)
     print("Program directory:", BASE)
     print("Gemini review <= 3.6; compact sentence repair enabled")
     if not a.no_browser:

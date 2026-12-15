@@ -63,7 +63,7 @@ class ReviewDialogTests(unittest.TestCase):
             layout.assert_not_called()
     def test_script_loaded_after_dialog(self):
         html=self.client.get('/').text
-        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v=729'))
-        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v=729'))
+        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v=730'))
+        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v=730'))
 
 if __name__=='__main__': unittest.main()

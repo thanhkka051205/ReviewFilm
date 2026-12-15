@@ -256,12 +256,13 @@ def deliver_documents(base, script, evidence, *, source="", timeline=None, spans
     return [str(a), str(b), str(c)]
 
 
-def series_documents(output, episodes, durations):
+def series_documents(output, episodes, durations, *, episode_numbers=None):
     _, b, c = document_paths(output)
     cursor = 0.0
     rows = []
     checks = []
-    for idx, ((movie, _), duration) in enumerate(zip(episodes, durations), 1):
+    for pos, ((movie, _), duration) in enumerate(zip(episodes, durations), 1):
+        idx = episode_numbers[pos-1] if episode_numbers else pos
         _, table, report = document_paths(movie)
         if not (table.exists() and report.exists()):
             return []
