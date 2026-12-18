@@ -1,3 +1,0 @@
-PitchMind AI Pro V7.1
-Doc README_V7_1.md truoc khi cai dat hoac cap nhat.
-Sao luu du lieu cu. Giu nguyen .env va data/database/pitchmind.db.
