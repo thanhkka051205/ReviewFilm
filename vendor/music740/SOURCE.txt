@@ -1,4 +1,0 @@
-k2-fsa / sherpa-onnx-zipformer-small-audio-tagging-2024-04-15
-Original INT8 weights, labels and README, unmodified. Apache-2.0 per upstream README.
-https://github.com/k2-fsa/sherpa-onnx/releases/download/audio-tagging-models/sherpa-onnx-zipformer-small-audio-tagging-2024-04-15.tar.bz2
-SHA256 archive 07e2fafcdcbc461f2816188d9b0bbafced12584030cf67d5652e549ef256a2c6

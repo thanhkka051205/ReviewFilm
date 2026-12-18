@@ -1,38 +1,74 @@
-# Dependencies
-node_modules/
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+.venv_omnivoice/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.ser
+*.md
+*.txt
 
-# Build artifacts
-dist/
-dist-ssr/
-*.tsbuildinfo
-
-# Project Memory (Strict Rule)
-.project-memory/
-
-# Environment variables
+# Secrets & local user settings
 .env
-*.local
+.env.*
+!.env.example
+default_voice.json
 
-# System & Scratch files
+# Studio runtime folders, cache & logs
+du_an/
+voice_cache/
+uploads/
+logs/
+_ai_cache/
+models/
+piper_models/
+*.log
+
+# Generated media, audio & subtitle files (keep sample audio in web/)
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.flac
+*.srt
+*.zip
+!web/*.mp3
+
+# OS & IDE files
 .DS_Store
 Thumbs.db
-~$*
-scratch/
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
 
+voicebox_local/
+
+.venv_vibevoice/
+.venv*/ 
 .venv*/
 venv*/
 __pycache__/
+*.pyc
+logs/
+temp/
 *.log
-*.mp4
-*.mp3
-*.onnx
-*.db*
-vendor/music740/win312/
-vendor/ocr742/win/
-vendor/translation739/download_cache/
-vendor/translation739/m2m100_418M/
-voicebox_local/runtime/
-.vscode/
-du_an/
-.vscode/
-du_an/
+models/
+media/
+vendor/
+*.bin
+*.safetensors
+*.pt
+*.pth

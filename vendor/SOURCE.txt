@@ -1,6 +1,0 @@
-Python core built from the unmodified sources of CIT Voice Studio
-https://github.com/Cuongyd196/cit-voice-studio/tree/40bd72ccea8e7d78aacce83789980382f85a1120
-Build command: uv build --wheel
-voice_catalog.json extracts preset metadata from the bundled wheel for the selector.
-The desktop application, its brand assets and model weights are not included.
-See LICENSE and NOTICE for attribution. THIRD-PARTY-NOTICES.md refers to the upstream distribution.

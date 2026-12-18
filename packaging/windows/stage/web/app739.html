@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#10131d">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="Review Studio — Không gian dựng review, thuyết minh, Vietsub và chép phụ đề trên PC và Android.">
+    <title>Review Studio</title>
+    <link rel="icon" href="/web/app739.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/web/app739.css?v=740_1">
+    <script src="/web/app739.js?v=744" defer></script>
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Đến nội dung</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="brand" href="#home" data-screen="home" aria-label="Review Studio, trang chủ">
+          <img src="/web/app739.svg" alt="" width="38" height="38">
+          <span>review<span class="brand-light">studio</span><small>PHÒNG DỰNG ĐA NĂNG</small></span>
+        </a>
+        <button class="button primary new-project" data-action="new"><span data-icon="plus"></span>Tạo dự án mới</button>
+        <span class="nav-label">CHỨC NĂNG CHÍNH</span>
+        <nav class="desktop-nav">
+          <button data-screen="home" class="nav-item active"><span data-icon="home"></span><span>Tổng quan</span></button>
+          <button data-screen="projects" class="nav-item"><span data-icon="folder"></span><span>Dự án</span><span id="projectCount" class="nav-count">0</span></button>
+          <button data-screen="voice" class="nav-item"><span data-icon="mic"></span><span>Giọng đọc</span></button>
+          <button data-screen="ai" class="nav-item"><span data-icon="spark"></span><span>Kết nối AI</span></button>
+          <button data-screen="queue" class="nav-item"><span data-icon="queue"></span><span>Tiến trình</span><span id="jobCount" class="nav-count" hidden>0</span></button>
+          <button data-screen="settings" class="nav-item"><span data-icon="settings"></span><span>Cài đặt &amp; Công cụ</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="engine-status"><span class="status-dot"></span><div>Xử lý trên PC<small id="sidebarCpu">Đang kết nối…</small></div><span data-icon="chip"></span></div>
+          <a class="classic-link" href="/"><span data-icon="home"></span>← Về Bàn dựng 7.45</a>
+          <a class="classic-link" href="/classic"><span data-icon="sliders"></span>Giao diện Classic</a>
+          <div class="version">REVIEW STUDIO <span id="versionLabel">7.45</span></div>
+        </div>
+      </aside>
+
+      <div class="main-shell">
+        <header class="app-bar">
+          <a class="mobile-brand" href="#home" data-screen="home" aria-label="Trang chủ"><img src="/web/app739.svg" alt="" width="30" height="30"><span>reviewstudio</span></a>
+          <div id="breadcrumb" class="breadcrumb"><span>Không gian làm việc</span><span data-icon="chevron"></span><strong>Tổng quan</strong></div>
+          <div class="bar-actions"><span id="connectionBadge" class="pill muted"><span class="status-dot"></span>Đang kết nối</span><button class="icon-button" data-action="refresh" aria-label="Làm mới dữ liệu" title="Làm mới dữ liệu"><span data-icon="refresh"></span></button></div>
+        </header>
+
+        <main id="main" tabindex="-1">
+          <div id="globalError" class="alert error" role="alert" hidden></div>
+          <section id="screenHome" class="screen" aria-labelledby="homeTitle"></section>
+          <section id="screenProjects" class="screen" aria-labelledby="projectsTitle" hidden></section>
+          <section id="screenWorkspace" class="screen workspace-screen" aria-labelledby="workspaceTitle" hidden></section>
+          <section id="screenVoice" class="screen" aria-labelledby="voiceTitle" hidden></section>
+          <section id="screenAi" class="screen" aria-labelledby="aiTitle" hidden></section>
+          <section id="screenQueue" class="screen" aria-labelledby="queueTitle" hidden></section>
+          <section id="screenSettings" class="screen" aria-labelledby="settingsTitle" hidden></section>
+          <noscript><div class="alert error">Bật JavaScript để sử dụng trình biên tập.</div></noscript>
+        </main>
+
+        <footer id="saveDock" class="save-dock" hidden>
+          <div class="save-state"><span id="saveIcon" data-icon="check"></span><div><strong id="saveStatus">Đã lưu</strong><small id="saveDetail">Thiết lập của dự án</small></div></div>
+          <div class="save-actions"><button class="button secondary" data-action="save-all" id="saveAllButton"><span data-icon="save"></span><span>Lưu tất cả</span></button><button class="button primary" data-action="primary" id="primaryAction"><span data-icon="play"></span><span>Tiếp tục</span></button></div>
+        </footer>
+      </div>
+    </div>
+
+    <nav class="mobile-nav" aria-label="Điều hướng di động">
+      <button data-screen="home" class="active"><span data-icon="home"></span><span>Tổng quan</span></button>
+      <button data-screen="projects"><span data-icon="folder"></span><span>Dự án</span></button>
+      <button data-screen="voice"><span data-icon="mic"></span><span>Giọng đọc</span></button>
+      <button data-screen="ai"><span data-icon="spark"></span><span>AI</span></button>
+      <button data-screen="queue"><span data-icon="queue"></span><span>Tiến trình<span id="mobileJobDot" hidden> •</span></span></button>
+      <button data-screen="settings"><span data-icon="settings"></span><span>Cài đặt</span></button>
+    </nav>
+
+    <dialog id="createDialog" class="modal create-modal" aria-labelledby="createTitle">
+      <form method="dialog" class="modal-close-form"><button class="icon-button" aria-label="Đóng"><span data-icon="close"></span></button></form>
+      <div class="eyebrow">DỰ ÁN MỚI</div><h2 id="createTitle">Bạn muốn làm gì với video?</h2>
+      <div id="createModes" class="create-modes"></div>
+      <div class="modal-foot"><span id="uploadHint">Chọn video từ thiết bị.</span><button id="chooseMedia" class="button primary" data-action="choose-media"><span data-icon="upload"></span>Chọn tệp nguồn</button></div>
+      <div id="uploadProgress" class="upload-progress" role="status" hidden><progress max="100" value="0"></progress><span></span></div>
+    </dialog>
+
+    <dialog id="confirmDialog" class="modal confirm-modal" aria-labelledby="confirmTitle">
+      <div class="confirm-symbol" data-icon="info"></div><h2 id="confirmTitle">Xác nhận</h2><p id="confirmMessage"></p>
+      <div id="confirmButtons" class="confirm-buttons"></div>
+    </dialog>
+
+    <dialog id="detailDialog" class="modal detail-modal" aria-labelledby="detailTitle">
+      <form method="dialog" class="modal-close-form"><button class="icon-button" aria-label="Đóng"><span data-icon="close"></span></button></form>
+      <h2 id="detailTitle">Chi tiết</h2><div id="detailContent"></div>
+    </dialog>
+
+    <input id="mediaInput" class="visually-hidden" type="file" accept="video/*,.mkv,.avi,.m4v" tabindex="-1">
+    <input id="replaceMediaInput" class="visually-hidden" type="file" accept="video/*,audio/*,.mkv,.avi,.m4v,.wav,.mp3,.m4a" tabindex="-1">
+    <input id="subtitleInput" class="visually-hidden" type="file" accept=".srt,.vtt,.ass,.ssa" tabindex="-1">
+    <input id="voiceInput" class="visually-hidden" type="file" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg,.webm" tabindex="-1">
+    <input id="segmentVoiceInput" class="visually-hidden" type="file" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg,.webm" tabindex="-1">
+    <input id="musicInput" class="visually-hidden" type="file" accept=".wav,.mp3,.m4a,.aac,.flac,.ogg" tabindex="-1">
+    <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="false"></div>
+  </body>
+</html>
