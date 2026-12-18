@@ -1,5 +1,5 @@
 #define AppName "Auto Review Studio"
-#define AppVersion "7.31"
+#define AppVersion "7.39"
 [Setup]
 AppId=ReviewStudioLocal
 AppName={#AppName}
@@ -8,7 +8,7 @@ DefaultDirName={localappdata}\ReviewStudio
 DefaultGroupName=Review Studio
 PrivilegesRequired=lowest
 OutputDir=output
-OutputBaseFilename=ReviewStudio_7_31_Setup
+OutputBaseFilename=ReviewStudio_7_39_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

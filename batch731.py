@@ -14,7 +14,8 @@ def workers(settings, count):
         requested = int(settings.get('worker_count', 2))
     except (TypeError, ValueError, OverflowError):
         requested = 2
-    return max(1, min(count, 3, max(1, requested)))
+    from cpu738 import enabled, episode_workers
+    return episode_workers(max(1,min(3,requested)),count) if enabled() else max(1, min(count, 3, max(1, requested)))
 
 
 def ordered_map(fn, items, settings):
@@ -71,19 +72,30 @@ def subtitle_bundle(ui, job):
         with zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED) as z:
             for i,(pid,row) in enumerate(zip(job['ids'],job['rows']),1):
                 check_cancelled(job['stop'])
-                if not row.get('ok'):
+                data=row.get('data') or {}
+                if not row.get('ok') and not row.get('partial'):
+                    p=ui.folder(pid);failure=p/'subtitle_report732.json'
+                    if failure.is_file():z.write(failure,f'{i:02d}_failed/subtitle_report.json')
                     report.append(f"{i:02d} {row['name']}: {row.get('message','Chua xong')}")
                     continue
-                p=ui.folder(pid); data=row.get('data') or {}
+                p=ui.folder(pid)
                 name=re.sub(r'[^\w .-]+','_',row['name'])[:85].strip('. ') or 'Tap'
                 for k in ('srt','text'):
                     src=p/str(data.get(k) or '')
                     if src.is_file() and src.parent==p:
                         z.write(src,f'{i:02d}_{name}{src.suffix}')
-                report.append(f"{i:02d} {row['name']}: {data.get('hint','OK')}")
-                count+=1
+                for kind, track in (data.get('tracks') or {}).items():
+                    for k in ('srt','text'):
+                        src=p/str(track.get(k) or '')
+                        if src.is_file() and src.parent==p:
+                            z.write(src,f'{i:02d}_{name}/{kind}{src.suffix}')
+                report_file=p/str(data.get('report') or '')
+                if report_file.is_file() and report_file.parent==p:
+                    z.write(report_file,f'{i:02d}_{name}/subtitle_report.json')
+                report.append(f"{i:02d} {row['name']}: {'[CHUA DU NGUON] ' if row.get('partial') else ''}{data.get('hint','OK')}")
+                count+=int(bool(row.get('ok')))
             z.writestr('Bao_cao.txt','\n'.join(report))
-        if count:
+        if count or any(r.get('partial') for r in job['rows']):
             tmp.replace(target)
             files=ui.saved(first,[target]);job['combined']=files
             old=ui.state(first).get('combined') or []

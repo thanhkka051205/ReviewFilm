@@ -284,6 +284,9 @@ def _safe_replace(src: Path, dst: Path) -> None:
 
 def _detect_hw_encoder() -> str:
     """Detect and smoke-test a hardware H.264 encoder once; returns '' to use libx264."""
+    from cpu738 import enabled
+    from studio_quota import option740
+    if enabled() and not option740("gpu740"):return ""
     global _HW_ENCODER_CACHE
     if _HW_ENCODER_CACHE is not None:
         return _HW_ENCODER_CACHE
@@ -311,7 +314,7 @@ def _detect_hw_encoder() -> str:
                             "-f",
                             "lavfi",
                             "-i",
-                            "color=c=black:s=64x64:d=0.1:r=30",
+                            "color=c=black:s=640x360:d=0.1:r=30",
                             "-c:v",
                             enc,
                             "-f",
@@ -319,6 +322,7 @@ def _detect_hw_encoder() -> str:
                             "-",
                         ],
                         capture_output=True,
+                        env={k:v for k,v in os.environ.items() if not (option740("gpu740") and k in ("CUDA_VISIBLE_DEVICES","HIP_VISIBLE_DEVICES","ROCR_VISIBLE_DEVICES") and v=="-1")},
                         timeout=6,
                     )
                     if test.returncode == 0:
@@ -357,6 +361,9 @@ def _video_encode_args(
         if bitrate:
             return ["-c:v", "h264_amf", "-pix_fmt", "yuv420p", "-quality", "speed", "-b:v", bitrate]
         return ["-c:v", "h264_amf", "-pix_fmt", "yuv420p", "-quality", "speed", "-rc", "cqp", "-qp_i", str(crf), "-qp_p", str(crf)]
+    from cpu738 import enabled, inference_threads
+    if enabled():
+        threads = str(inference_threads()) if threads == "0" else str(min(int(threads),inference_threads()))
     preset = "ultrafast" if fast else "superfast"
     if bitrate:
         return ["-c:v", "libx264", "-threads", threads, "-preset", preset, "-b:v", bitrate]
@@ -648,6 +655,7 @@ def _cut_normalized_clip(
         [
             f"fps={fps}",
             "setsar=1",
+            "tpad=stop_mode=clone:stop_duration=0.35",
             f"trim=end_frame={target_frames}",
             f"setpts=N/({fps}*TB)",
             "format=yuv420p",
@@ -846,7 +854,7 @@ def _probe_streams(path: Path, cancel_event: Optional[threading.Event]) -> List[
             "-v",
             "error",
             "-show_entries",
-            "stream=codec_type,duration,codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,profile,time_base,level,has_b_frames,extradata_hash",
+            "stream=codec_type,duration,codec_name,width,height,pix_fmt,r_frame_rate,nb_frames,profile,time_base,level,has_b_frames,extradata_hash,channels",
             "-show_data_hash", "sha256",
             "-of",
             "json",
@@ -963,7 +971,7 @@ def assemble_final_video(
             return part, duration + overlap
 
         cut_items = list(enumerate(zip(slices, fades)))
-        max_cut_workers = max(1, min(8, os.cpu_count() or 4, len(cut_items)))
+        max_cut_workers = max(1, min(12, os.cpu_count() or 4, len(cut_items)))
         if max_cut_workers > 1:
             with ThreadPoolExecutor(max_workers=max_cut_workers) as pool:
                 cut_results = list(pool.map(_cut_one, cut_items))
@@ -1048,7 +1056,7 @@ def assemble_final_video(
         "-loglevel",
         "error",
         "-filter_complex_threads",
-        "1",
+        "0",
         "-i",
         str(merged_video),
         "-i",

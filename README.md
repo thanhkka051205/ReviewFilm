@@ -1,6 +1,56 @@
-# Review Studio 7.31 — Mẫu review anime TikTok
+# Auto Review Studio 7.44
 
-**V7.31:** Xem `HUONG_DAN_NANG_CAP_7_31.md`: nhập và lấy SRT/TXT hàng loạt, tối đa 3 tập song song, trích ảnh hardsub một lượt, giao diện 3 vùng, bộ build EXE và Android LAN, sửa trình cài Voicebox.
+**[Hướng dẫn chạy, báo cáo lỗi và kết quả thử](Huong_dan_7_44.md)**
+
+Nếu đã có 7.43, xem phần cập nhật để mở lại lô cũ. Máy mới chạy BAT_DAU_744.bat. Mở lại bằng CHAY_STUDIO.bat. Bàn dựng có nút Dịch & AI, bảng sửa sub, Shotcraft và trình phát sau xuất. Video thử ở thư mục mau744. Dùng KIEM_TRA_744.bat để kiểm tra tại máy.
+
+Các mục phía dưới dành cho phiên bản cũ.
+
+## Lịch sử 7.43
+
+**[Bắt đầu với 7.43, báo cáo sửa lỗi và kiểm thử](Huong_dan_7_43.md)**
+
+Windows 64-bit, ưu tiên Python 3.12. Dùng BAT_DAU_743.bat cho lần đầu, CHAY_STUDIO.bat để mở lại. Dùng KIEM_TRA_743.bat để thử OCR, bộ viết và xuất video mẫu trên máy. Mở mau743 để nghe thử Piper và lấy bản phụ đề nháp. Giữ riêng bản gốc trước khi cập nhật.
+
+## Lịch sử 7.42
+
+**[Hướng dẫn cập nhật và kiểm thử 7.42](Huong_dan_va_kiem_thu_7_42.md)**
+
+Máy đã cài Studio chạy CAI_OCR_742.bat rồi run_ui.bat. Máy mới dùng CAI_OFFLINE_742.bat khi có mạng. Để lấy chữ Việt trên hình, chọn Chữ trên hình · OCR → Việt → FFmpeg + Tesseract 7.42. Để dịch toàn bộ SRT, đặt GEMINI_API_KEY trong .env, bật quyền gửi SRT và lưu thiết lập. Chức năng mới nằm ở trang chính.
+
+## Lịch sử 7.41
+
+Đọc [báo cáo kiểm thử và hướng dẫn sử dụng 7.41](Bao_cao_va_huong_dan_7_41.md) trước khi chạy. Trên Windows, cài bằng CAI_OFFLINE_741.bat khi có mạng, mở run_ui.bat rồi dùng trang chính. Chọn Review phim, Thuyết minh video hoặc Dịch sub / Tạo Vietsub. Chọn đủ video và SRT, kiểm tra thứ tự, lưu thiết lập rồi bấm **Chạy đến bước duyệt**. Khi cần dừng ở bước phụ đề, dùng **Lấy sub toàn bộ**.
+
+Các mục từ 7.40 trở xuống là tài liệu lịch sử. Bản nâng cao cũ ở /tools739 dùng quy trình cũ.
+
+## Lịch sử 7.40 • Phim bộ và công cụ offline
+
+Đọc [hướng dẫn 7.40](DOC_TRUOC_740.md) và [kết quả kiểm thử](KET_QUA_7_40.md). Trên Windows, chạy CAI_OFFLINE_740.bat một lần khi có mạng, sau đó mở run_ui.bat. Muốn dựng 12 tập, chọn Phim bộ → Thiết lập → 90 phút → Ollama trên PC + Piper. Các hướng dẫn phiên bản cũ bên dưới được giữ để tra cứu.
+
+## Lịch sử 7.39 — PC & Android
+
+Mở `run_ui.bat` trên PC, hoặc `run_android.bat` để dùng từ Android cùng mạng. CPU trên PC thực hiện xử lý.
+
+Năm loại dự án: **Thuyết minh · Vietsub · Review phim · Phim bộ · Giọng → SRT**. Mỗi loại có setup riêng, bốn bước làm việc và nút **Lưu tất cả**. Vietsub giữ lời gốc/bản dịch riêng, sửa từng mốc, dịch offline, xuất SRT/VTT/ASS và video sub mềm/gắn chữ. SRT của giọng do Studio tạo lấy từ số mẫu WAV thực tế.
+
+- Nâng cấp và sử dụng: [HUONG_DAN_NANG_CAP_7_39.md](HUONG_DAN_NANG_CAP_7_39.md).
+- Kết quả thực kiểm thử và giới hạn: [BAO_CAO_KIEM_THU_7_39.md](BAO_CAO_KIEM_THU_7_39.md).
+- Kiểm tra bộ lõi trên PC: `KIEM_TRA_739.bat`.
+- Cài model dịch CPU tùy chọn một lần: `CAI_DICH_CPU_739.bat`.
+- Timeline và công cụ chuyên sâu cũ: **Trình dựng nâng cao** tại `/classic`.
+
+Gói FULL chứa mã ứng dụng, giao diện và trình cài; model nhiều GB và môi trường Python cần cài/tải riêng nếu máy chưa có. Không có cam kết nhận dạng/dịch đúng 100%, không có benchmark phim 23 phút trên máy của bạn. Thông tin các phiên bản bên dưới là lịch sử; ưu tiên hướng dẫn 7.39 khi dùng giao diện mới.
+
+## Lịch sử 7.38 — CPU Parallel Engine
+
+**V7.38:** Xem `HUONG_DAN_NANG_CAP_7_38.md`. Mặc định CPU, điều phối tác vụ theo số luồng và RAM trống. Chỉ AI viết lời/biên tập kịch bản dùng API; đọc ảnh Qwen2.5-VL qua Ollama cục bộ, OCR VSE/Tesseract, ASR Whisper, TTS local, dựng FFmpeg. Cài/tải model một lần, chạy `KIEM_TRA_OFFLINE_736.bat` trước khi dựng. Không bảo đảm nguồn hỏng hoặc mọi cấu hình Windows.
+
+**V7.35:** Xem `HUONG_DAN_NANG_CAP_7_35.md`: lưu thiết lập PC và dự án, nhớ xác nhận Free Tier theo bộ khóa đã xác nhận, bố cục linh hoạt, thử decoder VSE khác và OCR lấy mẫu dự phòng (mốc gần đúng).
+
+**V7.34:** Xem `HUONG_DAN_NANG_CAP_7_34.md`: bỏ hàng đợi OCR VSE cũ, VideoSubFinder ghi log trực tiếp, tiến độ theo khoảng chữ, cache và giới hạn chờ. Cân bằng dùng detector nhẹ trên CPU. Không cần cài lại VSE đã cài hợp lệ.
+
+**V7.33:** Xem `HUONG_DAN_NANG_CAP_7_33.md`: kiểm tra tệp và rãnh nguồn, hiển thị lỗi FFmpeg chi tiết, trích JPEG dự phòng và từ chối kết quả giải mã thiếu.
 
 **V7.30:** Xem `HUONG_DAN_NANG_CAP_7_30.md`. Review từng tập, nối tiếp, tổng hợp cô đọng cả mùa/trọn bộ theo sự kiện và giữ chế độ ghép bộ cũ. Tối đa 20 tập/lượt; mốc nguồn riêng, kịch bản tổng hợp không ghi đè tập lẻ. Đã tích hợp Hotfix Auto v7.29.
 
@@ -163,3 +213,10 @@ Các dự án nằm trong `du_an` cạnh ứng dụng, hoặc ổ đĩa đặt q
 
 Các công cụ nâng cao cũ và dự án dùng giao diện V3 vẫn có thể dùng qua **run_classic.bat**. Xem HUONG_DAN_CLASSIC.md. Chạy **test_studio.bat** để kiểm tra cài đặt. Xem KIEM_THU.md để biết phạm vi thử nghiệm.
 
+
+
+## 7.37 - Adaptive offline vision and stability
+See HUONG_DAN_NANG_CAP_7_37.md and KIEM_THU_7_37.log. Auto vision uses a bounded sample, not certified full film coverage. Full vision remains available.
+
+## 7.38 - CPU Parallel Engine
+CPU-only Studio, bounded concurrent workers, source preflight, source replacement, strict final decode. See the 7.38 guide and test report.

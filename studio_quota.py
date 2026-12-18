@@ -66,6 +66,10 @@ def alternate_repair(enabled):
         _alternate_repair.reset(token)
 
 
+def option740(name,default=None):
+    job=_active.get()
+    return job.settings.get(name,default) if job else default
+
 def perspective():
     job = _active.get()
     return job.settings.get("perspective", "story") if job else "story"
@@ -389,7 +393,7 @@ def controlled(
     rpm = (
         0
         if local or not j
-        else max(0, min(600, int(opts.get("tts_rpm" if voice else "ai_rpm", 10 if voice else 15))))
+        else max(0, min(600, int(opts.get("tts_rpm" if voice else "ai_rpm", 24 if voice else 30))))
     )
     attempts = max(0, min(4, int(opts.get("retries", 2)))) if j and j.directory else (0 if j else 1)
     if max_rate_retries is not None:
@@ -534,6 +538,8 @@ def _model_error_kind(exc):
 def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
     from config import build_gemini_model_candidates, discover_openai_models, gemini_pairs, openai_pairs, split_api_keys
 
+    if getattr(cfg,"offline_pipeline",False) and (model is not None or stage.startswith(("Đọc hình", "Đọc lại cảnh", "Quét hardsub", "Ghép câu với cảnh", "Lọc đầu và cuối phim", "Thử đọc ảnh"))):
+        raise ValueError("Offline 7.36: công đoạn này không được gọi API ngoài.")
     provider = cfg.provider
     base = str(cfg.base_url or "")
     if provider == "openai_compatible":
@@ -630,6 +636,19 @@ def ai_call(cfg, stage, fn, model=None, *, auto_fallback=True):
                 candidates.append(
                     ("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", cand_model, key, False, key_label)
                 )
+
+    if auto_fallback and "127.0.0.1:11434" not in str(base or ""):
+        try:
+            import offline736
+            local_m = offline736.model_name(getattr(cfg, "local_vision_model", None))
+            if not offline736.installed(local_m):
+                local_m = next((m for m in offline736.MODELS if offline736.installed(m)), None)
+            if local_m:
+                candidates.append(
+                    ("openai_compatible", "Ollama · trên PC", "http://127.0.0.1:11434/v1", local_m, "ollama", True, "dự phòng Ollama cục bộ")
+                )
+        except Exception:
+            pass
 
     if cap:
         candidates = [c for c in candidates if studio_gemini_allowed(c[3], google_only=c[0] == "gemini")]

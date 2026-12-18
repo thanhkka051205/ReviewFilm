@@ -68,6 +68,8 @@ def generate_seo_metadata(
     )
 
     try:
+        if cfg.llm.offline_pipeline:
+            raise ValueError("Local metadata template")
         data = _call_llm_json(cfg.llm, system_prompt, user_prompt)
     except Exception as err:
         from studio_quota import QuotaStop,warn
@@ -90,6 +92,11 @@ def generate_seo_metadata(
             ],
             "broad_tags": ["review phim", "tóm tắt phim", "phim hay mỗi ngày"],
         }
+
+    if cfg.llm.offline_pipeline:
+        data.update(titles=[f"Review {cfg.movie_title}", f"{cfg.movie_title} | Tóm tắt diễn biến"],
+                    thumb_top_line="REVIEW",thumb_main_line=cfg.movie_title.upper()[:24],
+                    description=summary_text, niche_tags=[f"review {cfg.movie_title}",f"tóm tắt {cfg.movie_title}"], broad_tags=["review phim","tóm tắt phim"])
 
     # Build chapter timestamps from segments
     cursor = cfg.video.intro_duration_sec if cfg.video.intro_title_card else 0.0
@@ -134,6 +141,7 @@ def _enhance_frame_with_gemini(
     """
     if (
         not llm_cfg
+        or llm_cfg.offline_pipeline
         or llm_cfg.billing_mode != "legacy"
         or llm_cfg.provider != "gemini"
         or not llm_cfg.enable_vision

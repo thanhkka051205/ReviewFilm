@@ -326,6 +326,8 @@ def detect_scene_changes(
         "null",
         "-",
     ]
+    from cpu738 import enabled, inference_threads
+    if enabled():cmd[2:2]=["-err_detect","ignore_err","-threads",str(inference_threads()),"-filter_threads","1"]
     res = run_cancellable_subprocess(cmd, cancel_event=cancel_event)
     stderr_txt = (
         res.stderr.decode("utf-8", errors="ignore")

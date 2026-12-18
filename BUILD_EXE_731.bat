@@ -26,7 +26,7 @@ if not defined ISCC (
 )
 "%ISCC%" packaging\windows\ReviewStudio.iss
 if errorlevel 1 goto fail
-echo Installer: packaging\windows\output\ReviewStudio_7_31_Setup.exe
+echo Installer: packaging\windows\output\ReviewStudio_7_36_Setup.exe
 pause
 exit /b 0
 :fail

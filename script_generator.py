@@ -19,15 +19,22 @@ _ASR731_ENGINE = None
 _ASR731_KEY = None
 
 
-def _subtitle_whisper_engine(factory, model, device):
+def _subtitle_whisper_engine(factory, model, device, quality=None, *, force_local=False):
     """Called only under _ASR_LOCK. Retain one model for successive episodes."""
     global _ASR731_ENGINE, _ASR731_KEY
-    key = (factory, model, device)
+    from cpu738 import enabled, inference_threads
+    if enabled(): device="cpu"
+    compute = "float16" if quality and device=="cuda" else "int8"
+    threads = max(2,min(8,(os.cpu_count() or 4)//2)) if quality else max(4,min(16,os.cpu_count() or 4))
+    if enabled():threads=inference_threads()
+    job=quota._active.get()
+    local_only=bool(force_local or (job and job.settings.get("offline_pipeline")))
+    key = (factory, model, device, compute, threads, local_only)
     if key != _ASR731_KEY or _ASR731_ENGINE is None:
         _ASR731_ENGINE = None
         _ASR731_KEY = None
         gc.collect()
-        _ASR731_ENGINE = factory(model, device=device, compute_type="int8", cpu_threads=max(4,min(16,os.cpu_count() or 4)))
+        _ASR731_ENGINE = factory(model, device=device, compute_type=compute, cpu_threads=threads, **({"local_files_only":True} if local_only else {}))
         _ASR731_KEY = key
     return _ASR731_ENGINE
 
@@ -40,6 +47,7 @@ ABBREV_REPLACEMENTS = [
     (r"\bMs\.\s*", "Cô "),
     (r"\bProf\.\s*", "Giáo sư "),
     (r"\bTP\.\s*", "Thành phố "),
+    (r"\bNHK\b", "đài truyền hình"),
 ]
 
 GENERIC_FORBIDDEN_RE = re.compile(
@@ -203,7 +211,9 @@ def embedded_subtitles(path: Path, folder: Path, cancel_event=None, prefer="auto
                 check=True,
             ).stdout
         ).get("streams", [])
-        codes = {"chi": "zh", "zho": "zh", "cmn": "zh", "jpn": "ja", "vie": "vi", "eng": "en", "kor": "ko"}
+        codes = {"chi": "zh", "zho": "zh", "cmn": "zh", "jpn": "ja", "vie": "vi", "eng": "en", "kor": "ko",
+                 "fre": "fr", "fra": "fr", "ger": "de", "deu": "de", "spa": "es", "rus": "ru",
+                 "ita": "it", "por": "pt", "tha": "th", "ind": "id"}
 
         def code(t):
             iso = t.get("tags", {}).get("language", "").lower().split("-")[0]
@@ -236,6 +246,8 @@ def embedded_subtitles(path: Path, folder: Path, cancel_event=None, prefer="auto
             )
             lines = parse_srt_file(output)
             if lines:
+                for cue in lines:
+                    cue["language"] = code(item) or "auto"
                 return lines
     except (ValueError, OSError, subprocess.SubprocessError):
         pass
@@ -650,15 +662,21 @@ def _deduplicate_adjacent_sentences(segments: List[ScriptSegment]) -> List[Scrip
 
 
 _CREDIT_EDGE_RE = re.compile(
-    r"(?:摄影总监|编剧|制片|配音|出品|nhạc mở đầu|nhạc kết thúc|danh sách diễn viên|"
+    r"(?:摄影总监|编剧|制片|配音|出品|3DCG|映像技術|背景|音楽|制作進行|絵コンテ|演出|作画監督|原画|動画|仕上|特効|声の出演|キャスト|スタッフ|原作|キャラクター原案|美術監督|撮影監督|色彩設計|編集|音響監督|シリーズ構成|プロデューサー|制作協力|音響制作|制作|著作|製作|エンタープライズ|提供|主題歌|エンディング|オープニング|予告|次回|監督|脚本|アニメーション制作|NHK|"
+    r"nhạc mở đầu|nhạc kết thúc|danh sách diễn viên|"
+    r"đội ngũ sản xuất|nguyên tác|diễn viên lồng tiếng|lồng tiếng bởi|kịch bản của|"
+    r"chỉ đạo nghệ thuật|hậu kỳ|kỹ xảo 3d|họa sĩ|kỹ thuật viên|ca khúc chủ đề|nhạc chủ đề|"
+    r"hân hạnh giới thiệu|encode by|vietsub by|subteam|linkbio|quảng cáo|tài trợ|"
+    r"đăng ký kênh|subscribe|bản quyền|phát hành bởi|sản xuất bởi|"
     r"chú thích cuối tập|cuối tập phim|đón xem tập tiếp theo|giới thiệu tập sau|"
-    r"lời bài hát vang lên|bến xe buýt|trạm xe buýt|khép lại với những khung hình)",
+    r"lời bài hát vang lên|bến xe buýt|trạm xe buýt|khép lại với những khung hình|"
+    r"opening|ending|end\s*credits?|staff\s*roll)",
     re.I,
 )
 
 
 def _trim_edge_credit_segments(segments: List[ScriptSegment], clip_map: Dict[int, dict]) -> List[ScriptSegment]:
-    """Drop obvious OP/ED credit segments at the very start or end of a film."""
+    """Drop obvious OP/ED/fansub/ad credit segments at the very start or end of a film."""
     if len(segments) <= 6:
         return segments
     def is_credit(seg: ScriptSegment) -> bool:
@@ -671,12 +689,23 @@ def _trim_edge_credit_segments(segments: List[ScriptSegment], clip_map: Dict[int
                 ev_parts.append(str(getattr(item, "visual_description", "") or "") + " " + str(getattr(item, "dialogue_text", "") or ""))
         return bool(_CREDIT_EDGE_RE.search(seg.narration_text) or _CREDIT_EDGE_RE.search(" ".join(ev_parts)))
 
+    flags = [is_credit(s) for s in segments]
     start_i = 0
-    while start_i < min(4, len(segments) - 4) and is_credit(segments[start_i]):
+    max_head = min(10, len(segments) - 4)
+    while start_i < max_head and flags[start_i]:
         start_i += 1
     end_i = len(segments)
-    while end_i > max(start_i + 4, len(segments) - 6) and is_credit(segments[end_i - 1]):
+    min_tail = max(start_i + 4, len(segments) - 16)
+    while end_i > min_tail and flags[end_i - 1]:
         end_i -= 1
+    # If an unflagged transitional line sits inside a trailing credit block, cut from the earliest credit in the tail.
+    tail_scan_from = max(start_i + 4, len(segments) - 14)
+    for k in range(tail_scan_from, end_i):
+        if flags[k]:
+            tail_slice = flags[k:]
+            if sum(1 for f in tail_slice if f) >= max(2, (len(tail_slice) + 1) // 2):
+                end_i = k
+                break
     trimmed = segments[start_i:end_i]
     for idx, seg in enumerate(trimmed, start=1):
         seg.segment_id = idx
@@ -850,7 +879,7 @@ def _story_bounds(cfg, clips, transcript, visual):
         if (c.start < margin or c.end > length - margin) and visual.get(c.index)
     ]
     zones = []
-    # Explicit chapter captions remain useful when visual understanding is disabled.
+    # Explicit chapter captions and local fansub/ad/credit markers remain useful when AI is skipped or limited.
     for t in edge:
         mark = re.sub(r"<[^>]*>", "", t["text"]).strip(" []()♪:.-").casefold()
         if t["start"] > length - margin and re.fullmatch(
@@ -858,15 +887,43 @@ def _story_bounds(cfg, clips, transcript, visual):
             mark,
         ):
             zones.append((t["start"], length))
+    local_ad_re = re.compile(
+        r"(?:linkbio|encode\s*by|hân hạnh giới thiệu|vietsub\s*by|subteam|"
+        r"đăng ký kênh|subscribe|nhà tài trợ|quảng cáo|đội ngũ sản xuất|"
+        r"diễn viên lồng tiếng|ca khúc chủ đề|giới thiệu tập sau|đón xem tập tiếp theo|"
+        r"opening\s*credits?|ending\s*credits?|staff\s*roll|trailer|teaser|"
+        r"3DCG|映像技術|背景|音楽|制作進行|絵コンテ|演出|作画監督|原画|動画|仕上|特効|声の出演|キャスト|スタッフ|原作|キャラクター原案|美術監督|撮影監督|色彩設計|編集|音響監督|シリーズ構成|プロデューサー|制作協力|音響制作|制作|著作|製作|エンタープライズ|提供|主題歌|エンディング|オープニング|予告|次回|監督|アニメーション制作|NHK)",
+        re.I,
+    )
+    edge_items = sorted(
+        [{"start": float(f["start"]), "end": float(f["end"]), "text": str(f.get("visible") or "")} for f in frames]
+        + [{"start": float(t["start"]), "end": float(t["end"]), "text": str(t.get("text") or "")} for t in edge],
+        key=lambda x: x["start"],
+    )
+    head_end = 0.0
+    for f in edge_items:
+        if f["end"] <= margin and local_ad_re.search(f["text"]):
+            if f["start"] <= head_end + 4.5:
+                head_end = max(head_end, f["end"])
+    if head_end > 0.5:
+        zones.append((0.0, head_end))
+    tail_start = length
+    for f in reversed(edge_items):
+        if f["start"] >= length - margin and local_ad_re.search(f["text"]):
+            if f["end"] >= tail_start - 4.5:
+                tail_start = min(tail_start, f["start"])
+    if tail_start < length - 0.5:
+        zones.append((tail_start, length))
     short_reference = cfg.edit_profile == "lucia_story_v1" and cfg.llm.studio_gemini_ceiling and length <= 480
     if short_reference:
         quota.progress("Nguồn ngắn · lọc đầu/cuối bằng dấu hiệu cục bộ; giữ đoạn chưa chắc, không gọi AI riêng.")
-    if cfg.llm.api_key and (frames or edge) and not quota.economy() and not short_reference:
+    if cfg.llm.api_key and (frames or edge) and not quota.economy() and not short_reference and not cfg.llm.offline_pipeline:
         try:
             response = _call_llm_json(
                 cfg.llm,
-                "Dò ranh giới phim theo giây tuyệt đối. Chỉ bỏ một khoảng ở đầu hoặc cuối khi có bằng chứng rõ "
-                "là trailer, quảng cáo, nhạc mở đầu kèm danh sách diễn viên, credit hoặc giới thiệu tập sau. "
+                "Dò ranh giới phim theo giây tuyệt đối. Hãy loại bỏ toàn bộ đoạn thừa ở đầu hoặc cuối phim khi có bằng chứng rõ: "
+                "quảng cáo, logo/chữ giới thiệu web/kênh/nhóm dịch (ví dụ linkbio, Encode by, Hân hạnh giới thiệu, Subteam, Đăng ký kênh), "
+                "trailer, nhạc mở đầu/kết thúc (OP/ED), danh sách diễn viên/nhân sự/ekip sản xuất/ca khúc chủ đề (credit), hoặc giới thiệu tập sau. "
                 "Nếu có cảnh truyện trước/sau đoạn thừa, chỉ bỏ đoạn thừa. Giữ đoạn mở truyện, kết và hậu danh đề có nội dung. "
                 'Không suy từ riêng khoảng không thoại. Trả JSON {"skip":[{"start":0,"end":10,"confidence":0.95,'
                 '"evidence":"chi tiết có thật"}]} hoặc mảng rỗng. Chỉ dùng mốc đã cấp.',
@@ -880,7 +937,7 @@ def _story_bounds(cfg, clips, transcript, visual):
                     and float(item.get("confidence", 0)) >= 0.78
                     and 0 <= a < b <= length
                     and (b <= margin or a >= length - margin)
-                    and all(min(abs(m - v) for m in marks) < 1.5 for v in (a, b))
+                    and all(min(abs(m - v) for m in marks) < 4.0 for v in (a, b))
                 ):
                     zones.append((a, b))
         except RenderCancelledError:
@@ -1006,6 +1063,8 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
 
     event_mode = bool(all_clips) and all(c.get("event729") for c in all_clips)
     size = (5 if event_mode else 7) if cfg.grounded else 14
+    if event_mode and cfg.llm.offline_pipeline and cfg.llm.local_vision_policy != "full":
+        size = 8  # compact event contract, validated IDs/length, existing split recovery
     pending = [(pos, all_clips[pos : pos + size], 0) for pos in range(0, len(all_clips), size)]
     transport_failures = 0
     while pending:
@@ -1037,7 +1096,7 @@ def _write_blocks(cfg, system_prompt, payload, target_words, cancel_event):
 
         prompt = system_prompt + (
             " Ghi source_name đúng ký tự trong câu evidence của cast, name là tên hiển thị. Giữ tên theo character_roster_override và verified_cast. Không suy ra danh tính từ màu áo. "
-            "Mỗi câu kể trọn một chuyển biến. Dẫn từ hệ quả câu trước, làm rõ ai hành động, động tác và phản ứng mà nguồn xác nhận. Không chèn từ đệm hay chia vụn một ý."
+            "Mỗi câu kể trọn một chuyển biến nhưng phải nối nhịp mượt mà với câu trước bằng văn nói đời thường, tự nhiên (dùng từ nối và từ láy biểu cảm phù hợp cảnh như lặng lẽ, sững sờ, thấp thỏm, ngơ ngác...); tránh đọc rời rạc, khô cứng sau mỗi câu."
             f" Chỉ viết phần ứng với available_clips hiện tại, dự kiến {budget} tiếng. Chỉ mở chuyện ở phần đầu, "
             "không giới thiệu lại người đã xuất hiện. Chỉ kết khi last_block và last_episode đều đúng. "
             "Trong cast, evidence phải trích ngắn nguyên văn lời gọi tên hoặc phần nhận diện trong chính nhóm này. "
@@ -1405,6 +1464,18 @@ def load_source_dialogue(cfg, cancel_event=None):
             ):
                 raise ValueError("Mốc SRT vượt thời lượng. Kiểm tra đúng tập và độ lệch thời gian.")
         kind = "SRT đính kèm"
+    elif getattr(cfg, "subtitle_local", False) or cfg.llm.offline_pipeline:
+        from subtitle732 import extract, extra_dialogue
+        opts = dict(subtitle_mode=getattr(cfg,"source_mode740","auto"),subtitle_embedded_lang=cfg.dialogue_lang,subtitle_quality=cfg.subtitle_quality,subtitle_ocr="auto" if cfg.llm.offline_pipeline and cfg.subtitle_ocr=="gemini" else cfg.subtitle_ocr,
+            subtitle_screen_lang=cfg.subtitle_screen_lang,subtitle_region=cfg.subtitle_region,
+            dialogue_lang=cfg.dialogue_lang,whisper_model=cfg.whisper_model,audio_track=cfg.subtitle_audio_track,
+            names=[x["name"] for x in cfg.character_roster],title=cfg.movie_title)
+        result = extract(cfg.input_video,cfg.output_dir,get_video_duration(cfg.input_video),opts,
+            speech_fn=extract_accurate_source_srt,embedded_fn=embedded_subtitles,llm_cfg=cfg.llm,stop=cancel_event,
+            cb=lambda n,m: quota.progress(m))
+        lines = parse_srt_file(result["primary"])
+        kind = {"embedded":"Phụ đề nhúng","screen":"OCR màn hình","speech":"Whisper"}.get(result["primary_kind"],"Phụ đề nguồn")
+        if result["errors"]:quota.warn("Một số nguồn phụ đề chưa hoàn tất; xem subtitle_report732.json.")
     else:
         lines = embedded_subtitles(cfg.input_video, cfg.output_dir, cancel_event, cfg.dialogue_lang)
         kind = "Phụ đề nhúng"
@@ -1456,6 +1527,12 @@ def load_source_dialogue(cfg, cancel_event=None):
                     kind = "Whisper" if lines else "Chỉ hình ảnh"
             else:
                 kind = "Whisper" if lines else "Chỉ hình ảnh"
+    if getattr(cfg,"subtitle_local",False):
+        from subtitle732 import extra_dialogue
+        extra=extra_dialogue(cfg.input_video,cfg.output_dir,lines)
+        if extra:
+            lines=[*lines,*extra]
+            kind += " + nguồn thoại/chữ bổ sung"
     for item in lines:
         item["text"] = re.sub(r"<[^>]+>|\{\\[^}]+\}", "", item["text"]).strip()
     return sorted([s for s in lines if s["text"]], key=lambda s: s["start"]), kind
@@ -1467,7 +1544,7 @@ def generate_review_script(
     transcript: Optional[List[dict]] = None,
     visual_descriptions: Optional[Dict[int, str]] = None,
     cancel_event: Optional[threading.Event] = None,
-    *, catalog_only: bool = False,
+    *, catalog_only: bool = False, reviewed_zones=None,
 ) -> ReviewScript | dict:
     """Generate chronological, evidence-grounded narration and clip assignments."""
     if transcript is None:
@@ -1481,7 +1558,7 @@ def generate_review_script(
         for k, v in (visual_descriptions or {}).items()
         if isinstance(v, str) and v.strip() and not v.startswith("[NO_VISUAL]")
     }
-    zones = _story_bounds(cfg, clips, transcript or [], visual_descriptions)
+    zones = reviewed_zones if reviewed_zones is not None else _story_bounds(cfg, clips, transcript or [], visual_descriptions)
     (cfg.output_dir / "skip.json").write_text(json.dumps(zones), encoding="utf-8")
     if zones:
         transcript = [t for t in transcript if not any(t["start"] < b and t["end"] > a for a, b in zones)]
@@ -1565,7 +1642,7 @@ def generate_review_script(
         return {"events": usable, "excluded": [c["clip_index"] for c in clip_summaries if c not in usable]}
     eff_speed = max(0.75, min(1.6, float(cfg.omnivoice.speed or 1.12)))
     lore_context = ""
-    if cfg.llm.enable_web_search:
+    if cfg.llm.enable_web_search and not cfg.llm.offline_pipeline:
         lore_context = quota.cache(
             "lore",
             [cfg.movie_title, cfg.llm.provider, cfg.llm.model],
@@ -1576,7 +1653,7 @@ def generate_review_script(
 
     long_plot_summary = (
         ""
-        if cfg.grounded
+        if cfg.grounded or cfg.llm.offline_pipeline
         else _summarize_long_transcript(transcript or [], cfg.movie_title, cfg.llm, cancel_event)
     )
     conflicts = []
@@ -1960,7 +2037,7 @@ def _cues_from_word_segments(segments) -> List[dict]:
         buf: List[str] = []
         cue_start: Optional[float] = None
         cue_end: float = float(seg.start)
-        for w in words:
+        for pos,w in enumerate(words):
             token = (getattr(w, "word", "") or "").strip()
             if not token:
                 continue
@@ -1974,6 +2051,11 @@ def _cues_from_word_segments(segments) -> List[dict]:
             too_long = (len(candidate) > 22 if is_cjk else len(candidate) > 44 or len(buf) >= 11) or (
                 w_end - cue_start
             ) > 4.5
+            # Do not break immediately after common classifiers or split the last two words off.
+            if buf and not is_cjk and w_end-cue_start<=4.5:
+                if too_long and len(candidate)<=58 and (len(words)-pos<=2 or buf[-1].lower() in {"cái","căn","chiếc","một","những","người","sự","đang","để","về","của","trong"}):
+                    too_long=False
+                if w_start-cue_end>.68:too_long=True
             if buf and too_long:
                 cues.append(
                     {
@@ -2023,7 +2105,7 @@ def _cues_from_word_segments(segments) -> List[dict]:
 
 
 def _has_any_llm_key(llm_cfg: Optional[LLMConfig]) -> bool:
-    if not llm_cfg:
+    if not llm_cfg or llm_cfg.offline_pipeline:
         return False
     return bool(
         (llm_cfg.api_key or "").strip()
@@ -2194,7 +2276,7 @@ def extract_accurate_source_srt(
     llm_cfg: Optional[LLMConfig] = None,
     progress_cb=None,
     cancel_event: Optional[threading.Event] = None,
-    speech_only=False, track=0, names=(),
+    speech_only=False, track=0, names=(), subtitle_quality="balanced", checkpoint_dir=None,
 ) -> dict:
     """Extract high-precision SRT from embedded tracks or word-timestamped Whisper VAD."""
     check_cancelled(cancel_event)
@@ -2283,13 +2365,9 @@ def extract_accurate_source_srt(
             ],
         ]
         if speech_only:
+            from media733 import decode_pcm
             pcm = output_dir / "_source_16k.pcm"
-            try:
-                run_cancellable_subprocess([*cmds[0][:-1], "-y", str(pcm)], cancel_event=cancel_event)
-            except subprocess.CalledProcessError as exc:
-                raise ValueError(f"Không đọc được rãnh âm thanh {track+1}. Kiểm tra số rãnh và video.") from exc
-            if not pcm.exists() or pcm.stat().st_size < 4:
-                raise ValueError("Rãnh âm thanh trống.")
+            audio_details = decode_pcm(video_path, pcm, track, cancel_event, progress_cb)
             audio_np = np.memmap(pcm, dtype="<f4", mode="r")
         else:
             for cmd in cmds:
@@ -2340,12 +2418,16 @@ def extract_accurate_source_srt(
             if len(audio_np) == 0:
                 raise ValueError("Âm thanh video gốc trống.")
 
-        chosen_model = "small" if whisper_model in ("tiny", "base", "") else whisper_model
+        chosen_model = (whisper_model or "small") if speech_only else ("small" if whisper_model in ("tiny", "base", "") else whisper_model)
         if progress_cb:
             progress_cb(0.45, f"Nhận dạng thoại chính xác theo từng từ (Whisper {chosen_model})")
 
         def run_whisper(device: str, model_name: str):
-            engine = _subtitle_whisper_engine(WhisperModel, model_name, device)
+            try:
+                engine = _subtitle_whisper_engine(WhisperModel, model_name, device, subtitle_quality if checkpoint_dir is not None else None)
+            except (FileNotFoundError, OSError) as err:
+                if not isinstance(err,FileNotFoundError) and type(err).__name__ != "LocalEntryNotFoundError":raise
+                raise ValueError(f"Thiếu mô hình Whisper {model_name}. Tải đúng mẫu bằng TAI_WHISPER_741.bat rồi chạy lại bước lỗi.") from err
             kwargs = {
                 "vad_filter": True,
                 "vad_parameters": {"min_silence_duration_ms": 240, "speech_pad_ms": 140},
@@ -2368,6 +2450,11 @@ def extract_accurate_source_srt(
                 if names:
                     kwargs["hotwords"] = ", ".join(names)[:360]
             if speech_only:
+                if checkpoint_dir is not None:
+                    from subtitle732 import listen_cached, fingerprint
+                    kwargs["beam_size"] = 2 if subtitle_quality == "fast" else 5
+                    return listen_cached(engine, audio_np, kwargs, progress_cb, cancel_event, checkpoint_dir,
+                        [fingerprint(video_path),model_name,device,track], subtitle_quality)
                 from studio_arc import listen
                 return listen(engine, audio_np, kwargs, progress_cb, cancel_event)
             seg_iter, info = engine.transcribe(audio_np, **kwargs)
@@ -2380,9 +2467,17 @@ def extract_accurate_source_srt(
         try:
             with _ASR_LOCK:
                 check_cancelled(cancel_event)
-                segs, detected_lang = run_whisper("auto", chosen_model)
+                device="auto"
+                if checkpoint_dir is not None:
+                    try:
+                        import ctranslate2
+                        device="cuda" if ctranslate2.get_cuda_device_count()>0 else "cpu"
+                    except (ImportError,RuntimeError,OSError):device="cpu"
+                from cpu738 import enabled, slot
+                with slot(cancel_event):
+                    segs, detected_lang = run_whisper("cpu" if enabled() else device, chosen_model)
         except RuntimeError as exc:
-            if any(x in str(exc).lower() for x in ("cuda", "cublas", "cudnn", "gpu")):
+            if any(x in str(exc).lower() for x in ("cuda", "cublas", "cudnn", "gpu", "out of memory")):
                 with _ASR_LOCK:
                     segs, detected_lang = run_whisper("cpu", chosen_model)
             elif not speech_only and chosen_model != "base":
@@ -2439,13 +2534,19 @@ def extract_accurate_source_srt(
     named_srt = output_dir / f"{video_path.stem}_goc_chuan.srt"
     input_srt.write_text(srt_body, encoding="utf-8")
     named_srt.write_text(srt_body, encoding="utf-8")
-    return {
+    result = {
         "cues": len(entries),
         "source": source_label,
         "language": detected_lang,
         "input_srt": input_srt,
         "srt_path": named_srt,
     }
+    if speech_only:
+        result["audio_details"] = audio_details
+    if speech_only and checkpoint_dir is not None:
+        from subtitle732 import read_json
+        result["asr_quality"] = read_json(Path(checkpoint_dir) / "latest_report.json", {})
+    return result
 
 
 def transcribe_reference_audio(

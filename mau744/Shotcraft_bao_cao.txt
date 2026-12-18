@@ -1,0 +1,138 @@
+﻿SHOTCRAFT  /  REVIEW STUDIO 7.44
+Kiểm tra tại máy · deep
+
+Tập 1
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.750s · 0 lưu ý
+  7 · P4 · D2 · Q11 · Đã đọc bìa 1280×720 và bốn trường đăng · 0 lưu ý
+Tập 2
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.750s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 3
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.792s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 4
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.917s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 5
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.750s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 6
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.875s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 7
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.792s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 8
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.833s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 9
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 2.083s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 10
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 1.792s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 11
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 2.000s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Tập 12
+  raw · B1 · 5 mã câu nguồn · đã kiểm tra thứ tự và mốc · 0 lưu ý
+  1 · B1 · D2 · 5 câu khớp nguồn · 0 tên gợi ý · 0 lưu ý
+  2 · B4 · 2 khoảng loại · còn 2 câu · 0 lưu ý
+  3 · S1 · 1 cảnh có mã riêng và mốc hợp lệ · 0 lưu ý
+  4 · F1 · F2 · C1 · 1 lời theo cảnh · đã dò lặp và trích dẫn · 1 lưu ý
+    Câu 1 · trích nguồn, cần biên tập
+  5 · A5 · A6 · A9 · Đã đo 1 đoạn giọng theo cửa sổ 10 ms · 1 lưu ý
+    Giọng 1 · đỉnh quá cao hoặc âm lượng nhỏ
+  6 · B1 · B2 · A3 · 1 đoạn liền mạch · 2.042s · 0 lưu ý
+  7 · P4 · Dùng chung bản tổng hợp ở tập 1 · 0 lưu ý
+Bước 8 · 12 câu SRT khớp · 41 khung đo hình · đỉnh -2.6 dBFS
+Q2 · khung 0 (0.0s) · gần đen
+Đối chiếu tên, tính đúng của lời, chủ ý cảnh tối, độ rõ phụ đề và chất lượng giọng cần người xem. Thời gian khung MKV dùng FPS trung bình.

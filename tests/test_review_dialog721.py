@@ -62,8 +62,9 @@ class ReviewDialogTests(unittest.TestCase):
                 server.single(self.p,opts,'voice',lambda *a:None,threading.Event())
             layout.assert_not_called()
     def test_script_loaded_after_dialog(self):
-        html=self.client.get('/').text
-        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v=731'))
-        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v=731'))
+        html=self.client.get('/classic').text
+        version=self.client.get('/api/init').json()['version'].replace('.','')
+        self.assertLess(html.index('id="mrApproveOne"'),html.index('/web/studio.js?v='+version))
+        self.assertLess(html.index('id="doneMrApproveOne"'),html.index('/web/studio.js?v='+version))
 
 if __name__=='__main__': unittest.main()

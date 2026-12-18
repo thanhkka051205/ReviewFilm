@@ -51,7 +51,9 @@ def synthesize(text, voice, ref, dest, cancel, speed=1, model=TURBO, threads=0, 
 
     if memory is None:
         memory = {}
-    with _VIENEU_LOCK:
+    from cpu738 import enabled, inference_threads, slot
+    if enabled():threads=inference_threads()
+    with _VIENEU_LOCK, slot(cancel):
         check_cancelled(cancel)
         tts = load_engine(model, threads)
         if ref:

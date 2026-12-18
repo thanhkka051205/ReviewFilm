@@ -355,6 +355,7 @@ function route() {
   );
   if (page == "projects") attempt(refresh)();
   window.scrollTo(0, 0);
+  requestAnimationFrame(()=>window.scrollTo(0,0));
 }
 window.addEventListener("hashchange", route);
 const stamp = (n) =>
@@ -366,7 +367,7 @@ function fileLinks(list) {
   return (list || [])
     .map((f) => {
       const dl = `<a class="${f.name.endsWith(".zip") ? "zip" : ""}" download href="${esc(f.url)}?download=1"><i data-i="download">${icon("download")}</i>${esc(f.name)}</a>`;
-      const isText = /\.(srt|txt)$/i.test(f.name);
+      const isText = /\.(srt|txt|json)$/i.test(f.name);
       const pv = isText
         ? `<button type="button" class="small" data-preview="${esc(f.url)}" data-name="${esc(f.name)}">Xem</button>`
         : "";
@@ -644,7 +645,7 @@ async function openProject(id, restore = false) {
   );
   $("docs").innerHTML = fileLinks(cur?.draft);
   let extra72 = cur?.extras || [];
-  $("source72").innerHTML = fileLinks([...extra72,...(cur?.draft||[])].filter(x=>/^(input\.srt|source_accurate\.srt|loi_thoai_goc\.(srt|txt)|loi_phu_de\.txt)$/.test(x.name)).filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i));
+  $("source72").innerHTML = fileLinks([...extra72,...(cur?.draft||[])].filter(x=>/^(input\.srt|source_accurate\.srt|loi_thoai_goc\.(srt|txt)|loi_phu_de\.txt|source_(screen|embedded)\.(srt|txt)|subtitle_report732\.json|media_check733\.json)$/.test(x.name)).filter((x,i,a)=>a.findIndex(y=>y.url===x.url)===i));
   $("subtitleBatchLinks").innerHTML=fileLinks((cur?.combined||[]).filter(x=>x.name==="Phu_de_va_loi_thoai.zip"));
   $("publish72").innerHTML = extra72.filter(x=>x.name.endsWith(".jpg")).map(x=>
     '<img loading="lazy" alt="'+esc(x.name)+'" src="'+esc(x.url)+'?v='+Date.now()+'">').join("") +
@@ -811,12 +812,45 @@ let liveModels = null;
 let liveModelStamp = "";
 function defaultBilling(kind) { return ["gemini", "openrouter"].includes(kind) ? "free" : kind === "openai" ? "paid" : "all"; }
 function modelStamp() { return JSON.stringify([val("writer"), val("writer_key")]); }
+let confirmTicket735=0, confirmTimer735=null, confirmedScope735="";
+function keyScope735(){return JSON.stringify([val("writer"),val("billing_mode"),val("writer_key")]);}
+function syncSavedFree735(reset=false){
+  const scope=keyScope735(), ticket=++confirmTicket735;
+  clearTimeout(confirmTimer735);
+  const el=$("free_project_confirmed");
+  if(reset || scope!==confirmedScope735) el.checked=false;
+  if(val("writer")!=="gemini" || val("billing_mode")!=="free") return;
+  if(!reset && scope===confirmedScope735) return;
+  confirmTimer735=setTimeout(async()=>{
+    try{
+      const r=await request("/api/preferences/confirmation",{writer:val("writer"),billing_mode:val("billing_mode"),writer_key:val("writer_key")});
+      if(ticket===confirmTicket735 && scope===keyScope735() && r.confirmed){el.checked=true;confirmedScope735=scope;}
+    }catch{ /* Keep explicit confirmation off if verification fails. */ }
+  },180);
+}
+function desktopLayout735(){
+  const v=val("desktopLayout");$("editWorkspace").dataset.workspace=v;
+}
+async function saveAll735(){
+  if(inFlight||uploading)throw Error("Hãy dừng tác vụ trước khi lưu thay đổi.");
+  const b=$("saveAll735");b.disabled=true;put("saveStatus","Đang lưu…");
+  try{
+    if(cur) await saveCurrentProject();
+    const o=settings();
+    const r=await request("/api/preferences/save",{settings:o,writer:val("writer"),writer_key:val("writer_key"),free_project_confirmed:$("free_project_confirmed").checked,layout:val("desktopLayout")});
+    if(r.confirmed) confirmedScope735=keyScope735();
+    put("saveStatus","Đã lưu · "+new Date().toLocaleTimeString("vi-VN"));
+    toast(cur?"Đã lưu dự án và thiết lập mặc định.":r.message);
+  }catch(e){put("saveStatus","Chưa lưu hoàn tất");throw e;}finally{b.disabled=false;}
+}
 function allowedPrice(mode, price) {
   return mode === "all" || (mode === "free" && ["dual","free","local"].includes(price)) || (mode === "paid" && ["dual","paid"].includes(price));
 }
 function syncModelPolicy() {
   const latest = val("model_policy") === "latest";
-  vis("modelPolicyBox", true); vis("geminiAuto", true);
+  vis("modelPolicyBox", true); vis("geminiAuto", false);
+  if (!latest && $("manualAISettings")) $("manualAISettings").open=true;
+  vis("backupModelBox", !latest && val("billing_mode")!=="free");
   if (latest) {
     $("model").value = "auto";
     $("vision_model").value = "";
@@ -849,6 +883,8 @@ function renderBillingCatalog() {
   if (!reviewModelAllowed(val("vision_model"),provider==="gemini")) $("vision_model").value="";
   if (!reviewModelAllowed(val("backup_model"))) $("backup_model").value="";
   vis("freeProjectBox", mode === "free" && provider === "gemini");
+  vis("backupKeyBox", mode!=="free"); vis("backupModelBox", mode!=="free" && val("model_policy")==="manual");
+  if(keyScope735()!==confirmedScope735)syncSavedFree735();
   put("billingHint", mode === "free" ? (provider === "gemini" ? "Chỉ model có Free Tier; phải dùng khóa dự án chưa bật billing. Danh sách API không xác định được loại dự án. Không tự chuyển sang trả phí hoặc dùng tìm kiếm AI tính phí." : "Chỉ model được xác minh giá $0 / chạy trên PC. Không chuyển sang nhóm trả phí. Chi phí giọng TTS cài riêng.") : mode === "paid" ? "Dùng model có gói trả phí (gồm model hỗ trợ cả hai gói). API có thể tính phí. Tự chuyển chỉ trong nhóm phù hợp." : "Hiển thị cả model chưa rõ giá; API có thể tính phí. Không dùng nhóm này nếu cần giới hạn chi phí.");
   if (!liveModels || liveModelStamp !== modelStamp()) {
     vis("liveModelPanel", false);
@@ -875,7 +911,7 @@ function writerChanged() {
   lastWriter = val("writer");
   $("model_policy").value = ["gemini", "openai", "openrouter"].includes(lastWriter) ? "latest" : "manual";
   $("billing_mode").value = defaultBilling(lastWriter);
-  $("free_project_confirmed").checked = false; liveModels=null;
+  confirmedScope735=""; $("free_project_confirmed").checked = false; liveModels=null;
   $("writer_key").value = keys["w" + lastWriter] || "";
   let w = data.writers[lastWriter];
   $("model").value = w.models[0];
@@ -959,6 +995,7 @@ function chooseVoiceModel(v) {
   voiceInfo();
 }
 function voiceChanged(restoreModel, speaker) {
+  if(!data.voices[val("voice_provider")]) {$("voice_provider").value="vieneu_tts";restoreModel=undefined;speaker=undefined;}
   if (lastVoice) keys["v" + lastVoice] = val("voice_key");
   lastVoice = val("voice_provider");
   $("voice_key").value = keys["v" + lastVoice] || "";
@@ -1026,7 +1063,7 @@ function optionsChanged() {
   ranges();
 }
 const ids =
-    "edit_profile perspective focus audio_track title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model_policy billing_mode model vision_model backup_model worker_count ai_rpm tts_rpm retries".split(
+    "local_vision_policy local_vision_model edit_profile perspective focus audio_track subtitle_mode subtitle_ocr subtitle_quality subtitle_screen_lang subtitle_region title genre style name_map dialogue_lang cit_threads characters story_url story_context source_audio skip ranges crop top bottom cropfit resize fps sharp color language direction region speed pause music_volume audio whisper model_policy billing_mode model vision_model backup_model worker_count ai_rpm tts_rpm retries".split(
       " ",
     ),
   flags =
@@ -1040,6 +1077,7 @@ function settings() {
       : val("speaker");
   let s = {
     ratio,
+    offline_pipeline: true,
     writer: manual ? "manual" : val("writer"),
     voice_provider: k,
     voice_model: val("voice_model"),
@@ -1058,6 +1096,7 @@ function settings() {
   };
   for (let id of ids) s[id] = val(id);
   for (let id of flags) s[id] = $(id).checked;
+  s.search_names=false;s.yt_ai=false;s.yt_lookup=false;s.story_url="";if(s.subtitle_ocr==="gemini")s.subtitle_ocr="auto";
   if (s.edit_profile === "lucia_story_v1") {
     s.grounded = true;
     s.review_policy_version = 29;
@@ -1093,6 +1132,7 @@ function loadSettings(s) {
   }
   $("name_map").value = s.name_map || "";
   $("dialogue_lang").value = s.dialogue_lang || "auto";
+  for(const [k,v] of Object.entries({subtitle_mode:"auto",subtitle_ocr:"auto",subtitle_quality:"balanced",subtitle_screen_lang:"vi",subtitle_region:"bottom"})) $(k).value=s[k]||v;
   $("ai_audit").checked = s.ai_audit === true || (s.edit_profile !== "lucia_story_v1" && s.ai_audit !== false);
   $("cit_threads").value = s.cit_threads || "0";
   $("profile").value = "";
@@ -1106,7 +1146,8 @@ function loadSettings(s) {
     writerChanged();
   }
   if (s.voice_provider) {
-    if (s.voice_provider === "cit_tts") {
+    if (!data.voices[s.voice_provider]) {$("voice_provider").value="vieneu_tts";voiceChanged("VieNeu-TTS v3 Turbo","Thiện Minh");}
+    else if (s.voice_provider === "cit_tts") {
       $("voice_provider").value = "vieneu_tts";
       voiceChanged();
       toast("CIT API đã bỏ. Chọn lại giọng trước khi tạo lời đọc mới. WAV đã lưu không đổi.");
@@ -1120,7 +1161,7 @@ function loadSettings(s) {
   $("model_policy").value = s.model_policy || (["gemini", "openai", "openrouter"].includes(val("writer")) ? "latest" : "manual");
   $("billing_mode").value = ["free","paid","all"].includes(s.billing_mode) ? s.billing_mode : defaultBilling(val("writer"));
   // Reconfirm per session/key, rather than trusting a saved project that may use a different API key.
-  $("free_project_confirmed").checked = false;
+  syncSavedFree735();
   syncModelPolicy(); renderBillingCatalog();
   if (!["large-v3-turbo", "large-v3", "medium"].includes($("whisper").value))
     $("whisper").value = "large-v3-turbo";
@@ -1131,11 +1172,16 @@ function loadSettings(s) {
   $("grounded").checked = s.grounded !== false;
   for (let id of flags) if (id !== "free_project_confirmed" && s[id] !== undefined) $(id).checked = s[id];
   if (val("edit_profile") === "lucia_story_v1") $("strict").checked = s.review_policy_version === 29 && s.review_policy === "manual";
-  $("audio_track").value = s.audio_track || 1;
+  $("audio_track").value = s.subtitle_audio_track != null ? Math.max(1,Number(s.subtitle_audio_track)+1) : Math.max(1,Number(s.audio_track)||1);
   $("perspective").value = s.perspective || "story";
   $("focus").value = s.focus || "";
   $("yt_lookup").checked = false;
-  $("yt_ai").checked = !!s.yt_ai;
+  $("yt_ai").checked = false;
+  $("search_names").checked=false;
+  $("story_url").value="";
+  if(!val("subtitle_ocr"))$("subtitle_ocr").value="auto";
+  if(!val("local_vision_policy"))$("local_vision_policy").value="auto";
+  if(!val("local_vision_model"))$("local_vision_model").value="qwen2.5vl:3b";
   $("series").value = ({join:"1",continuity:"continuity",season:"season",full:"full",independent:""})[s.series_mode] ?? (s.series ? "1" : "");
   $("series_order").value = s.series_order === "queue" ? "queue" : "name";
   $("series_title").value = s.series_title || "";
@@ -1238,11 +1284,13 @@ function setBusy(id) {
     "setupPiper",
     "loadBoard",
     "saveProject",
+    "saveAll735",
     "deleteProject",
   ])
     $(key).disabled = !!id;
   vis("rescue", !id && !!cur?.recovery);
 }
+let subtitleRetry732=null, subtitleRequest732=null;
 async function watch(id) {
   setBusy(id);
   vis("cancel", true);
@@ -1337,9 +1385,12 @@ async function watch(id) {
     if(["extract_srt","voice_srt"].includes(j.action)){
       const ok=j.rows.filter(r=>r.ok).length;
       $("subtitleBatchLinks").innerHTML=fileLinks(j.combined||[]);
+      const missing=j.ids.filter((_,i)=>!j.rows[i].ok);
+      subtitleRetry732=missing.length && subtitleRequest732 ? {...subtitleRequest732, ids:missing, subtitle_force:false}:null;
+      vis("retrySubtitle732",!!subtitleRetry732);
+      put("subtitleResult732",`Hoàn tất ${ok}/${j.rows.length} tập. `+j.rows.filter(r=>!r.ok).map(r=>r.name+": "+r.message).join(" / "));
       $("source72").scrollIntoView({block:"nearest"});
-      if(ok!==j.rows.length)throw Error(`Đã lấy ${ok}/${j.rows.length} tập. Các tập thành công đã lưu. `+j.rows.filter(r=>!r.ok).map(r=>r.name+": "+r.message).join(" / "));
-      toast(j.message||row.message);return;
+      toast(ok===j.rows.length?(j.message||row.message):`Đã lưu kết quả có được. Còn ${missing.length} tập chưa đủ nguồn.`);return;
     }
     if (j.rows.some((r) => !r.ok))
       throw Error(
@@ -1423,15 +1474,16 @@ async function run(action, resuming = false, board = null) {
   let s = payload();
   if(reuse) s.use_saved_timing = true;
   const compilation = (action === "auto" || season72 || resuming) && ["season","full"].includes(s.series_mode) && (queue.length > 1 || resuming);
-  if(compilation && (!s.vision || s.edit_profile !== "lucia_story_v1")) throw Error("Tổng hợp mùa/trọn bộ cần preset Mẫu review anime TikTok và bật Đọc hình AI.");
+  if(compilation && s.edit_profile !== "lucia_story_v1") throw Error("Tổng hợp mùa/trọn bộ cần preset Mẫu review anime TikTok.");
   if(compilation && action === "auto" && !resuming && !await askConfirm({title:"Tổng hợp một video nhiều tập",confirmText:"Chọn sự kiện & dựng",message:"Sẽ đọc dẫn chứng mọi tập, viết một mạch kể, tạo giọng và xuất bản nháp riêng. Không ghi đè lời/timeline tập lẻ. Dịch vụ AI/TTS có thể tính phí theo thiết lập.",details:[["Số tập",String(queue.length)],["Thứ tự",s.series_order==="queue"?"Danh sách đã thêm":"Tên tập"],["Thời lượng",s.duration?`${s.duration} phút (mục tiêu mềm cả bộ)`:"Auto"]]})) return;
   const subtitleJob=["extract_srt","voice_srt"].includes(action);
   if(subtitleJob){
     s.subtitle_force=$("subtitle_force").checked;
     if(action==="extract_srt"&&s.subtitle_force&&!await askConfirm({title:"Lấy lại phụ đề nguồn?",message:"Các SRT mới hợp lệ sẽ thay phụ đề nguồn của tập tương ứng. Kịch bản cũ cần đối chiếu lại.",confirmText:"Lấy lại"}))return;
   }
-  if(action==="voice_srt") s.audio_track = Math.max(0,Number(val("audio_track"))-1);
-  s.yt_lookup = $("yt_lookup").checked;
+  if(subtitleJob) s.audio_track = Math.max(0,Number(val("audio_track"))-1);
+  s.subtitle_audio_track = Math.max(0,Number(val("audio_track"))-1);
+  s.yt_lookup = false;
   if(action==="youtube" && s.yt_ai) s.writer=val("writer");
   if (
     action == "auto" &&
@@ -1534,6 +1586,7 @@ async function run(action, resuming = false, board = null) {
   }
   setBusy("sending");
   try {
+    if(subtitleJob)subtitleRequest732={...s,action};
     let response = await request("/api/run/" + action, s);
     await watch(response.id);
   } finally {
@@ -1644,8 +1697,8 @@ function describeProfile() {
     dubbed
       ? "Bỏ tiếng cũ. Ưu tiên SRT hoặc phụ đề nhúng. Khi thiếu cả hai, cần bật đọc hình."
       : $("vision").checked
-        ? "Ưu tiên SRT cùng tập, phụ đề nhúng rồi đến Whisper. Đối chiếu chữ trên khung hình trước khi cắt."
-        : "Đang dùng SRT hoặc Whisper. Bật đọc hình trong Kết nối AI để đối chiếu chữ trên phim.",
+        ? "Ưu tiên SRT cùng tập, OCR/Whisper cục bộ. Đọc hình lấy mẫu bằng Ollama trên PC."
+        : "Đang dùng SRT hoặc Whisper. Bật đọc hình cục bộ trong Kết nối AI.",
   );
   put("profileTitle", first + "  ·  " + who);
   let info;
@@ -1657,7 +1710,7 @@ function describeProfile() {
       "Chạy Ollama trên PC và tải model đã chọn. Nên kèm SRT để có dữ liệu thoại.";
   else if (w === "gemini")
     info = $("vision").checked
-      ? "Đối chiếu hình và thoại. Hạn mức và phí theo dự án Google."
+      ? "Đọc hình/thoại cục bộ. Gemini chỉ viết lời, hạn mức theo dự án Google."
       : "Dùng SRT hoặc Whisper, không gửi khung hình. Duyệt lại các cảnh đề xuất.";
   else info = "Kiểm tra model, tài khoản và chi phí trước khi dựng cả bộ.";
   if (piper)
@@ -1673,6 +1726,7 @@ function describeProfile() {
       "vieneu_tts",
       "external",
       "voicebox_tts",
+      "vibevoice_tts",
     ].includes(v)
   )
     info += " Giọng API có thể tính phí theo lượt dùng.";
@@ -1743,13 +1797,9 @@ function applyProfile() {
   $("tts_rpm").value = 10;
   $("retries").value = 2;
   if (lean || k === "speed") usePiper();
-  else if (k === "edge") {
-    $("voice_provider").value = "edge_tts";
-    voiceChanged("Edge Neural", "vi-VN-NamMinhNeural");
-  } else {
-    $("voice_provider").value = k === "pro" ? "openai_tts" : "gemini_tts";
-    if (k === "pro") voiceChanged("gpt-realtime-2.1-mini", "cedar");
-    else voiceChanged("gemini-3.8-flash-tts", "Charon");
+  else {
+    $("voice_provider").value="vieneu_tts";
+    voiceChanged("VieNeu-TTS v3 Turbo","Thiện Minh");
   }
   optionsChanged();
   describeProfile();
@@ -1866,9 +1916,10 @@ function updateReferenceUI(reset = false) {
   vis("referenceChips", active);
   vis("resetReference", active);
   const g = data?.reference_genres?.[val("genre")];
-  const advice = g ? ` Nhịp hình gợi ý ${g.target_shot_sec_advisory}s, không ép mọi cảnh. ${g.editorial_rule_vi}` : "";
+  const advice = g ? `Nhịp hình gợi ý ${g.target_shot_sec_advisory}s; ${g.editorial_rule_vi}` : "";
+  $("referenceInfo").title=advice;
   put("referenceInfo", active
-    ? "Mẫu review anime TikTok 7.31: kể theo vùng sự kiện, giữ thoại và tên có căn cứ; tạo giọng theo đoạn liền ý, tự căn mốc theo dẫn chứng. Không ép 3:29. Tách viền đen, nghe lại WAV khi Whisper có sẵn và kiểm tra khung xuất. Thời lượng tự nhiên theo WAV, có thể đặt mục tiêu riêng. Tự xuất nháp nếu chưa xác minh; chỉ bật Chặn xuất khi chủ động muốn duyệt thủ công." + advice
+    ? "Kể theo sự kiện · thoại và tên có căn cứ · giọng liền đoạn. Thời lượng Auto, không ép 3:29."
     : "Giữ hành vi cũ của v7.17. Các tùy chọn hiệu ứng và nhịp nghỉ được mở lại.");
 }
 function bind() {
@@ -1973,6 +2024,42 @@ function bind() {
   click("close", () => $("guide").close());
   click("add", () => $("file").click());
   click("addsub", () => $("srt").click());
+  click("replaceSource738",()=>{
+    if(!cur||inFlight||uploading)throw Error("Chọn tập và dừng tác vụ trước khi thay phim.");
+    if(confirm("Thay phim của tập đang mở? Phim và thành phẩm cũ được lưu riêng, không dùng phụ đề/timeline cũ cho bản cắt mới.")) $("replaceSource738File").click();
+  });
+  $("replaceSource738File").onchange=attempt(async()=>{
+    const f=$("replaceSource738File").files[0];$("replaceSource738File").value="";
+    if(!f||!cur||inFlight||uploading)return;
+    const id=cur.id;setBusy("sending");
+    try {const r=await upload("/api/project/"+id+"/replace-source",f);await openProject(id,true);source();toast(r.message);}
+    finally {setBusy("");}
+  });
+  click("mediaCheck733", async()=>{
+    if(!cur)throw Error("Chọn tập cần kiểm tra trước.");
+    const pid=cur.id;
+    const button=$("mediaCheck733"); button.disabled=true;
+    put("mediaCheckState733","Đang đọc thông tin tệp nguồn…");
+    $("mediaCheckLinks733").replaceChildren();
+    try{
+      const r=await request("/api/project/"+encodeURIComponent(pid)+"/media-check");
+      if(cur?.id!==pid)return;
+      const m=r.media||{};
+      const audio=(m.audio||[]).map(t=>`Rãnh ${t.track}: ${t.codec_name||"?"} · ${t.language||"und"}`).join("; ");
+      const engines=m.ocr_installed||{};
+      const status=m.probe_error||`Video: ${(m.video||[]).length} rãnh · Âm thanh: ${audio||"Không có"} · Sub nhúng: ${(m.subtitle||[]).length} rãnh.`;
+      const failures=Object.entries(m.health738?.streams||{}).filter(([k,v])=>v.ok===false).map(([k,v])=>k+": "+v.error).join("; ");
+      put("mediaCheckState733",status+(failures?" Nguồn lỗi đã lưu: "+failures+". ":"")+` OCR: ${engines.vse?"VSE đã cài":engines.tesseract?"Tesseract có sẵn":"Chưa cài VSE/Tesseract"}. Kiểm tra metadata, chưa giải mã toàn bộ.`);
+      $("mediaCheckLinks733").innerHTML=fileLinks(r.files);
+    }finally{button.disabled=false;}
+  });
+  click("retrySubtitle732", async()=>{
+    if(inFlight||uploading||!subtitleRetry732)return;
+    const {action,...s}=subtitleRetry732;
+    setBusy("sending");
+    try{subtitleRequest732={...s,action};const r=await request("/api/run/"+action,s);await watch(r.id);}
+    finally{setBusy("");}
+  });
   click("source", source);
   click("drop", () => $("file").click());
   $("drop").onkeydown = (e) => {
@@ -2000,6 +2087,14 @@ function bind() {
   for (let k of ["music", "ref", "take", "take_srt"])
     $(k).onchange = attempt((e) => setAudio(e.target.files[0], k));
   click("saveProject", saveCurrentProject);
+  click("saveAll735", saveAll735);
+  click("localVisionCheck736", async()=>{
+    put("localVisionStatus736","Đang kiểm tra model…");
+    try{const r=await request("/api/check/local_vision",{local_vision_model:val("local_vision_model")});put("localVisionStatus736",r.message);}catch(e){put("localVisionStatus736",e.message);}
+  });
+  $("desktopLayout").onchange=desktopLayout735;
+  const markSettings735=e=>{if(e.target.closest("main") && !e.target.closest("#working"))put("saveStatus","Có thay đổi · bấm Lưu");};
+  document.addEventListener("change",markSettings735); document.addEventListener("input",markSettings735);
   click("loadBoard", () => {
     if (!cur) throw Error("Chọn video nguồn trước khi nhập bảng.");
     if (inFlight || uploading || dirty)
@@ -2311,7 +2406,7 @@ function bind() {
     $(id).addEventListener("input", () => queueMicrotask(estimate));
   $("model_policy").onchange = () => { syncModelPolicy(); put("testResult", ""); };
   $("billing_mode").onchange = () => {
-    $("free_project_confirmed").checked=false;
+    $("free_project_confirmed").checked=false;syncSavedFree735(true);
     $("model_policy").value="latest"; syncModelPolicy(); renderBillingCatalog(); put("testResult", "");
   };
   $("catalogSearch").oninput = renderBillingCatalog;
@@ -2321,8 +2416,9 @@ function bind() {
   $("catalogVision").onchange = () => {
     const id=val("catalogVision"); $("model_policy").value="manual"; syncModelPolicy(); $("vision_model").value=id; put("testResult", "");
   };
-  $("writer_key").addEventListener("input", () => { liveModels=null; $("free_project_confirmed").checked=false; renderBillingCatalog(); });
-  $("backup_writer_key").addEventListener("input", () => { $("free_project_confirmed").checked=false; });
+  $("writer_key").addEventListener("input", () => { liveModels=null; confirmedScope735=""; syncSavedFree735(true); renderBillingCatalog(); });
+  $("free_project_confirmed").addEventListener("change",()=>{++confirmTicket735;clearTimeout(confirmTimer735);confirmedScope735=keyScope735();});
+  $("backup_writer_key").addEventListener("input", () => { put("testResult", ""); });
   click("preferLatest", () => {
     $("model_policy").value = "latest";
     syncModelPolicy();
@@ -2335,7 +2431,7 @@ function bind() {
     return test("fetchModels", "models", r => {
       if (stamp !== modelStamp()) return;
       if (!r.models) { put("testResult", "Máy chủ chưa hỗ trợ bộ lọc mới. Tắt và mở lại Studio 7.26."); return; }
-      liveModels=r; liveModelStamp=stamp; $("catalogSearch").value="";
+      liveModels=r; liveModelStamp=stamp; $("catalogSearch").value=""; $("manualAISettings").open=true;
       renderBillingCatalog(); put("testResult", r.message);
     });
   });
@@ -2469,6 +2565,8 @@ async function start() {
   );
   $("region").value = data.region;
   const d = data.defaults || {};
+  all("[data-demo=edge_tts]").forEach(b=>{b.hidden=true;});
+  $("search_names").checked=false;$("yt_ai").checked=false;
   if (d.default_voice) applyDefaultVoice(d.default_voice);
   if (d.writer) $("writer").value = d.writer;
   writerChanged();
@@ -2484,6 +2582,9 @@ async function start() {
   describeProfile();
   bind();
   updateReferenceUI(true);
+  if(data.preferences && Object.keys(data.preferences).length) loadSettings({...settings(),...data.preferences});
+  $("desktopLayout").value=data.desktop_layout||"normal";desktopLayout735();
+  syncSavedFree735();
   optionsChanged();
   route();
   if (!data.tools.ffmpeg || !data.tools.ffprobe)

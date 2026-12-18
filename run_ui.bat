@@ -9,5 +9,6 @@ if exist ".venv\studio7.ready" goto start
 call setup_windows.bat auto
 if errorlevel 1 exit /b 1
 :start
+if not exist ".venv\ocr742.ready" call CAI_OCR_742.bat auto
 ".venv\Scripts\python.exe" -u app_ui.py
 if errorlevel 1 pause

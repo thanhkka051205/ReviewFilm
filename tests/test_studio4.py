@@ -38,9 +38,13 @@ class Studio4(unittest.TestCase):
         self.fail("Hết thời gian chờ tác vụ thử.")
 
     def test_ui_and_catalog(self):
-        self.assertIn("Dựng phim", self.client.get("/").text)
+        self.assertIn("/web/app741.js", self.client.get("/").text)
+        self.assertIn("/web/app739.js", self.client.get("/tools739").text)
+        self.assertIn("Dựng phim", self.client.get("/classic").text)
         c = self.client.get("/api/init").json()
-        self.assertEqual(set(c["voices"]), set(models.VOICES))
+        from offline736 import LOCAL_VOICES
+        self.assertEqual(set(c["voices"]), set(models.VOICES) & LOCAL_VOICES)
+        self.assertNotIn("edge_tts", c["voices"])
         self.assertNotIn("cit_tts", c["voices"])
         self.assertIn("voicebox_tts", c["voices"])
         self.assertIn("vieneu_tts", c["voices"])
@@ -167,13 +171,14 @@ class Studio4(unittest.TestCase):
             ids=[pid],
             writer="manual",
             manual="An mở cửa. Mẹ đã về.",
+            voice_provider="vieneu_tts",
             resize=360,
             ratio="1:1",
             crop="off",
             writer_key="private-key",
             voice_key="private-key",
         )
-        with patch.object(OmniVoiceSynthesizer, "_synth_single_utterance", return_value=(tone(1.37), 1.37)):
+        with patch("studio_server.require_voice"), patch.object(OmniVoiceSynthesizer, "_synth_single_utterance", return_value=(tone(1.37), 1.37)):
             status = self.job("auto", opts)
         self.assertTrue(status["rows"][0]["ok"], status)
         d = self.client.get("/api/project/" + pid).json()

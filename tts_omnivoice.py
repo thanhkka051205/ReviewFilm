@@ -694,6 +694,7 @@ def _synth_vibevoice_wav(
                 json=payload,
                 timeout=90,
                 proxies=_cit_proxies(url),
+                allow_redirects=False,
             )
             if resp.status_code == 200 and resp.content:
                 ct = (resp.headers.get("content-type") or "").lower()
@@ -782,7 +783,8 @@ class OmniVoiceSynthesizer:
         import os
 
         if device == "cpu":
-            cpu_threads = max(4, min(16, os.cpu_count() or 4))
+            from cpu738 import enabled, inference_threads
+            cpu_threads = inference_threads() if enabled() else max(4, min(16, os.cpu_count() or 4))
             try:
                 torch.set_num_threads(cpu_threads)
                 torch.set_num_interop_threads(min(4, max(2, cpu_threads // 4)))
@@ -1351,7 +1353,9 @@ def synthesize_script_audio(
             return hit
         raw, meta = location(seg)
         try:
-            with _MODEL_LOCK if cfg.mode in ("local", "piper_tts") else _TTS_LIMIT:
+            from cpu738 import slot
+            from contextlib import nullcontext
+            with (_MODEL_LOCK if cfg.mode in ("local", "piper_tts") else _TTS_LIMIT), (nullcontext() if cfg.mode in v7.NATIVE else slot(cancel_event)):
                 check_cancelled(cancel_event)
                 duration, cues = synth.synthesize_segment_with_timings(
                     seg.narration_text,
@@ -1534,7 +1538,8 @@ def synthesize_script_audio(
                     j += 1
             if len(group) >= 2:
                 try:
-                    with _MODEL_LOCK:
+                    from cpu738 import slot
+                    with _MODEL_LOCK, slot(cancel_event):
                         batch_out = synth.synthesize_batch_local(
                             group,
                             language=script.language,

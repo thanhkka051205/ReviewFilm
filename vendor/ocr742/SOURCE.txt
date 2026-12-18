@@ -1,0 +1,6 @@
+Models downloaded from https://github.com/tesseract-ocr/tessdata_fast (branch main), 2026-12-17
+vie, eng, jpn, chi_sim, kor. Apache-2.0, see LICENSE.
+The binary wheel is the unmodified PyPI distribution tesserocr 2.13.0 for CPython 3.12 Windows x86-64.
+Project https://github.com/sirfz/tesserocr
+See the licenses embedded under tesserocr-2.13.0.dist-info/licenses in the wheel.
+These are OCR models, not machine translation models.

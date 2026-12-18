@@ -6,8 +6,8 @@ android {
         applicationId 'vn.reviewstudio.remote'
         minSdk 29
         targetSdk 34
-        versionCode 731
-        versionName '7.31'
+        versionCode 739
+        versionName '7.39'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

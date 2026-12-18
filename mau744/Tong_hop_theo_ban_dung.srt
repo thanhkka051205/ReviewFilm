@@ -1,0 +1,47 @@
+﻿1
+00:00:00,000 --> 00:00:01,750
+Lan phát hiện chiếc chìa khóa thứ 1.
+
+2
+00:00:01,750 --> 00:00:03,500
+Lan phát hiện chiếc chìa khóa thứ 2.
+
+3
+00:00:03,500 --> 00:00:05,292
+Lan phát hiện chiếc chìa khóa thứ 3.
+
+4
+00:00:05,292 --> 00:00:07,209
+Lan phát hiện chiếc chìa khóa thứ 4.
+
+5
+00:00:07,208 --> 00:00:08,958
+Lan phát hiện chiếc chìa khóa thứ 5.
+
+6
+00:00:08,958 --> 00:00:10,833
+Lan phát hiện chiếc chìa khóa thứ 6.
+
+7
+00:00:10,833 --> 00:00:12,625
+Lan phát hiện chiếc chìa khóa thứ 7.
+
+8
+00:00:12,625 --> 00:00:14,458
+Lan phát hiện chiếc chìa khóa thứ 8.
+
+9
+00:00:14,458 --> 00:00:16,541
+Lan phát hiện chiếc chìa khóa thứ 9.
+
+10
+00:00:16,542 --> 00:00:18,334
+Lan phát hiện chiếc chìa khóa thứ 10.
+
+11
+00:00:18,333 --> 00:00:20,333
+Lan phát hiện chiếc chìa khóa thứ 11.
+
+12
+00:00:20,333 --> 00:00:22,375
+Lan phát hiện chiếc chìa khóa thứ 12.

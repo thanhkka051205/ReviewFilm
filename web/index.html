@@ -7,8 +7,8 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#161a22" />
-    <title>Review Studio 7.31 | Story Edit</title>
-    <link rel="stylesheet" href="/web/studio.css?v=731" />
+    <title>Review Studio 7.44 | Story Edit</title>
+    <link rel="stylesheet" href="/web/studio.css?v=744" />
     <link rel="icon" href="/web/mark.svg" />
   </head>
   <body>
@@ -16,7 +16,7 @@
       <div class="wrap bar">
         <a class="brand" href="#studio"
           ><img width="34" height="34" src="/web/mark.svg" alt="" />Review
-          Studio <b>7.31</b></a
+          Studio <b>7.44</b></a
         >
         <nav>
           <a href="#studio" data-page="studio"><i data-i="film"></i>Dựng phim</a
@@ -26,7 +26,7 @@
             ><i data-i="folder"></i>Dự án <span id="count">0</span></a
           >
         </nav>
-        <button class="flat" id="help">
+        <a class="btn small" href="/" style="margin-right:6px" title="Chuyển sang giao diện Mới">Giao diện Mới</a><button class="flat" id="help">
           <i data-i="help"></i><span class="large">Hướng dẫn</span>
         </button>
       </div>
@@ -117,7 +117,7 @@
               <optgroup label="Bám sát từng cảnh">
                 <option value="native">Gemini + VieNeu theo thể loại</option>
                 <option value="speed">Nhanh · Gemini + Piper trên PC</option>
-                <option value="edge">Gemini + Nam Minh theo nhóm</option>
+                
               </optgroup>
               <optgroup label="Không tốn phí API">
                 <option value="offline">Tự nhập lời + VieNeu CPU</option>
@@ -126,8 +126,8 @@
               </optgroup>
               <optgroup label="API có hạn mức">
                 <option value="save">Gemini tiết kiệm + Piper</option>
-                <option value="full">Gemini đọc hình + Charon</option>
-                <option value="pro">OpenAI + Cedar</option>
+                
+                <option value="pro">OpenAI viết + VieNeu Offline</option>
               </optgroup>
             </select>
           </div>
@@ -143,14 +143,14 @@
             </div>
           </div>
         </div>
-        <div class="storyflow" aria-label="Quy trình dựng review">
-          <div><span>01</span><strong>Nguồn phim</strong><small>Video · phụ đề</small></div>
-          <div><span>02</span><strong>Kịch bản</strong><small>Hình · thoại · cốt truyện</small></div>
-          <div><span>03</span><strong>Giọng &amp; timeline</strong><small>Căn theo WAV thật</small></div>
-          <div><span>04</span><strong>Xuất bản</strong><small>MP4 · SRT · bảng dựng</small></div>
+        <div class="storyflow compact-guide" aria-label="Quy trình dựng review">
+          <div><span>01</span><strong>Bước 1 · Nguồn phim</strong><small>Tải video &amp; phụ đề gốc</small></div>
+          <div><span>02</span><strong>Bước 2 · Kịch bản</strong><small>AI viết hoặc tự nhập lời</small></div>
+          <div><span>03</span><strong>Bước 3 · Giọng &amp; Timeline</strong><small>Đọc giọng &amp; khớp từng cảnh</small></div>
+          <div><span>04</span><strong>Bước 4 · Thành phẩm</strong><small>Xuất MP4, SRT, CapCut</small></div>
         </div>
         <div class="edit-toolbar" role="group" aria-label="Không gian biên tập">
-          <button type="button" data-editjump="mediaPanel">Nguồn</button><button type="button" data-editjump="previewPanel">Trình xem</button><button type="button" data-editjump="scriptPanel">Kịch bản</button><button type="button" data-editjump="timeline">Timeline</button><button type="button" data-editjump="inspectorPanel">Thiết lập</button><button type="button" data-editjump="outputs">Thành phẩm</button>
+          <button type="button" data-editjump="mediaPanel">Nguồn</button><button type="button" data-editjump="previewPanel">Trình xem</button><button type="button" data-editjump="scriptPanel">Kịch bản</button><button type="button" data-editjump="timeline">Timeline</button><button type="button" data-editjump="inspectorPanel">Thiết lập</button><button type="button" data-editjump="outputs">Thành phẩm</button><div class="workspace-mode"><label for="desktopLayout">Bố cục</label><select id="desktopLayout"><option value="normal">Tiêu chuẩn</option><option value="wide">Thiết lập rộng</option><option value="preview">Tập trung trình xem</option></select></div>
         </div>
         <div class="layout" id="editWorkspace">
           <div class="stack">
@@ -193,8 +193,23 @@
               </div>
               <div id="subtitleBatchBox" class="subtitle-tools">
                 <label>Phạm vi lấy phụ đề<select id="subtitleScope"><option value="all">Tất cả tập trong danh sách</option><option value="current">Tập đang mở</option></select></label>
-                <label class="tick"><input type="checkbox" id="subtitle_force"> Lấy lại cả tập đã có SRT (thay phụ đề nguồn)</label>
-                <p class="hint">Mặc định giữ SRT đã nhập, xuất thêm TXT. Mỗi tập có mốc riêng. File TXT nhập phải có mốc SRT; văn bản thường chỉ dùng làm lời tham khảo.</p>
+                <label>Nguồn cần lấy<select id="subtitle_mode"><option value="auto">Auto · SRT có sẵn trước</option><option value="both">Cả hai · Thoại + chữ màn hình</option><option value="screen">Chỉ chữ màn hình (hardsub)</option><option value="speech">Chỉ lời nói gốc (ASR)</option></select></label>
+                <details><summary>Bộ máy &amp; chất lượng phụ đề</summary>
+                  <label>OCR<select id="subtitle_ocr"><option value="auto">Auto Offline · VSE trước</option><option value="vse">VSE Offline (VideoSubFinder)</option><option value="tesseract">Tesseract Offline (nếu đã cài)</option></select></label>
+                  <label>Chữ màn hình<select id="subtitle_screen_lang"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option><option value="zh-tw">繁體中文</option><option value="ko">한국어</option></select></label>
+                  <label>Vùng chữ<select id="subtitle_region"><option value="bottom">36% dưới khung hình</option><option value="full">Toàn khung (có thể lẫn chữ nền)</option></select></label>
+                  <label>Chất lượng<select id="subtitle_quality"><option value="fast">Nhanh</option><option value="balanced" selected>Cân bằng</option><option value="accurate">Kỹ hơn · đọc lại chữ và ASR yếu</option></select></label>
+                  <p class="hint">VSE cần cài trong Phụ thuộc. Nhanh đọc 1 ảnh/khoảng chữ, Cân bằng đọc lại ảnh yếu; Kỹ hơn đọc 3 ảnh/khoảng chữ (không phải quét mọi khung hình). Whisper dùng model đã chọn và ngôn ngữ thoại gốc. Giữ riêng nội dung tiếng gốc và bản dịch, không tự sửa từ.</p>
+                </details>
+                                <label class="tick"><input type="checkbox" id="subtitle_force"> Lấy lại cả tập đã có SRT (thay phụ đề nguồn)</label>
+                <p class="hint">Auto giữ SRT đã nhập; Cả hai lấy thêm hai nguồn độc lập. Mỗi tập có mốc riêng. File TXT nhập phải có mốc SRT; văn bản thường chỉ dùng làm lời tham khảo.</p>
+                <input type="file" id="replaceSource738File" accept="video/*,.mkv,.m4v" hidden />
+                <button type="button" class="small" id="replaceSource738">Thay phim nguồn</button>
+                <button type="button" class="small" id="mediaCheck733">Kiểm tra nguồn / rãnh tiếng</button>
+                <p class="hint" id="mediaCheckState733" aria-live="polite"></p>
+                <div id="mediaCheckLinks733" class="links"></div>
+                <div id="subtitleResult732" class="hint" aria-live="polite"></div>
+                <button type="button" class="small" id="retrySubtitle732" hidden>Chạy lại các tập chưa đủ nguồn</button>
                 <div id="subtitleBatchLinks" class="links"></div>
               </div>
               <details class="tool72">
@@ -215,7 +230,7 @@
                   </select></label>
                 <label>Thứ tự nguồn<select id="series_order"><option value="name">Theo tên S01E01, Tập 01...</option><option value="queue">Theo thứ tự danh sách đã thêm</option></select></label>
                 <label id="seriesTitleBox" hidden>Tên bản tổng hợp<input id="series_title" maxlength="100" placeholder="Ví dụ: Frieren - Season 1"></label>
-                <label>Số tập chạy song song (1–3)<input id="worker_count" type="number" value="2" min="1" max="3" /></label>
+                <label>Số tập song song tối đa (CPU Auto · 1–3)<input id="worker_count" type="number" value="2" min="1" max="3" /></label>
                 <button id="season72" class="soft run">Chỉ viết kịch bản theo chế độ đã chọn</button>
                 <p class="hint" id="seriesHint">Tối đa 20 tập. Kiểm tra đúng thứ tự trước khi chạy.</p>
               </div>
@@ -287,14 +302,11 @@
                       </option>
                     </select></label
                   >
-                  <label class="tick"
+                  <label class="tick offline-hidden736"
                     ><input id="search_names" type="checkbox" checked />Tra tên
                     nhân vật theo tiêu đề với Gemini</label
                   >
-                  <p class="hint">
-                    Tùy chọn này gửi tên phim để tra cứu. Chỉ dùng kết quả làm
-                    tham khảo. Với Tiên Nghịch, chọn HH3D / Donghua.
-                  </p>
+                  <p class="hint">Dùng tên và vai trò đã nhập cùng lời thoại nguồn. Không tự tra cứu web.</p>
                   <p class="hint" id="sourceInfo">
                     Ưu tiên SRT cùng tập, phụ đề nhúng, rồi đến Whisper. Đọc chữ
                     trên khung hình trước khi cắt.
@@ -313,7 +325,7 @@
                       placeholder="Dán diễn biến đúng tập, quan hệ hoặc cách gọi cần đối chiếu…"
                     ></textarea>
                   </label>
-                  <label
+                  <label class="offline-hidden736"
                     >Liên kết bài viết <small>· Tùy chọn</small>
                     <input
                       type="url"
@@ -828,8 +840,8 @@
             <article class="card">
               <h2>Gói YouTube</h2>
               <p class="hint">3 cặp tiêu đề và ảnh bìa, mô tả, thẻ và cụm tìm kiếm từ kịch bản đã lưu. Dùng được trước khi thu giọng.</p>
-              <label class="check"><input type="checkbox" id="yt_ai">Nhờ AI viết đề xuất (có thể tính phí)</label>
-              <label class="check"><input type="checkbox" id="yt_lookup">Đối chiếu 3 cụm với YouTube</label>
+              <label class="check offline-hidden736"><input type="checkbox" id="yt_ai">Nhờ AI viết đề xuất (có thể tính phí)</label>
+              <label class="check offline-hidden736"><input type="checkbox" id="yt_lookup">Đối chiếu 3 cụm với YouTube</label>
               <p class="hint">Tùy chọn đối chiếu gửi cụm tìm kiếm tới YouTube, dùng hạn mức YOUTUBE_API_KEY trong .env. Chỉ đo độ trùng tiêu đề.</p>
               <button id="youtube" class="soft wide run">Tạo gói từ lời đã lưu</button>
               <div id="publish72"></div>
@@ -1134,7 +1146,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         </div>
         <div class="layout">
           <article class="card">
-            <h2><i data-i="spark"></i>Model viết và đọc hình</h2>
+            <h2><i data-i="spark"></i>Model viết kịch bản (online)</h2>
             <label>Dịch vụ<select id="writer"></select></label>
             <label id="keyBox"
               >Khóa API (hỗ trợ nhiều khóa cách nhau dấu phẩy)<input
@@ -1143,6 +1155,13 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 type="password"
                 placeholder="Nhập 1 hoặc nhiều khóa API cách nhau bằng dấu phẩy"
             /></label>
+            <p class="hint" id="aiHint"></p>
+            <label>Nhóm model / chi phí<select id="billing_mode"><option value="free">Miễn phí · chỉ nhóm có Free Tier / $0</option><option value="paid">Trả phí · model có gói Paid</option><option value="all">Tất cả · có thể phát sinh phí</option></select></label>
+            <p class="hint" id="billingHint"></p>
+            <label id="freeProjectBox" class="check" hidden><input type="checkbox" id="free_project_confirmed"/>Xác nhận các khóa Gemini chưa bật thanh toán (chỉ cần một lần cho bộ khóa này)</label>
+            <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest" selected>Auto · Mới nhất trước, giữ model chạy tốt</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
+            <div class="row ai-actions"><button id="fetchModels" class="small">Nạp danh sách</button><button id="connect" class="primary"><i data-i="plug"></i>Kiểm tra kết nối</button></div>
+            <details id="manualAISettings" class="advanced735"><summary>Model &amp; tùy chọn nâng cao</summary>
             <label id="backupKeyBox"
               >Khóa API dự phòng luân phiên (ChatGPT / Gemini)<input
                 id="backup_writer_key"
@@ -1156,30 +1175,23 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 autocomplete="off"
                 placeholder="Auto (mới nhất trước), hoặc chọn thủ công"
             /></label>
-            <p class="hint" id="aiHint"></p>
-            <label>Nhóm model / chi phí<select id="billing_mode"><option value="free">Miễn phí · chỉ nhóm có Free Tier / $0</option><option value="paid">Trả phí · model có gói Paid</option><option value="all">Tất cả · có thể phát sinh phí</option></select></label>
-            <p class="hint" id="billingHint"></p>
-            <label id="freeProjectBox" class="check" hidden><input type="checkbox" id="free_project_confirmed"/>Tôi xác nhận các khóa Gemini thuộc dự án Free Tier chưa bật thanh toán</label>
             <div class="v7panel" id="liveModelPanel" hidden>
               <p class="hint" id="liveModelSummary"></p>
               <label>Tìm trong danh sách model<input id="catalogSearch" type="search" placeholder="Tên hoặc mã model" autocomplete="off"/></label>
               <label>Chọn model viết<select id="catalogModel"></select></label>
-              <label>Chọn model đọc hình<select id="catalogVision"></select></label>
+              <label class="offline-hidden736">Chọn model đọc hình<select id="catalogVision"></select></label>
               <p class="hint">Danh sách lấy từ API, không thử gọi tính phí. Nhãn chưa rõ giá chỉ hiện trong Tất cả. Model có tên trong danh sách chưa chắc còn quota.</p>
             </div>
-            <label id="modelPolicyBox">Thứ tự model<select id="model_policy"><option value="latest">Auto · Mới nhất trước, giữ model chạy tốt</option><option value="manual">Thủ công · Ưu tiên model đã chọn</option></select></label>
             <div class="between">
-              <label for="model">Mã model viết</label
-              ><button id="fetchModels" class="small">Nạp danh sách</button>
+              <label for="model">Mã model viết</label>
             </div>
             <input id="model" list="modelList" autocomplete="off" /><datalist
               id="modelList"
             ></datalist>
             <div id="modelChips" class="row"></div>
             <label class="check"
-              ><input type="checkbox" id="vision" checked />Đọc hình, chữ trên
-              phim và lời thoại</label
-            ><label id="visionBox"
+              ><input type="checkbox" id="vision" checked />Đọc hình Offline (Ollama)</label
+            ><label id="visionBox" class="offline-hidden736"
               >Model đọc hình<input
                 id="vision_model"
                 list="visionModelList"
@@ -1188,16 +1200,21 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
             <datalist id="visionModelList"></datalist>
             <div id="geminiAuto" class="v7panel">
               <button id="preferLatest" class="small" type="button">Auto · mới nhất trước, giữ model chạy tốt</button>
-              <p class="hint">Áp dụng cho viết lời và đọc hình. Auto nạp danh sách theo từng khóa, ưu tiên model mới trong nhóm chi phí đã chọn, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Nút Nạp danh sách làm mới ngay.</p>
+              <p class="hint">Chỉ áp dụng cho viết kịch bản. Auto nạp danh sách theo từng khóa, ưu tiên model mới trong nhóm chi phí đã chọn, rồi thử model cũ hơn khi hết hạn mức hoặc không hỗ trợ. Nút Nạp danh sách làm mới ngay.</p>
             </div>
-            <button id="connect" class="primary">
-              <i data-i="plug"></i>Kiểm tra kết nối
-            </button>
+            </details>
             <div class="result" id="testResult"></div>
+            <section class="v7panel offline-tools736"><strong>Phân tích cục bộ · không dùng quota Gemini</strong>
+              <label>Chế độ đọc hình<select id="local_vision_policy"><option value="auto">Auto nhanh · SRT + ảnh chọn lọc (90s mục tiêu)</option><option value="full">Kỹ · mỗi vùng một ảnh (chậm)</option><option value="dialogue">Chỉ SRT/thoại · không suy diễn hình</option></select></label>
+              <p class="hint">Auto chọn tối đa 24 vùng khi có SRT, ưu tiên đoạn thiếu thoại. Cảnh chưa đọc được ghi rõ, không tự xác minh. Phim thiếu SRT có thể cần chế độ Kỹ.</p>
+              <label>Model đọc ảnh / dịch SRT<select id="local_vision_model"><option value="qwen2.5vl:3b">Qwen2.5-VL 3B · 3.2 GB · ưu tiên nhẹ</option><option value="qwen2.5vl:7b">Qwen2.5-VL 7B · 6 GB · cần nhiều RAM/VRAM</option></select></label>
+              <p class="hint">Tải model một lần qua Phụ thuộc / CAI_OFFLINE_736.bat. Nếu thiếu model, dùng thoại/SRT thật; không tự gửi ảnh lên Gemini.</p>
+              <button id="localVisionCheck736" class="small" type="button">Kiểm tra model cục bộ</button><p id="localVisionStatus736" class="hint" aria-live="polite"></p>
+            </section>
           </article>
           <aside class="stack">
             <article class="card">
-              <h2><i data-i="shield"></i>Giảm lỗi 429</h2>
+              <details class="advanced735"><summary>Hạn mức API &amp; thử lại</summary>
               <p>
                 Số lần gọi mỗi phút cho từng model, dùng chung giữa các phim.
                 Nhập 0 để tắt giãn nhịp chủ động.
@@ -1248,21 +1265,21 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
                 rel="noopener noreferrer"
                 >Xem hạn mức Google AI Studio ↗</a
               >
+              </details>
             </article>
             <article class="card">
-              <h2><i data-i="shield"></i>Phạm vi kiểm tra</h2>
+              <details class="advanced735"><summary>Phí API &amp; quyền riêng tư</summary>
               <p>
                 Ứng dụng gửi một câu thử JSON, kèm một lần thử nhận diện màu khi
                 bật đọc hình. Có thể phát sinh phí. Danh sách model hiển thị
                 chưa xác nhận quyền truy cập.
               </p>
               <p>
-                Khóa nhập tại đây chỉ giữ trong phiên của trang. Để dùng lâu
-                dài, đặt trong .env trên PC. Khi chọn AI đám mây, dữ liệu lời và
+                Khóa nhập tại đây chỉ giữ trong phiên. Nút Lưu thay đổi không lưu khóa thô; đặt khóa trong .env để dùng lâu dài. Khi chọn AI đám mây, dữ liệu lời và
                 ảnh mẫu được gửi tới dịch vụ bạn chọn.
               </p>
             </article>
-            <article class="card">
+            <article class="card compact-voice-link">
               <h2>Kiểm tra giọng</h2>
               <p>
                 Giọng đọc dùng kết nối riêng. Gemini và OpenAI có thể dùng chung
@@ -1351,6 +1368,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <div id="library"></div>
       </section>
     </main>
+    <footer id="saveFooter" class="save-footer"><div class="wrap save-inner"><div><strong id="saveStatus" aria-live="polite">Thiết lập trên PC</strong><small id="saveScope">Lưu mặc định &amp; thiết lập dự án đang mở. Không lưu khóa API thô.</small></div><button type="button" class="primary" id="saveAll735">Lưu tất cả thay đổi</button></div></footer>
     <dialog id="guide">
       <div class="between">
         <h2>Bắt đầu nhanh</h2>
@@ -1504,7 +1522,7 @@ Chiếc đồng hồ đã dừng lại, nhưng tiếng tích tắc vẫn vang l�
         <div class="row"><button type="submit" value="cancel">Hủy</button><button type="button" id="subtitleMapApply" class="primary">Nhập các phụ đề đã chọn</button></div>
       </form>
     </dialog>
-    <script src="/web/batch731.js?v=731"></script>
-    <script src="/web/studio.js?v=731"></script>
+    <script src="/web/batch731.js?v=744"></script>
+    <script src="/web/studio.js?v=744"></script>
   </body>
 </html>

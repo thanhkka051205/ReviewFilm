@@ -1,56 +1,254 @@
-# Python & virtual environments
+# Environment and secrets
+.env
+.env.*
+!.env.example
+credentials.json
+secrets.json
+api_keys.json
+*.pem
+*.key
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
-.venv_omnivoice/
 venv/
-env/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
-# Secrets & local user settings
-.env
-.env.*
-!.env.example
-default_voice.json
-
-# Studio runtime folders, cache & logs
+# Local projects
 du_an/
-voice_cache/
 uploads/
+outputs/
+renders/
+temp/
+tmp/
+cache/
 logs/
-_ai_cache/
-models/
-piper_models/
 *.log
 
-# Generated media, audio & subtitle files (keep sample audio in web/)
+# AI model weights
+*.onnx
+*.safetensors
+*.gguf
+*.pth
+*.pt
+*.ckpt
+
+# Video and audio
 *.mp4
 *.mkv
-*.mov
 *.avi
+*.mov
 *.webm
 *.wav
 *.mp3
-*.m4a
-*.aac
-*.ogg
 *.flac
-*.srt
-*.zip
-!web/*.mp3
 
-# OS & IDE files
-.DS_Store
-Thumbs.db
-desktop.ini
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Build artifacts
+build/
+dist/
+*.zip
+*.rar
+*.7z
+
+# IDE and operating system
 .vscode/
 .idea/
-*.swp
-*.swo
+.DS_Store
+Thumbs.db
 
-voicebox_local/
+# Python environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
 
-.venv_vibevoice/
+# Secrets
+.env
+.env.*
+!.env.example
+credentials.json
+api_keys.json
+secrets.json
+
+# Auto Review Studio
+du_an/
+uploads/
+outputs/
+renders/
+cache/
+.cache/
+temp/
+tmp/
+logs/
+*.log
+
+# AI model weights
+*.onnx
+*.pt
+*.pth
+*.gguf
+*.safetensors
+*.ckpt
+*.tflite
+
+# Media files
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.mp3
+*.wav
+*.flac
+*.m4a
+
+# Archives
+*.zip
+*.rar
+*.7z
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Build
+build/
+dist/
+*.egg-info/
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# ==================================================
+# AUTO REVIEW STUDIO - LOCAL ENVIRONMENTS
+# ==================================================
+
+.venv/
+.venv_*/
+.venv-*/
+venv/
+venv_*/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ==================================================
+# SECURITY
+# ==================================================
+
+.env
+.env.*
+!.env.example
+credentials.json
+api_keys.json
+secrets.json
+*.pem
+*.key
+
+# ==================================================
+# OFFLINE AI MODELS AND CACHE
+# ==================================================
+
+vendor/translation739/download_cache/
+vendor/translation739/m2m100_418M/
+vendor/music740/win312/
+vendor/music740/*.onnx
+vendor/ocr742/win/*.whl
+
+**/download_cache/
+**/.cache/
+**/huggingface/
+**/torch_cache/
+
+*.onnx
+*.safetensors
+*.gguf
+*.ckpt
+*.pth
+*.pt
+*.tflite
+*.whl
+pytorch_model.bin
+model.bin
+
+# ==================================================
+# VOICEBOX OFFLINE
+# ==================================================
+
+voicebox_local/runtime/
+voicebox_local/cache/
+voicebox_local/models/
+voicebox_local/logs/
+voicebox_local/downloads/
+
+# ==================================================
+# PROJECT DATA
+# ==================================================
+
+du_an/
+uploads/
+outputs/
+renders/
+temp/
+tmp/
+cache/
+logs/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+
+# ==================================================
+# VIDEO AND AUDIO
+# ==================================================
+
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.webm
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.aac
+
+# ==================================================
+# PACKAGES
+# ==================================================
+
+*.zip
+*.rar
+*.7z
+*.tar.gz
+*.msi
+
+# ==================================================
+# DEVELOPMENT
+# ==================================================
+
+node_modules/
+build/
+dist/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

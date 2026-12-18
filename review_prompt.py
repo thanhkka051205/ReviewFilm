@@ -21,6 +21,7 @@ GENRES = {
     "donghua_3d": "HH3D / Donghua",
 }
 OTHER = {
+    "hh3d": "Gọi đúng tên và cảnh giới trong lời gốc. Kể quyết định và hệ quả của từng lần đổi thế.",
     "mystery": "Tách manh mối, lời khai và sự thật. Không gọi tên thủ phạm trước lúc phim vạch mặt.",
     "fantasy": "Giải thích quy tắc thế giới lúc nó tác động đến lựa chọn và cái giá nhân vật phải trả.",
     "drama": "Dẫn bằng quyết định của nhân vật, lần theo hệ quả trong gia đình và các mối quan hệ.",
@@ -32,6 +33,7 @@ OTHER = {
 }
 LABELS = {
     **GENRES,
+    "hh3d": "HH3D Trung Quốc",
     "movie_review": "Tự nhận diện",
     "mystery": "Trinh thám",
     "fantasy": "Kỳ ảo",
