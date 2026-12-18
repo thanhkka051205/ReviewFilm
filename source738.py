@@ -10,7 +10,7 @@ from media733 import MediaReadError, inspect_media, stream_for, stderr_text
 
 REPORT='source_health738.json'
 # Do not blacklist a film because of a transient access error or missing codec.
-BAD=re.compile(r'invalid nal unit size|error splitting the input into nal units|number of bands.*exceeds limit|moov atom not found|invalid data found when processing input|corrupt decoded frame|invalid (?:aac|h264) data',re.I)
+BAD=re.compile(r'moov atom not found|no such file or directory|permission denied',re.I)
 
 
 def deterministic(error):
@@ -32,12 +32,12 @@ def identity(video):
 def load(video,project):
     from subtitle732 import read_json
     data=read_json(Path(project)/REPORT,{}) or {}
-    return data if data.get('source')==identity(video) and data.get('version')==3 else {'version':3,'source':identity(video),'streams':{},'note':'Sampled checks only; full decode can still fail.'}
+    return data if data.get('source')==identity(video) and data.get('version')==4 else {'version':4,'source':identity(video),'streams':{},'note':'Sampled checks only; full decode can still fail.'}
 
 
 def _save(project,data):
     from subtitle732 import atomic_json
-    data['version']=3
+    data['version']=4
     atomic_json(Path(project)/REPORT,data)
 
 
@@ -66,7 +66,7 @@ def ensure(video,project,kind='video',track=0,stop=None,force=False):
         data=load(video,project);old=data['streams'].get(key,{})
     if not force:
         if old.get('ok'):return old
-        if old.get('deterministic'):
+        if old.get('deterministic') and deterministic(old.get('error', '')):
             raise MediaReadError('Nguồn đã xác nhận lỗi giải mã; thay phim nguồn hoặc kiểm tra lại. '+old['error'])
     try:info=inspect_media(video,stop);s=stream_for(info,kind,track)
     except MediaReadError as exc:

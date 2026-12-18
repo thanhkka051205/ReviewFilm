@@ -128,7 +128,7 @@ async function home() {
       )
       .join(
         "",
-      )}</div><h2>Lô gần đây</h2>${results.map((x) => btn("open", `<div class="wrap"><b>${E(x.name)}</b><br><small>${modes[x.mode]} · ${x.n} video · ${new Date(x.updated * 1000).toLocaleString("vi-VN")}</small></div><span>${status[x.status] || "Đã nhận"} →</span>`, "recent bar", 'data-id="' + x.id + '"')).join("") || "<p>Chọn chế độ phía trên để bắt đầu. Có thể dùng lại video đã nhập trước đây.</p>"}`;
+      )}</div><h2>Lô gần đây</h2>${results.map((x) => `<div class="recent bar"><button type="button" class="wrap" style="all:unset;cursor:pointer;flex:1;text-align:left;" data-a="open" data-id="${x.id}"><b>${E(x.name)}</b><br><small>${modes[x.mode]} · ${x.n} video · ${new Date(x.updated * 1000).toLocaleString("vi-VN")}</small></button><div class="inline">${btn("open", "Sửa", "", 'data-id="' + x.id + '"')}${btn("errlog", "Log lỗi", "", 'data-id="' + x.id + '"')}<span>${status[x.status] || "Đã nhận"} →</span></div></div>`).join("") || "<p>Chọn chế độ phía trên để bắt đầu. Có thể dùng lại video đã nhập trước đây.</p>"}`;
 }
 async function loadInit() {
   init = await api("/api/init");
@@ -371,9 +371,9 @@ async function refresh() {
   dirty = false;
   chrome();
   clearTimeout(poll);
-  if (B.running) {
+  if (B?.running) {
     $("#panel").innerHTML =
-      `<h2>${B.stages[B.stage]}</h2><p>Đang xử lý lô. Kết quả mỗi tập được lưu riêng trước khi sang bước tiếp.</p>${B.rows.map((r, i) => `<div class="entry"><b>${i + 1}. ${E(r.name)}</b><div class="progress"><div style="width:${r.status === "waiting" ? 0 : r.percent || 0}%"></div></div><small>${E(r.message)}</small></div>`).join("")}`;
+      `<h2 class="loading-748">${B.stages[B.stage]}</h2><div class="bar-indet-748"><i></i></div><p>Đang xử lý lô. Kết quả mỗi tập được lưu riêng trước khi sang bước tiếp.</p>${B.rows.map((r, i) => `<div class="entry"><b>${i + 1}. ${E(r.name)}</b><div class="progress"><div style="width:${r.status === "waiting" ? 0 : r.percent || 0}%"></div></div><small>${E(r.message)}</small></div>`).join("")}`;
     poll = setTimeout(async () => {
       try {
         const next = await api(path());
@@ -459,30 +459,17 @@ function profileLabel(v) {
     .join(" · ");
 }
 function voices(provider, voice) {
-  const bag = init.voices[provider]?.models || {},
-    names = Object.values(bag)[0] || [];
-  if (provider === "voicebox_tts") {
-    const vi = profiles743.filter((v) =>
-      /^(vi|vie|vietnamese)([-_]|$)/i.test(v.language),
-    );
-    const choices = [
-      ["", "Chọn giọng Việt…"],
-      ...vi.map((v) => [v.id, profileLabel(v)]),
-    ];
-    if (voice && !vi.some((v) => v.id === voice))
-      choices.push([voice, voice + " · nạp để kiểm tra"]);
+  if (provider === "vieneu_clone") {
     return (
-      select("voice", "Giọng Voicebox", Object.fromEntries(choices), voice) +
-      btn("vb743", "Nạp danh sách giọng") +
-      `<small>${profiles743.length ? vi.length + " giọng Việt / " + profiles743.length + " giọng. " + (vi.length ? "" : "Dùng Piper hoặc VieNeu để đọc tiếng Việt.") : "Nạp giọng để xem tên, ngôn ngữ và bộ máy đọc."}</small>` +
-      (profiles743.length
-        ? `<details><summary>Xem tất cả hồ sơ</summary>${profiles743.map((v) => "<p>" + E(profileLabel(v)) + "</p>").join("")}</details>`
-        : "")
+      `<label class="field wide">Đường dẫn tệp giọng mẫu (.wav/.mp3/.m4a · 3–10 giây, rõ tiếng, không nhạc nền)<input name="voice_ref_audio" value="${E(o().voice_ref_audio || "")}" placeholder="C:\\Users\\...\\giong_cua_toi.wav"></label>` +
+      `<small class="wide">v7.45 đã bật lọc âm chống ồm ồm (high-pass 70Hz + giảm dải đục 300Hz + tăng độ rõ 3.2kHz + loudnorm -16 LUFS) và giữ nguyên sắc thái giọng gốc.</small>`
     );
   }
+  const bag = init.voices?.vieneu_tts?.models || init.voices?.[provider]?.models || {},
+    names = Object.values(bag)[0] || [];
   return select(
     "voice",
-    "Giọng đọc",
+    "Giọng đọc VieNeu",
     Object.fromEntries([
       ["", names[0] ? names[0] + " · mặc định" : "Mặc định"],
       ...names.filter(Boolean).map((n) => [n, n]),
@@ -492,7 +479,8 @@ function voices(provider, voice) {
 }
 function scriptStatus743(info) {
   if (!info?.engine) return "";
-  return `<div class="entry"><b>${E(info.engine)}</b> · ${E(info.provider)} · dùng lại ${info.reused} cảnh${info.warning ? `<p class="warn">${E(info.warning)}</p>` : ""}</div>`;
+  const extra = info.saved !== undefined ? ` · đã viết ${info.written ?? 0} · đã lưu ${info.saved} · dùng lại ${info.reused ?? 0} · còn thiếu ${info.missing ?? 0}` : ` · dùng lại ${info.reused ?? 0} cảnh`;
+  return `<div class="entry"><b>${E(info.engine)}</b> · ${E(info.provider)}${extra}${info.warning ? `<p class="warn">${E(info.warning)}</p>` : ""}</div>`;
 }
 const ocr742 = {
   smart: "Tự động · FFmpeg + Tesseract, dự phòng Paddle",
@@ -521,8 +509,8 @@ const refs742 = (text) =>
 function film742(s) {
   return `<div class="bar"><h2>Hồ sơ phim</h2><small>Áp dụng cho lô đang mở</small></div>
 <div class="fields">${input("title", "Tên phim · sửa trực tiếp", s.title)}${input("year", "Năm phát hành", s.year)}
-<div class="inline wide">${btn("fromFile", "Lấy tên tập đang chọn")}${btn("lookupLocal", "Hồ sơ có sẵn")}${btn("lookupGemini", "Google qua Gemini", "main")}${btn("lookupOpenai", "OpenAI · tìm web")}${btn("lookupGoogle", "Google AI Mode ↗")}</div>
-<small id="profileStatus" class="wide">Tra cứu theo tên và năm. Hai nút API chỉ điền ô trống, có thể tính phí. Đối chiếu rồi lưu. Google AI Mode mở trang tìm kiếm.</small>
+<div class="inline wide">${btn("fromFile", "Lấy tên tập đang chọn")}${btn("lookupLocal", "Hồ sơ có sẵn")}${btn("lookupGemini", "Google qua Gemini", "main")}${btn("lookupOpenai", "OpenAI · tìm web")}${btn("lookupFreeWeb", "Tìm tự động (Miễn phí)", "main")}</div>
+<small id="profileStatus" class="wide">Nút Tìm tự động (Miễn phí) tra trực tiếp AniList / Jikan / Wikipedia và điền hồ sơ ngay (không mở trang vớ vẩn).</small>
 <div class="inline wide" id="lookupRefs">${refs742(s.sources || "")}</div></div>
 <details id="filmInfo"><summary>Thông tin, tên chuẩn và nguồn đối chiếu</summary><div class="fields">${input("original_title", "Tên gốc", s.original_title)}${input("country", "Quốc gia", s.country)}${input("genre_text", "Thể loại phim", s.genre_text)}${input("focus", "Nhân vật và tình tiết ưu tiên", s.focus)}${area("characters", "Nhân vật · Tên | vai trò", s.characters)}${area("story_context", "Bối cảnh phim", s.story_context)}${area("glossary", "Bảng tên · tên gốc = tên Việt", s.glossary)}${area("sources", "Liên kết tham khảo", s.sources)}</div></details>`;
 }
@@ -532,7 +520,7 @@ function config() {
     dub = s.mode !== "vietsub";
   return `<section class="ai744" id="ai744"><div class="bar"><h2>Dịch & AI</h2><small id="keyState" class="${B.has_key744 ? "good" : "warn"}">${B.has_key744 ? (B.session_key744 ? "Có khóa tạm trong Studio" : "Có khóa từ .env") : "Chưa có khóa Gemini"}</small></div>
  <div class="fields">${select("translation", "Dịch phụ đề", { auto: "Auto · Gemini cả tập → Ollama", gemini: "Gemini · toàn bộ SRT theo tập", ollama: "Ollama · cục bộ", m2m100: "M2M100 · cục bộ", original: "Chỉ nhận bản tiếng Việt" })}
- ${select("gemini_model", "Gemini · dịch và viết", { "": "Theo .env · mặc định 3.5 Flash Lite", "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.1-flash-lite": "Gemini 3.1 Flash Lite" })}
+ ${select("gemini_model", "Gemini · dịch và viết", { "auto": "⭐ Auto thông minh (tự chọn & tự đổi khi lỗi 429)", "gemini-3.6-flash": "Gemini 3.6 Flash", "gemini-3.5-flash": "Gemini 3.5 Flash", "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite", "gemini-3.1-flash-lite": "Gemini 3.1 Flash Lite" })}
  ${select("shotcraft744", "Video Shotcraft · kiểm tra tại máy", { deep: "Kỹ · từng bước + giải mã toàn phim", fast: "Nhanh · từng bước + tối đa 18 khung", off: "Chỉ dùng kiểm tra chuẩn của Studio" })}
  ${select("model", "Ollama · mô hình trên máy", { [s.model]: s.model, "qwen2.5vl:3b": "Qwen 2.5 VL · 3B", "qwen2.5vl:7b": "Qwen 2.5 VL · 7B" })}
  ${check("cloud_sub", "Cho phép Gemini nhận toàn bộ SRT từng tập khi cần dịch, tên phim, bảng tên và dữ kiện cảnh khi viết.", s.cloud_sub)}
@@ -540,7 +528,7 @@ function config() {
  <small class="wide">Tự lấy bản dịch về đúng tập và giữ giờ gốc. Khi Gemini không dùng được, Auto thử Ollama đã cài. Hạn mức và phí tùy dự án API. Kiểm tra tài khoản trước khi chạy.</small>
  <div class="inline wide"><input type="password" autocomplete="off" id="key744" placeholder="Khóa Gemini chỉ cho phiên này" aria-label="Khóa Gemini">${btn("key744", "Dùng khóa tạm")}${btn("clearKey744", "Bỏ khóa tạm")}</div>
  <small class="wide">Khóa tạm dùng chung đến khi tắt Studio trên máy này. Để dùng lâu dài, lưu GEMINI_API_KEY trong .env rồi mở lại Studio. Bộ viết cũ 7.42 dùng khóa .env.</small>
- <div class="inline wide">${btn("settings", "Lưu thiết lập")}${btn("saveRun744", "Lưu và lấy sub toàn bộ", "main")}${review ? btn("gotoWriter744", "Mô hình viết ↓") : ""}</div></div></section>${film742(s)}<h3 class="subhead">Phụ đề tiếng Việt · cả lô</h3><div class="fields">${select("combined", "Phạm vi xuất", { false: "Mỗi tập một bộ tệp", true: "Ghép theo thứ tự · dùng một timeline" }, s.combined)}
+ <div class="inline wide">${btn("autoSetup745", "⭐ Tự động thiết lập chuẩn")}${btn("settings", "Lưu thiết lập")}${btn("saveRun744", "Lưu và lấy sub toàn bộ", "main")}${review ? btn("gotoWriter744", "Mô hình viết ↓") : ""}</div></div></section>${film742(s)}<h3 class="subhead">Phụ đề tiếng Việt · cả lô</h3><div class="fields">${select("combined", "Phạm vi xuất", { false: "Mỗi tập một bộ tệp", true: "Ghép theo thứ tự · dùng một timeline" }, s.combined)}
  ${select("source_language", "Ngôn ngữ nguồn", lang)}${select("subtitle_mode", "Lấy phụ đề", sourceModes)}
  ${select("subtitle_screen_lang", "Chữ trên màn hình", ocrLanguages)}${select("subtitle_ocr", "Bộ đọc chữ", ocr742)}
 ${check("rescue743", "Phục hồi SRT Việt có nhiều mảnh OCR hỏng · lưu bản trước và nhật ký", s.rescue743)}<small class="wide">Giữ bản gốc riêng. Whisper đã tìm thấy trên máy · ${E(init.installed_whisper743?.join(", ") || "chưa thấy mẫu, chạy BAT_DAU_744.bat hoặc TAI_WHISPER_741.bat")}. Với video lồng tiếng, chọn Nghe thoại và ngôn ngữ Tiếng Việt. Nếu chọn OCR và thoại, cả hai nguồn phải đủ. Chế độ tự động có thể dùng thoại khi thiếu chữ hình. ${D.ocr_ready ? "Đã nạp được bộ OCR 5 ngôn ngữ." : "Chạy CAI_OCR_742.bat để kích hoạt OCR trực tiếp."}</small>${select("subtitle_quality", "Chất lượng nhận dạng", { fast: "Nhanh", balanced: "Cân bằng", accurate: "Kỹ" })}
@@ -549,7 +537,15 @@ ${check("rescue743", "Phục hồi SRT Việt có nhiều mảnh OCR hỏng · l
  ${
    review
      ? select("genre", "Thể loại", init.genres) +
-       select("engine743", "Bộ viết kịch bản", {
+       select("script_mode745", "Chế độ gửi kịch bản", {
+          auto_full: "⭐ Auto thông minh · ưu tiên gửi toàn tập",
+          gemini_full: "Gemini toàn tập · 1 lượt gọi",
+          gemini_chunk: "Gemini chia nhóm thông minh",
+          ollama_full: "Ollama toàn tập · máy cấu hình cao",
+          ollama_safe: "Ollama tiết kiệm RAM · chia nhóm nhỏ",
+          hybrid_gemini_ollama: "Gemini + Ollama · dự phòng tự động",
+        }) +
+        select("engine743", "Bộ viết kịch bản", {
          acs: "Tự động · AI Content Studio",
          mn: "Movie Narrator · theo từng diễn biến",
          mix: "Kết hợp · ACS + Movie Narrator",
@@ -590,15 +586,15 @@ ${check("rescue743", "Phục hồi SRT Việt có nhiều mảnh OCR hỏng · l
  </div>
  ${
    dub
-     ? `<h3 class="subhead">Giọng và âm thanh</h3><div class="fields">${select("voice_provider", "Bộ giọng", { piper_tts: "Piper CPU", vieneu_tts: "VieNeu", voicebox_tts: "Voicebox trên PC" })}<div id="voiceList">${voices(s.voice_provider, s.voice)}</div>
- <div class="wide">${init.piper ? "" : btn("piper743", "Cài Piper tiếng Việt")}<label class="field">Câu nghe thử<input id="voiceText743" maxlength="320" value="Lan mở cánh cửa. Điều gì đang chờ cô ở phía sau?"></label><div class="inline">${btn("hear743", "▶ Nghe thử giọng")}<span id="sound743"></span></div></div>${num("speed", "Tốc độ giọng", 0.7, 1.3, 0.01)}${num("voice_gain", "Âm lượng giọng (%)", 0, 180)}${review ? num("pause", "Nghỉ giữa câu (ms)", 0, 1000) : ""}</div>`
+     ? `<h3 class="subhead">Giọng và âm thanh</h3><div class="fields">${select("voice_provider", "Bộ giọng", { vieneu_tts: "VieNeu · giọng sẵn", vieneu_clone: "VieNeu Clone · giọng của bạn" })}<div id="voiceList">${voices(s.voice_provider, s.voice)}</div>
+ <div class="wide"><label class="field">Câu nghe thử<input id="voiceText743" maxlength="320" value="Lan mở cánh cửa. Điều gì đang chờ cô ở phía sau?"></label><div class="inline">${btn("hear743", "▶ Nghe thử giọng")}<span id="sound743"></span></div></div>${num("speed", "Tốc độ giọng", 0.7, 1.3, 0.01)}${num("voice_gain", "Âm lượng giọng (%)", 0, 180)}${review ? num("pause", "Nghỉ giữa câu (ms)", 0, 1000) : ""}</div>`
      : ""
  }
  <h3 class="subhead">Hình và phụ đề</h3><div class="fields">${num("original", "Âm gốc (%)", 0, 100)}${select("transition", "Chuyển giữa các đoạn", { cut: "Cắt thẳng", fade: "Mờ dần 3 khung mỗi đầu" })}
  ${select("look", "Ánh sáng và màu", { neutral: "Màu gốc", warm: "Ấm · sáng nhẹ", cool: "Lạnh · tương phản", noir: "Đen trắng" })}${select("framing", "Bố cục", { fit: "Giữ trọn khung", close: "Cận giữa", left: "Cận trái", right: "Cận phải", push: "Tiến chậm vào giữa" })}
  ${select("format", "Xuất thành phẩm", { ...(review ? {} : { copy: "1:1 · giữ luồng hình + sub mềm MKV + SRT" }), both: "Video có chữ + SRT", video: "Chỉ video có chữ", srt: "Chỉ SRT" })}${select("resize", "Độ phân giải cạnh ngắn", { 360: "360p", 540: "540p", 720: "720p", 1080: "1080p" })}
  ${select("ratio", "Khung hình", { source: "Theo tập đầu", "16:9": "16:9", "9:16": "9:16", "1:1": "1:1" })}${num("fontsize", "Cỡ chữ theo khung cao 720", 18, 82)}${input("color", "Màu chữ", s.color, "color")}${num("outline", "Độ dày viền", 0, 7)}${num("margin", "Cách đáy theo khung cao 720", 8, 290)}
- ${check("background", "Nền dưới chữ", s.background)}${check("mask", "Che dải 22% phía dưới để tránh sub cũ", s.mask)}</div>
+ ${check("background", "Nền dưới chữ", s.background)}${select("subtitle_clean_mode", "Xử lý sub cứng gốc", { auto: "Tự động che mờ gọn (không dính sub)", blur: "Làm mờ mịn dải sub dưới đáy", crop: "Cắt nhẹ đáy khung để sạch hoàn toàn", mask: "Che nền tối dải sub dưới đáy", off: "Giữ nguyên khung gốc" })}${check("mask", "Che dải 22% phía dưới để tránh sub cũ", s.mask)}</div>
  <div class="note">${!review ? "Với 1:1, chọn xuất riêng từng tập, giữ màu và khung gốc, tắt che chữ, không cắt cảnh. Giữ nguyên độ phân giải và tốc độ khung hình. " : ""}${dub ? "Khi xuất SRT cho bản có giọng, mốc theo thời lượng đọc thật. " : ""}SRT nguồn tải riêng ở tab Phụ đề. Bản xuất theo timeline sau cắt.</div>${foot("settings", "Lưu thiết lập", "Video gốc và phụ đề nguồn vẫn được giữ.")}`;
 }
 
@@ -1330,7 +1326,104 @@ async function act(el) {
   if (a === "watch") return watch(i);
   if (a === "point")
     return watch(active, Number(el.dataset.from), Number(el.dataset.to));
-  if (B.running) {
+  if (a === "openSubModal747" || a === "run1") {
+    const listEl = $("#subList747");
+    listEl.innerHTML = B.rows
+      .map(
+        (r, idx) =>
+          `<label style="display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;"><input type="checkbox" class="subEp747" value="${E(r.id)}" checked> <span>${idx + 1}. ${E(r.name)}</span></label>`,
+      )
+      .join("");
+    $("#subStatus747").textContent = "";
+    $("#subModal747").showModal();
+    return;
+  }
+  if (a === "subAll747" || a === "subNone747") {
+    all(".subEp747").forEach((cb) => (cb.checked = a === "subAll747"));
+    return;
+  }
+  if (a === "subDelete747" || a === "subReuseClean747" || a === "subFresh747") {
+    const pids = all(".subEp747").filter((cb) => cb.checked).map((cb) => cb.value);
+    if (!pids.length) {
+      $("#subStatus747").textContent = "Hãy chọn ít nhất 1 tập.";
+      return;
+    }
+    const use_gemini = !!$("#subGemini747")?.checked;
+    if (a === "subDelete747") {
+      if (!confirm(`Xóa phụ đề đã lưu của ${pids.length} tập đã chọn?`)) return;
+      $("#subStatus747").textContent = "Đang xóa phụ đề…";
+      const res = await api(path("/sub/delete"), { pids });
+      B = res.batch;
+      $("#subModal747").close();
+      await refresh();
+      say(`Đã xóa phụ đề của ${res.deleted} tập.`);
+      return;
+    }
+    if (a === "subFresh747") {
+      $("#subStatus747").innerHTML = '<span class="loading-748">Đang xóa cache cũ và khởi động lấy lại sub từ đầu…</span>';
+      all("#subModal747 button").forEach((b) => b.classList.add("is-busy-748"));
+      let res;
+      try {
+        res = await api(path("/sub/auto-qa"), { pids, mode: "fresh", use_gemini });
+      } finally {
+        all("#subModal747 button").forEach((b) => b.classList.remove("is-busy-748"));
+      }
+      B = res.batch;
+      $("#subModal747").close();
+      return launch(1, pids.length === 1 ? pids[0] : null);
+    }
+    if (a === "subReuseClean747") {
+      $("#subStatus747").innerHTML = '<span class="loading-748">Đang tự động cắt OP/ED, lọc rác OCR và kiểm duyệt bằng Gemini…</span>';
+      if ($("#subBar748")) $("#subBar748").hidden = false;
+      all("#subModal747 button").forEach((b) => b.classList.add("is-busy-748"));
+      let res;
+      try {
+        res = await api(path("/sub/auto-qa"), { pids, mode: "reuse_clean", use_gemini });
+      } finally {
+        if ($("#subBar748")) $("#subBar748").hidden = true;
+        all("#subModal747 button").forEach((b) => b.classList.remove("is-busy-748"));
+      }
+      B = res.batch;
+      const done = (res.results || []).filter((x) => x.status === "cleaned");
+      const missing = (res.results || []).filter((x) => x.status === "missing_srt");
+      const summary = done
+        .map((x) => {
+          const st = x.stats || {};
+          const g = st.gemini_qa || {};
+          return `${x.name.slice(0, 22)}: ${st.input_cues}→${st.final_cues} câu (OP/ED -${st.removed_op_ed}, rác -${st.removed_noise}, trùng -${st.removed_duplicates}${g.used_gemini ? `, AI sửa ${g.fixed}/xóa ${g.deleted}` : ""})`;
+        })
+        .join(" | ");
+      $("#subModal747").close();
+      await refresh();
+      if (!done.length && missing.length) {
+        say(`Chưa có phụ đề để dùng lại (${missing.length} tập chưa có SRT). Hãy bấm "Lấy lại sub từ đầu".`);
+      } else {
+        say(summary || B.message || "Không có tập nào được xử lý.");
+      }
+      return;
+    }
+  }
+  if (a === "errlog") {
+    const id = el.dataset.id;
+    const data = await api("/api/batches741/" + id + "/error-log");
+    $("#errorLogText").value = data.text || "Chưa có log lỗi.";
+    $("#errorLogStatus").textContent = "Đã tải log chi tiết.";
+    $("#errorLogDialog").showModal();
+    return;
+  }
+  if (a === "copyErrLog") {
+    const txt = $("#errorLogText").value;
+    try {
+      await navigator.clipboard.writeText(txt);
+      $("#errorLogStatus").textContent = "Đã copy toàn bộ log lỗi!";
+    } catch {
+      $("#errorLogText").select();
+      document.execCommand("copy");
+      $("#errorLogStatus").textContent = "Đã chọn và copy log lỗi!";
+    }
+    return;
+  }
+  if (B?.running) {
     if (a === "stop") {
       await api(path("/stop"), {});
       say("Đang dừng lô…");
@@ -1378,6 +1471,18 @@ async function act(el) {
       $('[data-line="' + i + '"]')?.scrollIntoView({ block: "center" });
     return;
   }
+  if (a === "autoSetup745") {
+    el.classList.add("is-busy-748");
+    say("⏳ Đang tự động phân tích & thiết lập chuẩn…");
+    const data = await api(path("/auto-setup"), {});
+    B = data.batch;
+    dirty = false;
+    chrome();
+    panel();
+    el.classList.remove("is-busy-748");
+    say(data.summary || "Đã tự động thiết lập chuẩn!");
+    return;
+  }
   if (a === "minutes") {
     $("[name=duration]").value = i;
     dirty = true;
@@ -1401,15 +1506,17 @@ async function act(el) {
     const title = $("#panel [name=title]").value.trim(),
       year = $("#panel [name=year]").value.trim();
     if (!title) throw Error("Nhập tên phim.");
-    if (a === "lookupGoogle") {
-      window.open(
-        "https://www.google.com/search?udm=50&q=" +
-          encodeURIComponent(
-            title + " " + year + " phim nhân vật cốt truyện nguồn chính thức",
-          ),
-        "_blank",
-        "noopener,noreferrer",
-      );
+    if (a === "lookupFreeWeb") {
+      const statusEl = $("#profileStatus");
+      statusEl.innerHTML = '<span class="loading-748">Đang tìm miễn phí qua AniList / Jikan / Wikipedia…</span>';
+      const data = await api("/api/lookup742", { title, year, provider: "free_web" });
+      let filled = 0;
+      for (const [k, val] of Object.entries(data.fields || {})) {
+        const el = $("#panel [name=" + k + "]");
+        if (el && !el.value.trim()) { el.value = val; filled++; dirty = true; }
+      }
+      $("#lookupRefs").innerHTML = refs742(data.fields?.sources || "");
+      statusEl.textContent = `Đã tìm thấy và điền ${filled} ô từ nguồn miễn phí. Bấm Lưu thiết lập để áp dụng.`;
       return;
     }
     const provider =
@@ -1482,7 +1589,7 @@ async function act(el) {
 
     B = await api(path("/save"), { rev: B.rev, opts: readFields() });
     dirty = false;
-    if (a === "saveRun744") return launch(1);
+    if (a === "saveRun744") { $("#subList747").innerHTML = B.rows.map((r, idx) => `<label style="display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;"><input type="checkbox" class="subEp747" value="${E(r.id)}" checked> <span>${idx + 1}. ${E(r.name)}</span></label>`).join(""); $("#subStatus747").textContent = ""; $("#subModal747").showModal(); return; }
     say("Đã lưu thiết lập.");
     return refresh();
   }

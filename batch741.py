@@ -46,7 +46,7 @@ DEFAULT = dict(
     subtitle_quality="balanced",
     subtitle_ocr="smart",
     cloud_sub=False,
-    gemini_model="",
+    gemini_model="auto",
     original_title="",
     year="",
     country="",
@@ -68,18 +68,21 @@ DEFAULT = dict(
     fast740=True,
     local_vision_policy="dialogue",
     model="qwen2.5vl:3b",
-    writer="gemini",
+    writer="auto",
     engine743="acs",
+    script_mode745="auto_full",
+    subtitle_clean_mode="auto",
     perspective743="omniscient",
     focus743="",
     pace743="brisk",
-    draft743=True,
+    draft743=False,
     local743=True,
     rescue743=True,
     translation="gemini",
     speed=1.0,
     pause=180,
-    voice_provider="piper_tts",
+    voice_provider="vieneu_tts",
+    voice_ref_audio="",
     voice="",
     original=0,
     voice_gain=100,
@@ -102,11 +105,11 @@ GROUPS = {
     1: RAW_FIELDS + " gemini_model rescue743 translation glossary cloud_sub model title characters",
     2: "music subtitle_audio_track",
     3: "genre fast740 local_vision_policy model characters",
-    4: "gemini_model engine743 perspective743 focus743 pace743 draft743 local743 cloud_sub model writer translation glossary characters story_context focus duration rewrite permission title",
-    5: "voice_provider voice speed pause",
+    4: "gemini_model script_mode745 engine743 perspective743 focus743 pace743 draft743 local743 cloud_sub model writer translation glossary characters story_context focus duration rewrite permission title",
+    5: "voice_provider voice voice_ref_audio speed pause",
     6: "transition characters",
     7: "shotcraft744 title combined genre format fontsize color outline margin background mask permission framing look ratio transition original_title year country genre_text sources story_context",
-    8: "shotcraft744 resize original voice_gain gpu format ratio subtitle_audio_track look framing",
+    8: "shotcraft744 resize original voice_gain gpu format ratio subtitle_audio_track look framing subtitle_clean_mode",
 }
 ENUM = {
     "shotcraft744": ["off", "fast", "deep"],
@@ -127,7 +130,9 @@ ENUM = {
     "engine743": ["acs", "mn", "mix", "classic"],
     "perspective743": ["omniscient", "detective", "character"],
     "pace743": ["brisk", "measured", "languid"],
-    "voice_provider": ["piper_tts", "vieneu_tts", "voicebox_tts"],
+    "voice_provider": ["vieneu_tts", "vieneu_clone"],
+    "script_mode745": ["auto_full", "gemini_full", "gemini_chunk", "ollama_full", "ollama_safe", "hybrid_gemini_ollama"],
+    "subtitle_clean_mode": ["auto", "blur", "crop", "mask", "off"],
     "format": ["video", "srt", "both", "copy"],
     "transition": ["cut", "fade"],
     "ratio": ["source", "16:9", "9:16", "1:1"],
@@ -167,6 +172,10 @@ def settings(raw):
             ]
         else:
             v = type(default)(v)
+        if key == "voice_provider" and v in ("piper_tts", "voicebox_tts"):
+            v = "vieneu_tts"
+        if key == "gemini_model" and v == "":
+            v = "auto"
         if key in ENUM and v not in ENUM[key]:
             raise ValueError("Thiết lập không hợp lệ · " + key)
         if key in LIMITS and not LIMITS[key][0] <= v <= LIMITS[key][1]:
@@ -174,7 +183,7 @@ def settings(raw):
         cfg[key] = v
     from model_access import GEMINI_DUAL
 
-    if cfg["gemini_model"] and cfg["gemini_model"] not in GEMINI_DUAL:
+    if cfg["gemini_model"] and cfg["gemini_model"] != "auto" and cfg["gemini_model"] not in GEMINI_DUAL:
         raise ValueError("Mô hình Gemini chưa được hỗ trợ.")
     if cfg["mode"] == "vietsub":
         cfg["rewrite"] = "none"
@@ -211,7 +220,7 @@ def load(bid):
     if not b:
         raise ValueError("Không tìm thấy lô.")
     old_schema = b.get("schema")
-    if old_schema not in (742, 743, 744):
+    if int(old_schema or 0) < 742:
         from movie742 import title_from_filename
 
         opts = dict(b["opts"], subtitle_ocr="smart", translation="gemini", cloud_sub=False)
@@ -244,6 +253,16 @@ def load(bid):
                 if opts.get("rewrite") == "none":
                     opts["rewrite"] = "auto"
         b.update(schema=744, opts=settings(opts))
+    if int(b.get("schema") or 0) in (744, 745) or any(k not in b.get("opts", {}) for k in ("script_mode745", "subtitle_clean_mode", "voice_ref_audio")):
+        migrated_opts = dict(DEFAULT)
+        migrated_opts.update(b.get("opts") or {})
+        migrated_opts["draft743"] = False
+        migrated_opts["script_mode745"] = "auto_full"
+        if migrated_opts.get("gemini_model") in ("", None):
+            migrated_opts["gemini_model"] = "auto"
+        if old_schema in (744, 745) and migrated_opts.get("translation") in ("auto", "gemini"):
+            migrated_opts["cloud_sub"] = True
+        b.update(schema=746, opts=settings(migrated_opts))
     if b["running"]:
         b.update(
             running=False,
@@ -419,7 +438,7 @@ def update(b, body):
 
 def create(body):
     b = dict(
-        schema=744,
+        schema=746,
         id=uuid4().hex,
         rev=0,
         running=False,
@@ -942,9 +961,9 @@ def run(b, end, stop, force=None, repair=None):
                     total = r["seconds"]
                     vid = p / r["name"]
                     subopt = hint.get("source_options", {})
-                    fields = {k: o[k] for k in GROUPS[n].split()}
+                    fields = {k: o.get(k, DEFAULT.get(k)) for k in GROUPS[n].split()}
                     if raw_pass:
-                        fields = {k: o[k] for k in RAW_FIELDS.split() + ["rescue743"]}
+                        fields = {k: o.get(k, DEFAULT.get(k)) for k in RAW_FIELDS.split() + ["rescue743"]}
                     material = [part, "v743.4" if raw_pass else "v744", o["mode"], fields]
                     if n in (7, 8):
                         material.append(shotcraft744.VERSION)
@@ -1474,6 +1493,163 @@ def register(app, host):
                 raise ValueError("Hãy đợi lô đang chạy xong trước khi đổi khóa.")
             providers742._SESSION_KEY = key
         return {"configured": providers742.configured(), "session": bool(key)}
+
+    @app.get("/api/system/status745")
+    def status745():
+        import aligner745, subtitle_clean745
+        return {
+            "version": "7.45",
+            "aligner": aligner745.aligner_status(),
+            "subtitle_clean": subtitle_clean745.status(),
+            "gemini_keys_configured": providers742.configured(),
+        }
+
+    @app.get("/api/batches741/{bid}/error-log")
+    def batch_error_log(bid: str):
+        import time
+        with GUARD:
+            b = load(bid)
+            lines = [
+                f"=== AUTO REVIEW STUDIO v7.45 · ERROR LOG ===",
+                f"Thời gian: {time.strftime('%Y-%m-%d %H:%M:%S')}",
+                f"Lô: {b['opts'].get('title') or b['rows'][0]['name']} ({bid})",
+                f"Chế độ: {b['opts'].get('mode')} · Model: {b['opts'].get('gemini_model', 'auto')} · Kịch bản: {b['opts'].get('script_mode745', 'auto_full')}",
+                f"Giọng: {b['opts'].get('voice_provider')} · draft743={b['opts'].get('draft743')}",
+                f"Trạng thái lô: {b.get('status')} · Thông báo: {b.get('message', '')}",
+                "",
+                "--- TRẠNG THÁI TỪNG TẬP ---",
+            ]
+            for idx, r in enumerate(b["rows"], 1):
+                if r.get("status") == "error" or r.get("message"):
+                    lines.append(f"Tập {idx}: {r.get('name')} | status={r.get('status')} | done={r.get('done')}/8 | lỗi={r.get('message', '')}")
+            errs = providers742.recent_errors(25)
+            if errs:
+                lines.append("")
+                lines.append("--- CHI TIẾT LỖI API / TTS / SCRIPT ---")
+                for e in errs:
+                    lines.append(f"[{e['ts']}] ({e['stage']} | {e['model']} | HTTP={e['http_status']}) {e['message']}")
+                    if e.get("detail"):
+                        lines.append(f"  detail: {e['detail']}")
+            return {"text": "\n".join(lines), "batch_id": bid}
+
+    @app.post("/api/batches741/{bid}/auto-setup")
+    def batch_auto_setup(bid: str):
+        import aligner745
+        with GUARD:
+            b = load(bid)
+            if b["running"]:
+                raise HTTPException(409, "Đang xử lý.")
+            res = aligner745.auto_detect_config([r["name"] for r in b["rows"]], b["opts"])
+            merged = dict(b["opts"])
+            merged.update(res["opts"])
+            b["opts"] = settings(merged)
+            b["rev"] += 1
+            b["message"] = "Đã tự thiết lập chuẩn: " + res["summary"]
+            save(b)
+            return {"summary": res["summary"], "batch": view(b)}
+
+    @app.post("/api/batches741/{bid}/sub/delete")
+    def sub_delete747(bid: str, body: dict):
+        with GUARD:
+            b = load(bid)
+            if b["running"]:
+                raise HTTPException(409, "Đang xử lý, hãy dừng lô trước khi xóa sub.")
+            pids = body.get("pids") or [r["id"] for r in b["rows"]]
+            valid_ids = {r["id"] for r in b["rows"]}
+            removed_count = 0
+            for pid in pids:
+                if pid not in valid_ids:
+                    continue
+                p = host.folder(pid)
+                folder = base(b, p)
+                for fn in ("Vietsub_theo_nguon.srt", "SRT_goc_chua_dich.srt", "1.json", "raw.json"):
+                    fp = folder / fn
+                    if fp.is_file():
+                        fp.unlink(missing_ok=True)
+                # Also remove raw/step1 caches inside _741
+                for sub_fp in folder.glob("*.json"):
+                    if sub_fp.name in ("1.json", "2.json", "3.json", "4.json", "5.json", "raw.json"):
+                        sub_fp.unlink(missing_ok=True)
+                (p / "subtitles739.json").unlink(missing_ok=True)
+                b.setdefault("recognize744", {})[pid] = True
+                invalidate(b, 1, pid)
+                removed_count += 1
+            b["rev"] += 1
+            b["message"] = f"Đã xóa phụ đề cũ cho {removed_count} tập. Sẵn sàng lấy lại từ đầu."
+            save(b)
+            return {"deleted": removed_count, "batch": view(b)}
+
+    @app.post("/api/batches741/{bid}/sub/auto-qa")
+    def sub_auto_qa747(bid: str, body: dict):
+        import sub_qa747, srt_clean746
+        from subtitle_workbench739 import _atomic_text
+        with GUARD:
+            b = load(bid)
+            if b["running"]:
+                raise HTTPException(409, "Đang xử lý, hãy dừng lô trước khi kiểm duyệt sub.")
+            pids = body.get("pids") or [r["id"] for r in b["rows"]]
+            use_gemini = bool(body.get("use_gemini", True))
+            mode = body.get("mode", "reuse_clean")
+            by_id = {r["id"]: r for r in b["rows"]}
+            results = []
+            for pid in pids:
+                r = by_id.get(pid)
+                if not r:
+                    continue
+                p = host.folder(pid)
+                folder = base(b, p)
+                if mode == "fresh":
+                    for fn in ("Vietsub_theo_nguon.srt", "SRT_goc_chua_dich.srt", "Vietsub_da_lam_sach_AI.srt", "1.json", "2.json", "3.json", "4.json", "5.json", "raw.json"):
+                        (folder / fn).unlink(missing_ok=True)
+                    (p / "subtitles739.json").unlink(missing_ok=True)
+                    b.setdefault("recognize744", {})[pid] = True
+                    invalidate(b, 1, pid)
+                    results.append({"pid": pid, "name": r["name"], "status": "queued_fresh"})
+                    continue
+                srt_path = folder / "Vietsub_theo_nguon.srt"
+                if not srt_path.is_file():
+                    srt_path = folder / "SRT_goc_chua_dich.srt"
+                if not srt_path.is_file():
+                    results.append({"pid": pid, "name": r["name"], "status": "missing_srt"})
+                    continue
+                raw_text = srt_path.read_text(encoding="utf-8", errors="ignore")
+                token = providers742.batch_model.set(b["opts"].get("gemini_model", "auto"))
+                try:
+                    clean_srt, stats = sub_qa747.auto_clean_and_qa_srt(
+                        raw_text,
+                        total_duration=r.get("seconds") or None,
+                        title=b["opts"].get("title", ""),
+                        glossary=b["opts"].get("glossary", ""),
+                        characters=b["opts"].get("characters", ""),
+                        use_gemini=use_gemini,
+                    )
+                finally:
+                    providers742.batch_model.reset(token)
+                _atomic_text(folder / "Vietsub_theo_nguon.srt", clean_srt)
+                _atomic_text(folder / "Vietsub_da_lam_sach_AI.srt", clean_srt)
+                # Update cached 1.json cues if present so downstream steps read clean subtitles immediately
+                step1 = read_json(folder / "1.json", None) if (folder / "1.json").is_file() else None
+                cleaned_cues = srt_clean746.parse_srt(clean_srt)
+                if isinstance(step1, dict) and "cues" in step1:
+                    step1["cues"] = [
+                        {"start": c.start, "end": c.end, "text": c.text, "source": c.text}
+                        for c in cleaned_cues
+                    ]
+                    atomic_json(folder / "1.json", step1)
+                r["sub_qa747"] = stats
+                invalidate(b, 2, pid)
+                results.append({"pid": pid, "name": r["name"], "status": "cleaned", "stats": stats})
+            b["rev"] += 1
+            cleaned_n = sum(1 for x in results if x["status"] == "cleaned")
+            missing_n = sum(1 for x in results if x["status"] == "missing_srt")
+            if mode == "fresh":
+                b["message"] = f"Đã xóa cache phụ đề cũ của {len(results)} tập — đang lấy lại sub từ đầu."
+            elif cleaned_n == 0 and missing_n > 0:
+                b["message"] = f"Chưa có phụ đề nào để dùng lại ({missing_n} tập chưa có SRT). Hãy bấm Lấy lại sub từ đầu."
+            else:
+                b["message"] = f"Đã tự động cắt OP/ED, lọc rác OCR & kiểm duyệt AI cho {cleaned_n} tập" + (f" ({missing_n} tập chưa có sub)." if missing_n else ".")
+            save(b)
+            return {"results": results, "batch": view(b)}
 
     @app.get("/api/batches741")
     def batches():

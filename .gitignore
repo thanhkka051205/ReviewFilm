@@ -1,254 +1,38 @@
-# Environment and secrets
-.env
-.env.*
-!.env.example
-credentials.json
-secrets.json
-api_keys.json
-*.pem
-*.key
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# Local projects
-du_an/
-uploads/
-outputs/
-renders/
-temp/
-tmp/
-cache/
-logs/
-*.log
-
-# AI model weights
-*.onnx
-*.safetensors
-*.gguf
-*.pth
-*.pt
-*.ckpt
-
-# Video and audio
-*.mp4
-*.mkv
-*.avi
-*.mov
-*.webm
-*.wav
-*.mp3
-*.flac
-
-# Local databases
-*.sqlite
-*.sqlite3
-*.db
+# Dependencies
+node_modules/
 
 # Build artifacts
-build/
 dist/
-*.zip
-*.rar
-*.7z
+dist-ssr/
+*.tsbuildinfo
 
-# IDE and operating system
-.vscode/
-.idea/
+# Project Memory (Strict Rule)
+.project-memory/
+
+# Environment variables
+.env
+*.local
+
+# System & Scratch files
 .DS_Store
 Thumbs.db
+~$*
+scratch/
 
-# Python environments
-.venv/
-venv/
-env/
+.venv*/
+venv*/
 __pycache__/
-*.py[cod]
-
-# Secrets
-.env
-.env.*
-!.env.example
-credentials.json
-api_keys.json
-secrets.json
-
-# Auto Review Studio
-du_an/
-uploads/
-outputs/
-renders/
-cache/
-.cache/
-temp/
-tmp/
-logs/
 *.log
-
-# AI model weights
-*.onnx
-*.pt
-*.pth
-*.gguf
-*.safetensors
-*.ckpt
-*.tflite
-
-# Media files
 *.mp4
-*.mkv
-*.avi
-*.mov
-*.webm
 *.mp3
-*.wav
-*.flac
-*.m4a
-
-# Archives
-*.zip
-*.rar
-*.7z
-
-# Database
-*.db
-*.sqlite
-*.sqlite3
-
-# Build
-build/
-dist/
-*.egg-info/
-node_modules/
-
-# IDE
-.vscode/
-.idea/
-Thumbs.db
-.DS_Store
-
-# ==================================================
-# AUTO REVIEW STUDIO - LOCAL ENVIRONMENTS
-# ==================================================
-
-.venv/
-.venv_*/
-.venv-*/
-venv/
-venv_*/
-env/
-__pycache__/
-*.py[cod]
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-
-# ==================================================
-# SECURITY
-# ==================================================
-
-.env
-.env.*
-!.env.example
-credentials.json
-api_keys.json
-secrets.json
-*.pem
-*.key
-
-# ==================================================
-# OFFLINE AI MODELS AND CACHE
-# ==================================================
-
+*.onnx
+*.db*
+vendor/music740/win312/
+vendor/ocr742/win/
 vendor/translation739/download_cache/
 vendor/translation739/m2m100_418M/
-vendor/music740/win312/
-vendor/music740/*.onnx
-vendor/ocr742/win/*.whl
-
-**/download_cache/
-**/.cache/
-**/huggingface/
-**/torch_cache/
-
-*.onnx
-*.safetensors
-*.gguf
-*.ckpt
-*.pth
-*.pt
-*.tflite
-*.whl
-pytorch_model.bin
-model.bin
-
-# ==================================================
-# VOICEBOX OFFLINE
-# ==================================================
-
 voicebox_local/runtime/
-voicebox_local/cache/
-voicebox_local/models/
-voicebox_local/logs/
-voicebox_local/downloads/
-
-# ==================================================
-# PROJECT DATA
-# ==================================================
-
-du_an/
-uploads/
-outputs/
-renders/
-temp/
-tmp/
-cache/
-logs/
-*.log
-*.sqlite
-*.sqlite3
-*.db
-
-# ==================================================
-# VIDEO AND AUDIO
-# ==================================================
-
-*.mp4
-*.mkv
-*.avi
-*.mov
-*.webm
-*.mp3
-*.wav
-*.flac
-*.m4a
-*.aac
-
-# ==================================================
-# PACKAGES
-# ==================================================
-
-*.zip
-*.rar
-*.7z
-*.tar.gz
-*.msi
-
-# ==================================================
-# DEVELOPMENT
-# ==================================================
-
-node_modules/
-build/
-dist/
 .vscode/
-.idea/
-Thumbs.db
-.DS_Store
+du_an/
+.vscode/
+du_an/

@@ -3,16 +3,25 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Review Studio 7.44 • Bàn dựng</title>
+    <title>Review Studio 7.52 • Bàn dựng</title>
     <link rel="icon" href="/web/app739.svg" />
-    <link rel="stylesheet" href="/web/app741.css?v=744" />
+    <link rel="stylesheet" href="/web/app741.css?v=745" />
+    <style>
+      @keyframes spin748 { to { transform: rotate(360deg); } }
+      @keyframes bar748 { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+      .loading-748 { display: inline-flex; align-items: center; gap: 8px; }
+      .loading-748::before { content: ""; width: 14px; height: 14px; border: 2px solid rgba(125,211,252,.28); border-top-color: #7dd3fc; border-radius: 50%; animation: spin748 .75s linear infinite; display: inline-block; }
+      .bar-indet-748 { height: 4px; width: 100%; background: rgba(125,211,252,.16); border-radius: 99px; overflow: hidden; margin: 6px 0 10px; }
+      .bar-indet-748 > i { display: block; height: 100%; width: 35%; background: linear-gradient(90deg, #38bdf8, #a78bfa); border-radius: 99px; animation: bar748 1.2s ease-in-out infinite; }
+      button.is-busy-748 { opacity: .7; pointer-events: none; }
+    </style>
   </head>
   <body>
     <header>
       <div>
-        <strong><span class="logo">▶</span> Review Studio <small>7.44</small></strong>
+        <strong><span class="logo">▶</span> Review Studio <small>7.52</small></strong>
         <nav>
-          <button data-a="home">Lô của tôi</button><a href="/tools739" target="_blank">Công cụ nâng cao</a>
+          <button data-a="home">Lô của tôi</button><a href="/tools739">Công cụ nâng cao</a><a href="/classic">Classic</a>
         </nav>
       </div>
     </header>
@@ -92,6 +101,27 @@
       </div>
     </dialog>
     <input type="file" id="srt" accept=".srt,.ass,.vtt" hidden />
-    <script src="/web/app741.js?v=744"></script>
+    <script src="/web/app741.js?v=7522"></script>
+    <dialog id="errorLogDialog">
+      <div class="bar"><b>Log chi tiết lỗi (copy gửi sửa nhanh)</b><button data-a="close">Đóng ×</button></div>
+      <textarea id="errorLogText" rows="16" readonly style="width:100%;font-family:monospace;font-size:12px;background:#0d1017;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:10px;"></textarea>
+      <div class="bar" style="margin-top:10px;"><small id="errorLogStatus"></small><button class="main" data-a="copyErrLog">Copy toàn bộ log</button></div>
+    </dialog>
+    <dialog id="subModal747">
+      <div class="bar"><b>Quản lý &amp; Lấy lại phụ đề (Tự động AI)</b><button data-a="close">Đóng ×</button></div>
+      <p style="margin:6px 0 10px;font-size:13px;opacity:.85;">Chọn các tập cần xử lý. Bạn có thể <b>Dùng lại sub đã có</b> (tự cắt OP/ED + lọc rác OCR + Gemini sửa &amp; duyệt), <b>Lấy lại sub từ đầu</b>, hoặc <b>Xóa sub</b>.</p>
+      <div class="inline" style="margin-bottom:8px;">
+        <button type="button" data-a="subAll747">Chọn tất cả</button>
+        <button type="button" data-a="subNone747">Bỏ chọn</button>
+        <label style="margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="subGemini747" checked> Gemini tự kiểm duyệt &amp; sửa lỗi</label>
+      </div>
+      <div id="subList747" style="max-height:240px;overflow:auto;border:1px solid #2b3245;border-radius:8px;padding:8px;margin-bottom:10px;"></div>
+      <div id="subStatus747" role="status" style="font-size:13px;margin-bottom:4px;color:#7dd3fc;"></div><div id="subBar748" class="bar-indet-748" hidden><i></i></div>
+      <div class="inline" style="flex-wrap:wrap;gap:8px;">
+        <button type="button" class="main" data-a="subReuseClean747">Dùng lại sub đã có + Kiểm duyệt AI</button>
+        <button type="button" data-a="subFresh747">Lấy lại sub từ đầu</button>
+        <button type="button" class="warn" data-a="subDelete747">Xóa sub đã chọn</button>
+      </div>
+    </dialog>
   </body>
 </html>
