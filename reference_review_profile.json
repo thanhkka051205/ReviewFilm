@@ -132,10 +132,10 @@
       "origin": "authored_starting_values_not_reference_measurements"
     },
     "donghua_3d": {
-      "min_shot_sec_advisory": 0.8,
-      "target_shot_sec_advisory": 2.4,
-      "max_shot_sec_advisory": 5.5,
-      "editorial_rule_vi": "Người ra chiêu → biểu hiện → mục tiêu → kết quả. Giữ đủ hiệu ứng để thấy đòn có trúng hay không.",
+      "min_shot_sec_advisory": 0.7,
+      "target_shot_sec_advisory": 2.0,
+      "max_shot_sec_advisory": 4.5,
+      "editorial_rule_vi": "Phong cách HH3D Trung Quốc (tu tiên/đấu pháp): mở màn trực tiếp vào xung đột hoặc uy áp; kể dồn dập Người ra chiêu -> công pháp/biểu hiện -> phản ứng -> kết quả. Giữ nguyên tên nhân vật, tông môn, cảnh giới, chiêu thức theo nguồn; bỏ râu ria phong cảnh.",
       "origin": "authored_starting_values_not_reference_measurements"
     },
     "action": {
@@ -220,6 +220,13 @@
       "target_shot_sec_advisory": 2.5,
       "max_shot_sec_advisory": 6.0,
       "editorial_rule_vi": "Nhận diện thể loại theo từng đoạn và ưu tiên tính dễ hiểu, không ép mọi phim chạy cùng một nhịp.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "hh3d": {
+      "min_shot_sec_advisory": 0.7,
+      "target_shot_sec_advisory": 2.0,
+      "max_shot_sec_advisory": 4.5,
+      "editorial_rule_vi": "Phong cách HH3D Trung Quốc (tu tiên/đấu pháp): mở màn trực tiếp vào xung đột hoặc uy áp; kể dồn dập Người ra chiêu -> công pháp/biểu hiện -> phản ứng -> kết quả. Giữ nguyên tên nhân vật, tông môn, cảnh giới, chiêu thức theo nguồn; bỏ râu ria phong cảnh.",
       "origin": "authored_starting_values_not_reference_measurements"
     }
   },

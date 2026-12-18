@@ -465,8 +465,14 @@ def run_cancellable_subprocess(
 ) -> subprocess.CompletedProcess:
     """Run subprocess while draining stdout/stderr on background threads (prevents Windows pipe deadlock) and polling cancel_event."""
     check_cancelled(cancel_event)
+    child_env=None
+    if cmd and Path(str(cmd[0])).stem.lower()=="ffmpeg" and any(x in cmd for x in ("h264_nvenc","h264_amf","h264_qsv")):
+        from studio_quota import option740
+        if option740("gpu740"):
+            child_env={k:v for k,v in os.environ.items() if not (k in ("CUDA_VISIBLE_DEVICES","HIP_VISIBLE_DEVICES","ROCR_VISIBLE_DEVICES") and v=="-1")}
     proc = subprocess.Popen(
         cmd,
+        env=child_env,
         stdin=stdin,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -790,6 +796,9 @@ class LLMConfig(BaseModel):
     vision_model: Optional[str] = Field(default=os.getenv("LLM_VISION_MODEL") or None)
     billing_mode: Literal["legacy", "free", "paid", "all"] = "legacy"
     free_project_confirmed: bool = False
+    offline_pipeline: bool = False
+    local_vision_model: str = "qwen2.5vl:3b"
+    local_vision_policy: Literal["auto", "full", "dialogue"] = "auto"
     studio_gemini_ceiling: bool = False  # Review Studio writer; classic API compatibility remains separate
     api_key: Optional[str] = Field(default=None)
     fallback_gemini_key: Optional[str] = Field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
@@ -888,6 +897,13 @@ class ReviewConfig(BaseModel):
     generate_metadata: bool = True
     ai_audit: bool = False
     dialogue_lang: Literal["auto", "zh", "ja", "vi", "en", "ko"] = "auto"
+    subtitle_local: bool = False
+    source_mode740: Literal["auto","screen","speech","both"] = "auto"
+    subtitle_quality: Literal["fast","balanced","accurate"] = "balanced"
+    subtitle_ocr: Literal["auto","vse","tesseract","gemini","smart","paddle","raster"] = "auto"
+    subtitle_screen_lang: Literal["auto","vi","en","ja","zh","zh-tw","ko"] = "vi"
+    subtitle_region: Literal["bottom","full"] = "bottom"
+    subtitle_audio_track: int = Field(default=0,ge=0,le=31)
     character_roster: List[Dict[str, str]] = Field(default_factory=list)
     ad_skip_mode: Literal["off", "auto", "manual"] = "auto"
     series_context: str = ""

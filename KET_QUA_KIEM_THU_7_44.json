@@ -1,0 +1,191 @@
+{
+  "version": "7.44",
+  "suite": {
+    "total": 680,
+    "passed": 679,
+    "skipped": 1,
+    "seconds": 123.661,
+    "skipped_suite": "test_clone61"
+  },
+  "review": {
+    "episodes": 12,
+    "source_seconds": 216,
+    "tts": "Piper VAIS",
+    "content": "draft744",
+    "qc": {
+      "code": "B2 · A6 · Q2",
+      "summary": "12 câu SRT khớp · 41 khung đo hình · đỉnh -2.6 dBFS",
+      "status": "review",
+      "count": 1,
+      "notes": [
+        "Q2 · khung 0 (0.0s) · gần đen"
+      ],
+      "evidence": {
+        "srt_sha256": "0e189ca4a68fc6afc0ccb4c5bfd69a2bab6b5d6d31a7fda2252024c2bce5ab30",
+        "frames": {
+          "fps": 24.0,
+          "decoded": 537,
+          "measured": 41,
+          "requested": 41
+        },
+        "audio": {
+          "codec": "aac",
+          "sample_rate": 48000,
+          "channels": 2,
+          "duration_seconds": 22.378667,
+          "sample_peak_dbfs": -2.637,
+          "rms_dbfs": -19.084,
+          "energy_window_seconds": 0.01,
+          "energy_peak_seconds": 19.865,
+          "active_start_seconds": 0.0,
+          "active_end_seconds": 22.37,
+          "activity_threshold_db_below_peak_rms": -40
+        }
+      },
+      "version": "744.2"
+    },
+    "preparation": {
+      "1": 0.072,
+      "2": 4.973,
+      "3": 11.571,
+      "4": 0.053,
+      "5": 4.005,
+      "6": 0.035,
+      "7": 0.869
+    },
+    "export": {
+      "1": 0.059,
+      "2": 0.024,
+      "3": 0.027,
+      "4": 0.026,
+      "5": 0.039,
+      "6": 0.042,
+      "7": 0.058,
+      "8": 8.209
+    },
+    "links": 19,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 22.375,
+      "audio": 22.375
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "narration": {
+    "episodes": 3,
+    "source_seconds": 54,
+    "tts": "Piper VAIS",
+    "content": "narration",
+    "qc": {
+      "code": "B2 · A6 · Q2",
+      "summary": "6 câu SRT khớp · 17 khung đo hình · đỉnh -2.7 dBFS",
+      "status": "review",
+      "count": 1,
+      "notes": [
+        "Q2 · khung 0 (0.0s) · gần đen"
+      ],
+      "evidence": {
+        "srt_sha256": "f9ff8c8544c9850ec4237fcc83324575e1ae327781e8234fc6c5533abf769686",
+        "frames": {
+          "fps": 24.0,
+          "decoded": 1296,
+          "measured": 17,
+          "requested": 17
+        },
+        "audio": {
+          "sample_peak_dbfs": -2.669,
+          "rms_dbfs": -24.865,
+          "active_start_seconds": 0.01,
+          "active_end_seconds": 54.0,
+          "energy_peak_seconds": 44.925,
+          "duration_seconds": 54.016,
+          "channels": 2
+        }
+      },
+      "version": "744.2"
+    },
+    "preparation": {
+      "1": 0.022,
+      "2": 1.603,
+      "3": 0.006,
+      "4": 0.008,
+      "5": 2.085,
+      "6": 0.007,
+      "7": 0.763
+    },
+    "export": {
+      "1": 0.012,
+      "2": 0.005,
+      "3": 0.005,
+      "4": 0.006,
+      "5": 0.006,
+      "6": 0.006,
+      "7": 0.024,
+      "8": 8.986
+    },
+    "links": 19,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 54.0,
+      "audio": 54.0
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "vietsub": {
+    "outputs": [
+      "video",
+      "srt"
+    ],
+    "ocr_motion": [
+      "Cậu nhìn thấy gì?",
+      "Ừ.",
+      "Hãy chạy đi!",
+      "Lan quyết định quay về."
+    ],
+    "asr_model": "small",
+    "asr_error": "chiếc chìa khóa → trước chiều khóa"
+  },
+  "srt_recovery": {
+    "raw": 935,
+    "working": 314,
+    "flags": 165,
+    "normalized_name_lines": 10,
+    "needs_source_media_review": true
+  },
+  "shotcraft_commit": "94b137823f3ecc727b72b15bab47877f99f4d2b2",
+  "browser": {
+    "episodes": 4,
+    "failed_before_manual_edit": [
+      1,
+      4
+    ],
+    "reviewed": 12,
+    "export_seconds": 25.666667,
+    "files_written_to_chromium_opfs": 17,
+    "video_bytes": 446926,
+    "redownload_on_refresh": false,
+    "played": true,
+    "checked_qc_panel_steps": 9
+  },
+  "mocked": [
+    "Gemini",
+    "Ollama",
+    "Voicebox",
+    "native directory selection"
+  ],
+  "not_verified": [
+    "Windows installation",
+    "user film video files",
+    "original VSE crash",
+    "API quota",
+    "production quality"
+  ]
+}

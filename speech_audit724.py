@@ -42,7 +42,9 @@ def auto_audit(cfg,tl,progress=None,stop=None,*,allow_retake=False):
     try:
         from faster_whisper import WhisperModel
         # Never initiate an unexpected multi-GB model download during export.
-        engine=WhisperModel(cfg.whisper_model,device='cpu',compute_type='int8',local_files_only=True)
+        from cpu738 import enabled
+        # In CPU Studio, verify_narration acquires the shared ASR engine under its lock.
+        engine=None if enabled() else WhisperModel(cfg.whisper_model,device='cpu',compute_type='int8',local_files_only=True)
         if progress:progress(0,'Nghe lại WAV bằng Whisper cục bộ')
         rows=verify_narration(cfg,tl,progress,cancel_event=stop,local_files_only=True,engine=engine,**({"align_words":True} if event else {}))
         report.update(status='checked',differences=rows)

@@ -1,0 +1,2465 @@
+{
+  "version": "7.39",
+  "started_at": "2026-12-16T00:57:52.667915+07:00",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "tests": 607,
+  "passed": 605,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 2,
+  "seconds": 97.688,
+  "cases": [
+    {
+      "id": "test_anime723.Anime723.test_bookend_scan_does_not_consume_all_keys",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_dark_scene_does_not_choose_single_frame",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_old_review_policy_migrates_but_new_explicit_manual_works",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_real_crop_render_and_vision_keep_same_timebase",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_server_error_circuit_keeps_working_model_after_recovery",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_stable_matte_with_title",
+      "status": "pass"
+    },
+    {
+      "id": "test_anime723.Anime723.test_timeout_falls_back_without_splitting",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_call_llm_json_openrouter_prefix_429_retry_and_response_format_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_edge_tts_retries_cancelled_error_and_recovers",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_extract_accurate_source_srt_word_timestamps",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_extract_json_object_variants",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_extract_srt_fallback_on_called_process_error_and_transcribe_ref",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_gemini_auto_model_resolves_without_passing_literal_auto",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_gemini_generate_falls_back_to_latest_alternative_on_503",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_gemini_generate_retries_429_and_fails_fast_on_zero_quota",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_gemini_model_sorting_newest_to_oldest_and_cascade_on_429",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_generic_character_labels_are_flagged_for_replacement",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_post_audio_retries_429_with_retry_after",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_safe_error_handles_cancelled_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_split_api_keys_and_multi_key_rotation",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_studio_models_safe_error_ollama_url_and_discover",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_v2_prompts_and_donghua_genre_loaded",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_vision_empty_batch_falls_back_or_fills_without_crashing",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_vision_extract_descriptions_handles_timestamp_and_prefixed_keys",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_vision_openai_prefix_and_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_api_models.ApiModelsTests.test_vision_partial_missing_does_not_crash_require_all",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_manual_mode_still_blocks",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_real_draft_render_with_all_flags_pending",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_repair_misplaced_cut_preserves_scene_and_words",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_resume_54_without_new_ai_or_tts",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_small_audio_fit_keeps_original_wav_and_duration",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_too_short_does_not_fill_other_scene_or_change_timeline",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_review722.AutoReview722.test_uploaded_audio_is_never_retimed",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_asr_audit_uses_pcm_and_preserves_approved_script",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_auto_budgets_do_not_depend_on_coverage",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_auto_timeline_distinct_ranges_and_series",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_clone_change_and_silence",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_embedded_subtitle_and_clipping",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_episode_sort_and_batch_limit",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_long_generation_carries_cast_and_context",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_natural_audio_never_padded_to_manual_example",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_no_discard_of_true_opening_or_post_credit_scene",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_short_audio_does_not_break_scene_scoring",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_single_sentence_edit_and_audit",
+      "status": "pass"
+    },
+    {
+      "id": "test_auto_studio.AutoStudioTests.test_timestamps_preserve_words_and_punctuation",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_batch_extract_reuse_existing_and_collect_zip",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_failed_subtitle_does_not_overwrite_existing",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_hardsub_sample_once_and_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_parallel_bounded_order",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_upload_timed_txt_and_bad_time_keeps_old",
+      "status": "pass"
+    },
+    {
+      "id": "test_batch731.Batch731.test_voicebox_digest_guard",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_long_narration_splits_across_multiple_compliant_clips",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_openmontage_group_a_presets_and_visual_qa_missing_file",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_openmontage_script_director_catches_slow_opening",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_openmontage_subtitle_sync_and_title_badge",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_select_compliant_highlights_enforces_14s_and_8s_gap",
+      "status": "pass"
+    },
+    {
+      "id": "test_clip_rules.TestClipRules.test_subtitle_sync_uses_exact_tts_sub_timings",
+      "status": "pass"
+    },
+    {
+      "id": "unittest.loader.ModuleSkipped.test_clone61",
+      "status": "skip",
+      "reason": "Bộ clone CPU 6.1 không thuộc mã 7.20 (clone_cpu/fit_clone_rows); bản gốc giữ tại legacy_tests_original. Các test clone hiện hành vẫn chạy."
+    },
+    {
+      "id": "test_clone_dependency722.CloneDependency722.test_detect_actual_transformers_requirement_conflict",
+      "status": "pass"
+    },
+    {
+      "id": "test_clone_dependency722.CloneDependency722.test_install_api_refuses_windows_scripts_on_other_systems",
+      "status": "pass"
+    },
+    {
+      "id": "test_clone_dependency722.CloneDependency722.test_isolated_omni_requirements_compatible_without_vibevoice",
+      "status": "pass"
+    },
+    {
+      "id": "test_clone_dependency722.CloneDependency722.test_windows_installer_checks_import_before_ready",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen0_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen0_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen0_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen0_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen1_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen1_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen1_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_auto_screen1_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen0_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen0_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen0_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen0_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen1_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen1_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen1_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_both_screen1_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen0_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen0_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen0_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen0_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen1_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen1_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen1_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_screen_screen1_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen0_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen0_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen0_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen0_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen1_speech0_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen1_speech0_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen1_speech1_import0",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_speech_screen1_speech1_import1",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.DualTracks.test_true_parallel_dual_tracks",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_02cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_02cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_02cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_02cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_04cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_04cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_04cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_04cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_06cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_06cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_06cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_06cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_08cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_08cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_08cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_08cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_12cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_12cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_12cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_12cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_16cores_03gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_16cores_05gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_16cores_10gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_budget_16cores_24gib",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_cancel_waiting_slot",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_cpu_encoder_never_probes_gpu",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_cpu_ocr_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_cpu_ollama_payload",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_cpu_setup",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_global_slot_limit",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_nested_slot_is_reentrant",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_parallel_preserves_context_and_order",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_slots_released_on_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_stage_timing_overlap",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.Policy.test_staged_failure_recorded",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_bad_container",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_cache_reuse",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_corrupt_packet",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_cpu_final_qa",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_cpu_render_many_angles",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mkv_12fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mkv_24fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mkv_30fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mov_12fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mov_24fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mov_30fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mp4_12fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mp4_24fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_mp4_30fps_second_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_no_audio_but_video_valid",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_remux",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_replace_bad_keeps_old",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.RealMedia.test_actual_source_replacement_preserves_archive",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_cancel_preflight",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_00",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_01",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_02",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_03",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_04",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_05",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_06",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_07",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_08",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_09",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_10",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_11",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_12",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_13",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_14",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_error_classification_15",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_independent_audio_video_failures",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_modified_source_invalidates_negative",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_00",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_01",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_02",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_03",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_04",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_05",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_06",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_07",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_08",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_09",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_10",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_probe_positions_11",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_remember_negative_and_do_not_retry",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_tracks_are_independent",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_transient_timeout_not_cached",
+      "status": "pass"
+    },
+    {
+      "id": "test_cpu738.SourceErrors.test_two_error_writes_do_not_lose_tracks",
+      "status": "pass"
+    },
+    {
+      "id": "test_fast_writer728.FastWriter728.test_compact_preserves_all_source_and_cast",
+      "status": "pass"
+    },
+    {
+      "id": "test_fast_writer728.FastWriter728.test_only_block_writer_compacted",
+      "status": "pass"
+    },
+    {
+      "id": "test_fast_writer728.FastWriter728.test_outage_does_not_split_same_group",
+      "status": "pass"
+    },
+    {
+      "id": "test_fast_writer728.FastWriter728.test_short_source_keeps_real_opening_and_skips_preview",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_api_check",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_audio_decoder_retries_and_discards_partial",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_cancel_cleans_partial",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_corrupt_file_has_ffprobe_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_dual_failure_preserves_report",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_failed_decode_keeps_stderr_and_cleans_partial",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_hardsub_retry_and_no_partial_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_no_audio_is_precise",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_short_decode_refused",
+      "status": "pass"
+    },
+    {
+      "id": "test_media733.Media733Tests.test_two_audio_tracks_preserve_selection",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_catalog_failure_does_not_guess_or_generate",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_complete_catalog_pages_and_retired_and_unknown",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_failed_refresh_invalidates_cached_catalog",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_free_exhaustion_never_calls_paid_or_backup",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_free_requires_free_project_confirmation",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_inactive_removed_and_old_text_only_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_live_counts_and_no_price_probe",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_manual_paid_not_allowed_even_when_no_auto_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_openai_only_paid_and_shutdown_not_listed",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_openrouter_price_and_vision_and_created",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_paid_newest_per_key_and_no_unknown",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_ui_and_saved_settings",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_access725.ModelAccess725.test_unknown_provider_is_not_assumed_free",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_gemini_exhausts_same_model_across_keys_before_downgrade",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_latest_policy_migrates_saved_old_model_for_write_and_vision",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_live_discovery_filters_and_paginates",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_openai_lists_only_eligible_ids_and_newest_first",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_openai_model_permission_does_not_disable_key",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_provider_fallback_uses_latest_not_literal_auto",
+      "status": "pass"
+    },
+    {
+      "id": "test_model_order719.ModelOrderTests.test_release_dates_and_new_generation",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_changed_script_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_changed_voice_settings_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_changed_wav_channels_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_changed_wav_sample_rate_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_export_srt_rejects_modified_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_external_recording_in_place_change_with_preserved_mtime_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_external_recording_valid_reuse",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_external_source_srt_change_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_frame_count_independent_of_hash_is_verified",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_generation_publishes_fingerprints_and_uses_content_keyed_external_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_hash_validation_is_cancellable",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_identical_bytes_with_new_mtime_still_reusable",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_inconsistent_duration_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_invalid_fingerprint_values_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_invalid_manifest_type_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_malformed_wav_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_missing_artifacts_require_recreation",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_missing_external_fingerprint_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_missing_external_upload_requires_recreation",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_missing_old_manifest_fingerprints_require_recreation",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_same_length_pcm_payload_tampering_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_same_length_srt_text_tampering_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_signature_includes_external_recording_and_srt_tokens",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_valid_sample_accurate_artifacts_reused",
+      "status": "pass"
+    },
+    {
+      "id": "test_narration_integrity739.NarrationIntegrity.test_without_settings_still_checks_external_bytes",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_bad_translation_no_silent_drop",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_block_remote_nonwriter",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_cloud_voice_and_nonlocal_vibe_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_local_translation_count_and_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_migrate_old_settings",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_missing_visual_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_offline_match_never_cloud",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_real_frame_local_payload_and_resume",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_remote_model_not_accepted",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_request_is_loopback_and_no_redirect",
+      "status": "pass"
+    },
+    {
+      "id": "test_offline736.Offline736.test_whisper_local_files_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_performance727.Performance727.test_ceiling_on_saved_models_and_all_provider_catalogs",
+      "status": "pass"
+    },
+    {
+      "id": "test_performance727.Performance727.test_frame_cache_no_upscale_and_invalid_jpeg_recovery",
+      "status": "pass"
+    },
+    {
+      "id": "test_performance727.Performance727.test_installer_buttons_and_dispatch",
+      "status": "pass"
+    },
+    {
+      "id": "test_performance727.Performance727.test_timeout_falls_down_and_keeps_successful_route",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_clean_draft_and_verified_names",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_memory_crosses_block_and_episode",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_misaligned_parts_never_replace_approved_words",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_no_repeated_boundary_and_legacy_json",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_no_visual_means_no_verified_picture",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_profiles_in_live_writer_and_matcher_exclude_sample_plots",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_two_angles_one_sentence_ffmpeg_and_series",
+      "status": "pass"
+    },
+    {
+      "id": "test_prompt_v3.TestNewGuide.test_ui_preview",
+      "status": "pass"
+    },
+    {
+      "id": "test_recovery720.Recovery720.test_auto_logs_blocked_new_model_without_exposing_key",
+      "status": "pass"
+    },
+    {
+      "id": "test_recovery720.Recovery720.test_repair_keeps_exact_limit_and_validated_prefix",
+      "status": "pass"
+    },
+    {
+      "id": "test_recovery720.Recovery720.test_speed_is_locked_at_source_rate",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_all_genres",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_frame_rounding",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_layout_no_unassigned_fill",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_reference_cache_different",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_reference_profile_preserves_choice",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_server_settings",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_source_windows_contiguous_long_movie",
+      "status": "pass"
+    },
+    {
+      "id": "test_reference718.ReferenceTests.test_timeline_refuses_short_and_overlap",
+      "status": "pass"
+    },
+    {
+      "id": "test_repair728.Repair728.test_cached_catalog_ceiling_and_stable_key_label",
+      "status": "pass"
+    },
+    {
+      "id": "test_repair728.Repair728.test_foreign_evidence_rejected_and_resume_only_compact",
+      "status": "pass"
+    },
+    {
+      "id": "test_repair728.Repair728.test_only_bad_row_rewritten_then_resume_no_calls",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_approve_one_and_all_preserve_recovery",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_error_does_not_modify_saved_script",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_reference_voice_does_not_bypass_pending_audit",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_regen_calls_ai_even_with_text_and_preserves_other_lines",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_regen_failure_preserves_script",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_resume_uses_saved_approved_script_without_new_ai",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_script_loaded_after_dialog",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_dialog721.ReviewDialogTests.test_stable_ids_and_review_evidence",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_duration.TestReviewDuration.test_api_and_gemini_audio_normalize_to_24khz",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_duration.TestReviewDuration.test_explicit_clips_are_not_stolen_from_later_segments",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_duration.TestReviewDuration.test_ninety_seconds_cannot_silently_pass_as_four_minutes",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_duration.TestReviewDuration.test_render_preserves_target_with_cards_fade_and_short_source_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_review_duration.TestReviewDuration.test_script_uses_source_ending_and_measures_its_own_estimates",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_catalog_only_no_writer",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_compilation_resume_keeps_episode_state_and_reuses_catalog",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_continuity_separate_episode_outputs",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_full_compilation_keeps_original_and_joins_selected_events",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_order_and_mode",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_shortlist_local_proof_and_global_order",
+      "status": "pass"
+    },
+    {
+      "id": "test_season730.Season730.test_writer_uses_actual_evidence_and_continuity",
+      "status": "pass"
+    },
+    {
+      "id": "test_sentence_timeline.SentenceTimelineTests.test_batch_continues_after_missing_file_and_reuses_completed_script",
+      "status": "pass"
+    },
+    {
+      "id": "test_sentence_timeline.SentenceTimelineTests.test_match_edit_preview_partial_render_export_and_resume",
+      "status": "pass"
+    },
+    {
+      "id": "test_sentence_timeline.SentenceTimelineTests.test_openai_realtime_and_elevenlabs_request_and_normalize_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_asr_unavailable_never_blocks_or_changes_wave",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_audit_retake_only_on_improvement_and_keep_original",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_capcut_has_two_video_segments_one_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_hook_uses_verified_opening_timestamp",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_live_layout_builds_one_wave_and_two_angles",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_plan_two_distinct_angles_one_clock",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_qa_detects_nested_black_borders",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_real_multishot_video_wav_and_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_shot_detection_sampling_uses_real_boundaries",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_silent_wav_is_rejected_before_encoder",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_skipped_zone_between_shots_not_borrowed",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_source_detection_does_not_guess_from_filename",
+      "status": "pass"
+    },
+    {
+      "id": "test_smart724.Smart724.test_validate_and_roundtrip_multishot",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_adaptive_integration_24_real_evidence_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_bad_source_probe_reports_stderr",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_budget_elapsed_stops_next_request",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_cancelled_not_swallowed",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_dialogue_mode_no_images",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_dialogue_only_explicit_never_calls_ollama",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_eta_does_not_extrapolate_slow_vision_to_all_windows",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_exact_boundary_overlap",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_full_keeps_every_window",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_missing_ocr_weights_no_implicit_download",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_no_dialogue_no_sampling_disguise",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_no_transcript_partial_is_not_complete",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_offline_tts_recovery_preserves_project_and_reports_failure",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_outside_anchors_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_paddle_options_disable_onednn_use_local_weights",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_pir_detection",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_plan_large_source_bounded",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_prefs_mode_migration",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_report_no_fake_visuals",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_sample_reader_real_media_and_cache_cleanup",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_timed_dialogue_invalid_rows",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_timeout_first_stops_with_dialogue",
+      "status": "pass"
+    },
+    {
+      "id": "test_speed737.Speed737.test_video_probe_does_not_decode_broken_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_acoustic_flags_not_fake_asr",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_contract_and_group_repair",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_event_audit_neutral_description_allowed",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_exact_asr_alignment_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_full_event_render_no_second_ai_matching",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_group_keeps_source_gaps_and_conflicts",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_missing_data_never_bridged",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_native_event_continuous_vs_legacy",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_old_manual_policy_migrated_but_explicit_29_respected",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_one_event_one_utterance",
+      "status": "pass"
+    },
+    {
+      "id": "test_story_engine729.Event729.test_paragraph_grounded_support_and_invalid_anchor",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_discovery_and_voice_guards",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_key_isolation",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_lan_auth_and_body_protection",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_save_reload_srt_bundle_and_reject_broken_upload",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_speech_contracts_no_empty_audio",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_ui_and_catalog",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio4.Studio4.test_writer_must_reply_correctly",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_edge_boundaries",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_gemini_vision_independent_from_screenplay",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_no_borrowed_evidence",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_only_public_articles",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_public_config",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_quota_does_not_reattempt_zero",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Checks.test_srt_vietnamese_windows",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Grounded.test_edge_interrupt_resume",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Grounded.test_mismatched_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Grounded.test_skip_old_review_without_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio5.Grounded.test_source_to_speech",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_auth_cancel_not_swallowed",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_board_valid_and_wrong_film_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_invalid_reference_and_foreign_quote_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_partial_only_retry_missing_timeouts_and_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_visual_mapping_never_by_position",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Recovery.test_writer_split_then_reuse_and_keep_continuity",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_all_vision_timeout_preserves_prior_draft",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_cancel_does_not_switch_voice",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_encoder_falls_back_only_after_hardware_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_save_and_delete_contract",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_timeout_missing_and_resume_real_frame_and_final_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio6.Studio6.test_voice_fallback_saved_for_next_export",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_catalog_matches_vendor",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_cit_api_removed",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_clone_is_explicit",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_cue_clocks_and_partial_translation",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_edit_only_failed_sentence",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_external_alignment_and_mismatch",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_import_generated_not_bundled_episode",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_install_references_application_directory_and_vendored_core",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_multilingual_language_selection",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_names_only_tts_changes_reading",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_previews_packaged",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_retry_bounded_on_model_failure_and_cancel",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_review_cached_without_scanning_again",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_short_reference_no_unwanted_whisper",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_transliteration_backed_by_quote",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_unverified_edits_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio7.Studio7.test_upload_uses_output_clock_and_keeps_previous_on_failure",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Models.test_auto_keeps_success_after_other_model_cooldown_expires",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Models.test_keys_separate_and_force_refresh",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Models.test_version_numeric_and_filter",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_93_scene_resume_at_11",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_id_shapes_are_exact",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_locked_repair_can_omit_indices_only_with_evidence",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_no_guessing_wrong_or_fractional_ids",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_repair_for_lone_11_then_reuse",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_resume_gemini_to_auto_exact_project_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_schema_only_for_writing",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_schema_unsupported_retries_only_on_schema_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Scenes.test_unique_proof_or_single_local_reference",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Timing.test_cached_prefix_does_not_distort_rate",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Timing.test_explicit_wait_and_overrun",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio71.Timing.test_poll_moves_when_no_more_messages",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_ai_pair_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_cancel",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_changed_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_chapters",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_compare",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_missing",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_new_source",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_no_key_no_call",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_one_line",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_outside",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_overlapping_windows",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_preview_does_not_need_voice",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_replaced_same_duration",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_restore_timeline_before_hashes",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_season",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_target",
+      "status": "pass"
+    },
+    {
+      "id": "test_studio72.Saved.test_voice_srt_keeps_input",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_asr_resume_and_second_pass",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_auto_fallback_local_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_auto_screen_failure_does_not_hide_missing",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_batch_partial_then_retry_missing_episode",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_blank_boundary",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_both_distinct_and_cached",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_cancel_never_commits_missing_track",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_changed_source_invalidates_track_cache",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_failed_screen_retries_and_keeps_speech",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_imported_primary_preserved",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_local_auto_never_calls_cloud",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle732.Subtitle732.test_real_local_ocr_video_and_cache",
+      "status": "skip",
+      "reason": "Vietnamese OCR/font not installed"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_ass_missing_format_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_ass_text_commas_and_override_tags",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_conflicting_duplicate_glossary_does_not_silently_pick_last",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_glossary_formats",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_invalid_minutes_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_malformed_cue_not_silently_skipped",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_srt_vietnamese_multiline",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_timestamp_rounding_carries",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_unknown_encoding_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_utf16_keeps_accents",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_utf8_bom_and_crlf",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Parsing.test_vtt_settings_entities_and_note",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_burn_keeps_size_frames_audio_and_draws_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_cancel_preserves_previous_output",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_failed_full_qa_preserves_previous_output",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_non_mp4_audio_burn_uses_mkv_without_lossy_recode",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_soft_converts_existing_mov_text_subtitle_without_losing_it",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.RealRender.test_soft_preserves_decoded_video_and_two_audio_tracks",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Routes.test_http409_for_stale_revision",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Routes.test_http422_for_import_mismatch",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Routes.test_multipart_import_get_edit_export",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_bad_id_translation_retries_then_keeps_document",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_cancel_after_model_response_does_not_commit",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_m2m100_adapter_order_and_progress",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_m2m100_unknown_token_warning_survives_until_review",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_missing_local_model_no_cloud_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_new_glossary_cannot_silently_keep_old_review_flags",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_ollama_keeps_source_time_and_reviewed_rows",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_reordered_translation_is_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_same_language_no_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Translation.test_translation_auto_language_requires_explicit_source",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_adoption_marks_incomplete_extraction",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_adoption_refuses_stale_generated_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_approved_exports_srt_vtt_ass_roundtrip",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_asr_uncertainty_flags_only_intersecting_cues",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_busy_lock_prevents_changes_and_releases_on_failure",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_draft_export_marked_and_exact_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_duplicate_ids_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_edit_invalidates_export_listing_not_historical_file",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_editor_rejects_stale_revision_without_loss",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_embedded_adoption_uses_selected_track_language_not_ocr_setting",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_explicit_import_does_not_inherit_previous_failed_ocr",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_explicit_import_requires_uploaded_input_not_generated_copy",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_explicit_import_uses_saved_languages_without_old_report",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_glossary_warning_does_not_overwrite_translation",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_import_translation_keeps_incomplete_source_and_ocr_warning",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_new_document_has_no_fake_transcript",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_numeric_boundaries_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_out_of_order_stays_visible_and_export_blocked",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_overlapping_dialogue_warns_without_retiming",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_reimport_after_source_change_keeps_archive",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_review_invalidated_after_text_or_timing_edit",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_review_invalidated_when_language_changes",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_same_language_import_copies_but_does_not_approve",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_sampled_ocr_timing_is_visible_for_every_cue",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_shorter_than_srt_precision_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_source_change_blocks_save_and_export",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_source_export_never_fills_empty_translation",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_source_only_import_keeps_translation_empty",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_strict_export_requires_review",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_target_import_matches_timing_and_preserves_source",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_target_import_rejects_guessing_different_cue_counts",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_target_import_rejects_wrong_timing",
+      "status": "pass"
+    },
+    {
+      "id": "test_subtitle_workbench739.Workspace.test_target_only_then_source_pairs_exactly",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_conversion_worker_cannot_run_in_main_environment",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_failed_publish_rolls_back_old_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_importing_installer_does_not_import_torch_or_transformers",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_probe_ignores_broken_launcher_and_accepts_supported_executable",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_probe_rejects_unsupported_versions",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_publish_retains_previous_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_runtime_check_forces_offline_environment",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.InstallerSafety.test_runtime_packages_do_not_change_torch_paddle",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_cancel_during_hash_prevents_loading",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_corrupt_marker_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_incomplete_install_smoke_flag_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_invalid_revision_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_missing_marker_not_ready_even_with_files",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_native_import_error_is_reported_not_ready",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_native_loader_is_local_cpu_and_cached",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_same_size_corruption_detected_before_native_loading",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_status_distinguishes_missing_runtime_from_present_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_truncated_file_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.ModelFixture.test_wrong_model_identity_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_auto_language_rejected_before_inference",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_bad_glossary_is_not_silently_ignored",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_boolean_id_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_cancel_after_native_batch_returns_no_partial_answer",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_cancel_while_waiting_for_model_lock",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_cjk_name_with_no_spaces_is_checked",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_duplicate_ids_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_empty_native_translation_is_not_accepted",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_empty_source_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_glossary_flags_missing_names_without_rewriting",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_identical_lines_deduplicated_and_reused",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_incomplete_decode_is_not_accepted",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_latin_names_do_not_match_inside_other_names",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_long_input_fails_without_silent_truncation",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_native_missing_cues_fails_whole_call",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_progress_is_monotonic_fraction",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_rows_ids_order_and_source_not_mutated",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_same_language_never_uses_model",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_source_prefix_and_end_token_and_target_prefix",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_translation_cache_separates_languages",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_unknown_language_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_unknown_word_warning_retained",
+      "status": "pass"
+    },
+    {
+      "id": "test_translation739.TranslationContract.test_wrong_target_prefix_is_not_accepted",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Sticky726.test_keep_model_and_key_even_after_newer_recovers",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Sticky726.test_manual_selection_and_billing_scope",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Sticky726.test_vision_route_not_replaced_by_text_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Voicebox726.test_no_cit_and_no_external_voicebox_url",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Voicebox726.test_normalized_audio_and_no_silent_fallback",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Voicebox726.test_offline_env_and_local_request_no_redirect",
+      "status": "pass"
+    },
+    {
+      "id": "test_voicebox726.Voicebox726.test_voice_must_match_language_and_downloaded_engine",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_accurate_reads_three_samples_and_chooses_agreement",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_balanced_rechecks_weak_and_preserves_actual_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_missing_text_does_not_invent_or_extend",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_parent_bridge_real_process_and_progress",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_real_video_frame_seek_crop_and_resume",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_resume_after_failed_frame",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_timing_validation_and_utf16",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_vsf_failure_never_publishes_partial",
+      "status": "pass"
+    },
+    {
+      "id": "test_vse734.VSE734.test_vsf_log_pipe_cannot_block",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_bad_mix_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_classic_changes_survive_workspace_switch",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_episode_bounds",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_job_cancel_releases_project",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_job_error_does_not_report_success",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_job_locks_and_releases",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_language_list_is_rejected_as_input_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_locked_save_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_mode_setup_is_independent",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_narration_source_srt_independent",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_nested_settings_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_nonfinite_setting_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_old_settings_migrate_without_deletion",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_queued_cancel_releases_immediately_and_once",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_reused_srt_does_not_inherit_old_asr_report",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_season_order_and_groups_survive_save",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_secrets_never_saved",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_selected_audio_track_reaches_extractor",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_target_auto_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.ModeSettings.test_unknown_mode_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_cancel_does_not_commit_srt",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_empty_cues_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_no_artificial_word_split",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_offsets_follow_pcm_samples_and_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_stereo_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_unicode_sentence_boundaries",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_voice_identity_changes_on_speed",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_voice_identity_changes_on_text",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_voice_identity_ignores_api_keys",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.NarrationTiming.test_wrong_sample_rate_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_audio_upload_and_mode_http",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_csrf_guard_kept_on_new_routes",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_japanese_embedded_track_avoids_asr_and_keeps_language",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_modified_text_cannot_reuse_stale_voice",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_mux_keeps_video_packets",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_narration_longer_than_source_rejected",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_srt_export_reuses_file_without_asr",
+      "status": "pass"
+    },
+    {
+      "id": "test_workflows739.RealWorkflow.test_wrong_audio_workspace_rejected_http",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_both_decoders_fail_sample_only",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_environment_key_change_invalidates_confirmation",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_log_tail_shows_decoder_error",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_no_blank_or_paid_confirmation",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_preferences_no_keys_and_scoped_confirmation",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_sample_fallback_real_video_mock_ocr",
+      "status": "pass"
+    },
+    {
+      "id": "test_workspace735.Workspace735.test_vsf_retries_other_decoder_and_never_copies_partial",
+      "status": "pass"
+    }
+  ],
+  "limitations": [
+    "No actual model quality evaluation or Windows end-to-end installation",
+    "No real Android/desktop browser rendering validation",
+    "No 23-minute source end-to-end speed benchmark"
+  ],
+  "ui_checks": {
+    "passed": 19,
+    "failed": 0,
+    "runner": "Node.js, DOM/API stubs; not a real browser",
+    "log": "KIEM_THU_GIAO_DIEN_7_39.log"
+  },
+  "static_checks": {
+    "python_sources_compiled": 127,
+    "javascript_syntax": "pass"
+  },
+  "core_smoke": {
+    "passed": 3,
+    "failed": 0,
+    "report": "KIEM_TRA_BO_LOI_7_39.json",
+    "scope": "Synthetic PCM/SRT and FFmpeg, model availability reported separately"
+  }
+}

@@ -48,7 +48,7 @@ WRITERS = {
         "Ollama · trên PC",
         "OLLAMA_API_KEY",
         os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434/v1"),
-        ["qwen3:8b", "gemma3:4b"],
+        ["qwen3:8b", "gemma3:4b","qwen2.5vl:3b","qwen2.5vl:7b"],
     ),
     "custom": (
         "Tương thích OpenAI",
@@ -187,7 +187,7 @@ def writer(s):
     kind = s.get("writer", "gemini")
     if kind == "manual":
         return LLMConfig(
-            provider="openai_compatible", model="manual", enable_vision=False, base_url=None
+            provider="openai_compatible", model="manual", enable_vision=False, base_url=None, offline_pipeline=bool(s.get("offline_pipeline")), local_vision_model=s.get("local_vision_model","qwen2.5vl:3b")
         ).model_copy(update={"api_key": None})
     if kind not in WRITERS:
         raise ValueError("Chọn dịch vụ viết.")
@@ -219,6 +219,18 @@ def writer(s):
         fb_openai_key = backup_key if (backup_key and not backup_key.startswith(("AIza", "AQ."))) else (os.getenv("OPENAI_API_KEY", "").strip() or None)
         fb_openai_model = backup_model or "auto"
         fb_gemini_model = backup_model or "auto"
+    if kind=="ollama" and s.get("offline_pipeline"):
+        from urllib.parse import urlsplit
+        target=urlsplit(url)
+        if target.hostname not in {"127.0.0.1","localhost","::1"} or target.scheme not in {"http","https"}:
+            raise ValueError("Ollama offline cần địa chỉ trên chính máy này.")
+        if "cloud" in str(s.get("model","")).casefold():
+            raise ValueError("Hãy chọn model Ollama đã tải về máy.")
+        latest=False
+        billing_mode="legacy"
+        fb_gemini_key=fb_openai_key=None
+        key="ollama"
+        if s.get("model") in ("auto",None,""):s=dict(s,model=choices[0])
     cfg = LLMConfig(
         provider=kind if kind in ("openai", "gemini") else "openai_compatible",
         model="auto" if latest else (s.get("model") or choices[0]).strip().removeprefix("models/"),
@@ -226,7 +238,10 @@ def writer(s):
         base_url=url,
         enable_vision=bool(s.get("vision", True)),
         temperature=0.25,
-        enable_web_search=bool(s.get("search_names", True)) and billing_mode != "free",
+        enable_web_search=bool(s.get("search_names", True)) and billing_mode != "free" and not s.get("offline_pipeline"),
+        offline_pipeline=bool(s.get("offline_pipeline")),
+        local_vision_model=s.get("local_vision_model","qwen2.5vl:3b"),
+        local_vision_policy=__import__("fast_vision737").mode(s.get("local_vision_policy")),
         billing_mode=billing_mode,
         free_project_confirmed=s.get("free_project_confirmed") is True,
         fallback_gemini_key=fb_gemini_key,
@@ -241,6 +256,9 @@ def writer(s):
         google_only = field == "fallback_gemini_model" or (kind == "gemini" and field in ("model", "vision_model"))
         if value and not studio_gemini_allowed(value, google_only=google_only):
             setattr(cfg, field, None if field == "vision_model" else "auto")
+    if kind=="ollama" and s.get("offline_pipeline"):
+        cfg.fallback_openai_key=None
+        cfg.fallback_gemini_key=None
     cfg.api_key = key or None
     return cfg
 
@@ -254,7 +272,7 @@ def voice_key(s, mode):
 
 
 def voice(s, ref=None):
-    mode = s.get("voice_provider", "edge_tts")
+    mode = s.get("voice_provider", "vieneu_tts" if s.get("offline_pipeline") else "edge_tts")
     if mode == "cit_tts":
         raise ValueError("CIT Voice Studio API đã được bỏ. Chọn lại giọng VieNeu hoặc Voicebox Offline; WAV cũ không bị xóa.")
     if mode not in VOICES:
@@ -275,6 +293,7 @@ def voice(s, ref=None):
         raise ValueError("Tải lên bản thu lời kể cả bài trước.")
     if not v and mode == "elevenlabs_tts":
         v = os.getenv("ELEVENLABS_VOICE_ID", "")
+    if mode == "piper_tts" and v=="vietnamese":v=PIPER
     if mode == "piper_tts" and v != PIPER:
         raise ValueError("Chọn giọng VAIS.")
     if mode == "openai_tts" and v not in models[mod]:
@@ -321,7 +340,11 @@ def voice(s, ref=None):
         fields.update(vieneu_voice_id=v, cit_model=mod, cit_threads=int(s.get("cit_threads") or 0))
     if mode == "api":
         fields.update(voice_name=v or None)
-    return OmniVoiceConfig(**fields)
+    cfg = OmniVoiceConfig(**fields)
+    if s.get("offline_pipeline"):
+        from offline736 import check_voice
+        check_voice(cfg)
+    return cfg
 
 
 def require_voice(cfg):
@@ -391,7 +414,13 @@ def check_writer(s):
         raise ValueError("Đã kết nối nhưng phản hồi kiểm tra không đúng JSON mong đợi.")
     used_label = "AI tự chọn (mới nhất trước)" if is_auto else cfg.model
     msg = f"{used_label} đã trả đúng JSON trong {time.monotonic() - t:.1f} giây."
-    if cfg.enable_vision:
+    if cfg.enable_vision and getattr(cfg,"offline_pipeline",False):
+        from offline736 import installed
+        ok = installed(cfg.local_vision_model)
+        msg += " Model đọc hình cục bộ đã tải." if ok else " Chưa tải model hình Offline; chạy CAI_OFFLINE_736.bat. Không thử ảnh bằng API."
+        if not ok:
+            return {"message":msg,"partial":True}
+    elif cfg.enable_vision:
         try:
             with TemporaryDirectory() as d:
                 frame = Path(d) / "probe_0.0s.jpg"
@@ -418,7 +447,21 @@ def check_writer(s):
 
 def safe_error(e):
     import asyncio
+    from media733 import MediaReadError
 
+    if type(e).__name__=='Limit743':return str(e)[:250]
+    if isinstance(e,str):
+        # Some workbench callers report progress, not an exception.
+        return re.sub(r"(?i)(?:https?://|bearer\s+|api[_-]?key[=: ]+|sk-|AIza|AQ\.)\S+", "[đã ẩn]", e)[:950]
+    if isinstance(e,KeyError):
+        key = str(e.args[0]) if e.args else ""
+        key = key if re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]{0,34}",key) and not re.search("key|secret|token",key,re.I) else "không rõ"
+        import traceback
+        tb = traceback.extract_tb(e.__traceback__)
+        at = (" · "+Path(tb[-1].filename).name+" dòng "+str(tb[-1].lineno)) if tb else ""
+        return f"Thiếu trường {key}{at}. Kiểm tra dữ liệu tập này và chạy lại bước lỗi."
+    if isinstance(e, MediaReadError):
+        return str(e)[:650]
     if isinstance(e, asyncio.CancelledError):
         return "Kết nối bị ngắt. Hãy thử lại hoặc dùng giọng Piper trên PC."
     from studio_quota import QuotaStop, ScriptPause, inspect_limit

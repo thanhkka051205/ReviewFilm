@@ -1,0 +1,111 @@
+{
+  "version": "7.43",
+  "suite": {
+    "total": 664,
+    "passed": 663,
+    "skipped": 1,
+    "seconds": 128.123,
+    "skipped_suite": "test_clone61"
+  },
+  "review": {
+    "episodes": 12,
+    "source_seconds": 216,
+    "tts": "Piper VAIS",
+    "content": "draft743",
+    "preparation": {
+      "1": 0.064,
+      "2": 4.38,
+      "3": 9.671,
+      "4": 0.027,
+      "5": 3.677,
+      "6": 0.025,
+      "7": 0.767
+    },
+    "export": {
+      "1": 0.065,
+      "2": 0.027,
+      "3": 0.03,
+      "4": 0.017,
+      "5": 0.024,
+      "6": 0.024,
+      "7": 0.024,
+      "8": 5.922
+    },
+    "links": 15,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 22.5,
+      "audio": 22.5
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "narration": {
+    "episodes": 2,
+    "source_seconds": 36,
+    "tts": "Piper VAIS",
+    "content": "narration",
+    "preparation": {
+      "1": 0.016,
+      "2": 1.206,
+      "3": 0.005,
+      "4": 0.01,
+      "5": 7.319,
+      "6": 0.021,
+      "7": 1.029
+    },
+    "export": {
+      "1": 0.007,
+      "2": 0.008,
+      "3": 0.004,
+      "4": 0.004,
+      "5": 0.005,
+      "6": 0.004,
+      "7": 0.005,
+      "8": 6.831
+    },
+    "links": 15,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 36.0,
+      "audio": 36.0
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "vietsub": {
+    "outputs": [
+      "video",
+      "srt"
+    ],
+    "ocr_motion": [
+      "Cậu nhìn thấy gì?",
+      "Ừ.",
+      "Hãy chạy đi!",
+      "Lan quyết định quay về."
+    ],
+    "asr_model": "small",
+    "asr_error": "chiếc chìa khóa → trước chiều khóa"
+  },
+  "srt_recovery": {
+    "raw": 935,
+    "auto": 314,
+    "human_edited_draft": 220
+  },
+  "mocked": [
+    "Gemini",
+    "Ollama",
+    "Voicebox"
+  ],
+  "not_verified": [
+    "Windows",
+    "real user film",
+    "original VSE crash"
+  ]
+}

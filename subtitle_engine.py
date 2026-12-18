@@ -277,6 +277,9 @@ def translate_segments(
 ) -> List[str]:
     if target_lang == source_lang:
         return segments_text
+    if llm_cfg.offline_pipeline:
+        from offline736 import translate
+        return translate(segments_text,source_lang,target_lang,llm_cfg)
 
     system_prompt = (
         f"You are a professional movie subtitle translator. "

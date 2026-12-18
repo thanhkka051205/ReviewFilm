@@ -1,4 +1,13 @@
-﻿REVIEW STUDIO 7.27: Xem HUONG_DAN_NANG_CAP_7_27.md để cập nhật và tiếp tục tự động. Các mục 7.2 dưới đây là tài liệu lịch sử.
+﻿REVIEW STUDIO 7.44
+
+Đọc Huong_dan_7_44.md. Chạy BAT_DAU_744.bat khi cài, CHAY_STUDIO.bat để mở lại. Thử KIEM_TRA_744.bat.
+
+Các bản cũ
+AUTO REVIEW STUDIO 7.43
+Đọc Huong_dan_7_43.md. Lần đầu dùng BAT_DAU_743.bat. Mở lại dùng CHAY_STUDIO.bat.
+Phần còn lại của tệp này là hướng dẫn lịch sử.
+
+REVIEW STUDIO 7.27: Xem HUONG_DAN_NANG_CAP_7_27.md để cập nhật và tiếp tục tự động. Các mục 7.2 dưới đây là tài liệu lịch sử.
 
 REVIEW STUDIO 7.2   |   HƯỚNG DẪN WINDOWS
 

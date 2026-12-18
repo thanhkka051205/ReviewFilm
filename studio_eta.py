@@ -26,6 +26,9 @@ class JobClock:
         self.lock = threading.RLock()
         self.started = self.last = now()
         self.action = action
+        self.adaptive_vision = bool(settings.get("offline_pipeline") and settings.get("local_vision_policy", "auto") != "full")
+        self.phase_started = self.started
+        self.phase_times = {}
         self.wait_until = 0
         self.rpm = int(settings.get("ai_rpm") or 0)
         seconds = max(1, float(project.get("seconds") or 60))
@@ -54,7 +57,7 @@ class JobClock:
         if action in ("script", "auto") and settings.get("writer") != "manual":
             plan["prepare"] = 1
             if settings.get("vision", True):
-                plan["vision"] = n
+                plan["vision"] = min(n,24) if self.adaptive_vision else n
             plan.update(context=1, write=n)
             if settings.get("ai_audit", True):
                 plan["audit"] = n
@@ -87,12 +90,14 @@ class JobClock:
             if key != self.key:
                 if list(self.plan).index(key) < list(self.plan).index(self.key):
                     return
+                self.phase_times[self.key] = self.phase_times.get(self.key,0.0) + max(0,t-self.phase_started)
+                self.phase_started = t
                 self.key, self.done, self.last = key, 0, t
                 self.seconds = self.samples = 0
             if done < self.done:
                 return
             self.plan[key] = total
-            if key in ("vision", "write", "speech"):
+            if key in ("vision", "write", "speech") and not (key == "vision" and self.adaptive_vision):
                 for next_key in {
                     "vision": ("write", "audit"),
                     "write": ("audit",),
@@ -130,7 +135,10 @@ class JobClock:
             future = sum(
                 max(1, self.plan[k] * self.cost[k]) for k in list(self.plan)[list(self.plan).index(key) + 1 :]
             )
-            remain = future + pending + max(waiting, batch_cost - idle, 0)
+            stage_remaining = pending + max(waiting, batch_cost - idle, 0)
+            if key == "vision" and self.adaptive_vision:
+                stage_remaining=min(stage_remaining,max(0,90-(t-self.phase_started)))
+            remain = future + stage_remaining
             slow = idle > max(12, batch_cost * 1.8)
             status = "measured" if self.samples else "initial"
             if waiting:
@@ -151,3 +159,9 @@ class JobClock:
                 unit_total=total,
                 unit_done=self.done,
             )
+
+    def timing_report(self):
+        with self.lock:
+            t=self.now(); times=dict(self.phase_times)
+            times[self.key]=times.get(self.key,0.0)+max(0,t-self.phase_started)
+            return {"elapsed_seconds":round(max(0,t-self.started),3),"stage_seconds":{k:round(v,3) for k,v in times.items()},"note":"Wall time between progress phases, includes waits. Not a throughput guarantee."}

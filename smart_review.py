@@ -82,17 +82,21 @@ def get_shot_map(cfg, stop=None):
     p=Path(cfg.input_video); st=p.stat()
     stamp=[str(p.resolve()),st.st_size,st.st_mtime_ns, list(cfg.video.content_rect or []), min(cfg.clips.scene_threshold,.15), 'shot724-v2']
     length=get_video_duration(p)
+    from studio_quota import option740
+    fast=bool(option740("fast740"))
+    if fast:stamp.append("quick-6fps-v1")
     def scan():
-        raw=detect_scene_changes(p,min(cfg.clips.scene_threshold,.15),stop,force_ffmpeg=True,content_rect=cfg.video.content_rect,sample_fps=12)
+        raw=detect_scene_changes(p,min(cfg.clips.scene_threshold,.15),stop,force_ffmpeg=True,content_rect=cfg.video.content_rect,sample_fps=6 if fast else 12)
         try:
-            boundaries,stats=refine_motion_boundaries(p,raw,length,cfg.video.content_rect,stop)
+            if fast:boundaries,stats=raw,{"checked":0,"motion_merges":[],"mode":"quick-6fps"}
+            else:boundaries,stats=refine_motion_boundaries(p,raw,length,cfg.video.content_rect,stop)
         except RenderCancelledError:raise
         except Exception:
             boundaries,stats=raw,{'checked':0,'motion_merges':[],'warning':'Motion refinement unavailable; retain raw cut candidates.'}
         return {'boundaries':boundaries,'motion':stats,'raw_candidate_count':len(raw)}
     found=cache('shot724',stamp,scan,accept=lambda x:isinstance(x,dict) and 'boundaries' in x,reuse=True)
     ranges=shot_ranges(0,length,found['boundaries'])
-    result={'source':stamp,'duration':length,'boundaries':[a for a,b in ranges[1:]],'motion':found['motion'],'raw_candidate_count':found['raw_candidate_count'],'method':'FFmpeg scene change, 12 fps + conservative optical flow; merge changes < 0.35s; candidates only'}
+    result={'source':stamp,'duration':length,'boundaries':[a for a,b in ranges[1:]],'motion':found['motion'],'raw_candidate_count':found['raw_candidate_count'],'method':'FFmpeg scene change, 6 fps' if fast else 'FFmpeg scene change, 12 fps + conservative optical flow; merge changes < 0.35s; candidates only'}
     progress(f'Góc máy: {len(ranges)} khoảng hình ứng viên; nhóm dữ liệu theo mốc chuyển thật.')
     return result
 

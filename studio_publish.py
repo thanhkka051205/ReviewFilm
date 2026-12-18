@@ -149,6 +149,10 @@ def cover(video, t, text, label, path, stop):
 def build(cfg, script, shots, options, cb, stop):
     if not shots or not script.segments:
         raise ValueError("Viết kịch bản và chọn cảnh trước khi tạo gói YouTube.")
+    if options.get("clean740") is not None or options.get("yt_title740") or options.get("yt_hook740"):
+        from publish740 import episode_pack
+        cb(.35,"Dựng ảnh và nội dung YouTube")
+        return episode_pack(cfg,script,shots,options,stop)
     title = clean(cfg.movie_title, 65)
     rows = {int(x["index"]): x for x in shots}
     by_id = {
@@ -177,7 +181,7 @@ def build(cfg, script, shots, options, cb, stop):
     terms = niches(title, script)
     proposal, status = {}, "Dùng mẫu cục bộ"
     cb(0.10, "Chọn cảnh và từ khóa theo lời đã lưu")
-    if options.get("yt_ai") and cfg.llm.api_key and options.get("writer") != "manual":
+    if not cfg.llm.offline_pipeline and options.get("yt_ai") and cfg.llm.api_key and options.get("writer") != "manual":
         try:
             proposal = _call_llm_json(
                 cfg.llm,
@@ -219,7 +223,7 @@ def build(cfg, script, shots, options, cb, stop):
             tags.append(tag)
     scores, note = (
         compare(terms, stop)
-        if options.get("yt_lookup")
+        if options.get("yt_lookup") and not cfg.llm.offline_pipeline
         else ([], "Chưa truy vấn YouTube.")
     )
     body = ["BỘ ĐĂNG YOUTUBE", status, ""]

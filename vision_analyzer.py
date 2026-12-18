@@ -26,7 +26,7 @@ def extract_clip_keyframes(
     clip: HighlightClip,
     frames_dir: Path,
     cancel_event: threading.Event | None = None,
-    *, content_rect=None, shot_times=None,
+    *, content_rect=None, shot_times=None, full_context=True,
 ) -> List[Path]:
     """Extract three timestamped keyframes from a highlight clip."""
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,7 @@ def extract_clip_keyframes(
         if out_jpg.exists():
             out_paths.append(out_jpg.with_name(f"{out_jpg.stem}_{ts:.3f}s.jpg"))
             out_jpg.replace(out_paths[-1])
-    if content_rect:
+    if content_rect and full_context:
         check_cancelled(cancel_event)
         ts = offsets[len(offsets)//2]
         original = frames_dir / f"clip_{clip.index:04d}_full_{ts:.3f}s.jpg"
@@ -324,6 +324,9 @@ def analyze_clips_with_vision(
     shot_times=None,
 ) -> Dict[int, str]:
     """Extract keyframes for each clip and annotate visual content via Vision LLM."""
+    if getattr(llm_cfg,"offline_pipeline",False):
+        from offline736 import describe
+        return describe(video_path,clips,llm_cfg,frames_dir,stop=cancel_event,transcript=transcript,content_rect=content_rect,shot_times=shot_times)
     if not llm_cfg.enable_vision or not llm_cfg.api_key:
         return {}
 

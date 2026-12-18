@@ -208,7 +208,8 @@ def _match_sentences(
     progress: Callable[[float, str], None] | None = None,
 ) -> dict[int, dict]:
     if (
-        not cfg.llm.enable_vision
+        cfg.llm.offline_pipeline
+        or not cfg.llm.enable_vision
         or not cfg.llm.api_key
         or not any(e.get("visual_description") for e in evidence.values())
     ):
@@ -384,15 +385,17 @@ def prepare_timeline(
             progress(0.05 + 0.60 * idx / total, f"Đã đọc {idx}/{total} câu")
 
     # Cache raw sentence WAVs across edits. Keep fitted WAVs for the active timeline until a replacement succeeds.
-    synthesize_script_audio(
-        narration,
-        cfg.omnivoice,
-        audio_path,
-        review_cfg=cfg,
-        cancel_event=cancel_event,
-        progress_callback=on_speech,
-        output_name_prefix=f"{narration_signature}_",
-    )
+    from cpu738 import stage
+    with stage("TTS"):
+        synthesize_script_audio(
+            narration,
+            cfg.omnivoice,
+            audio_path,
+            review_cfg=cfg,
+            cancel_event=cancel_event,
+            progress_callback=on_speech,
+            output_name_prefix=f"{narration_signature}_",
+        )
     check_cancelled(cancel_event)
     if existing and existing.source_signature == source_signature:
         for old, new in zip(existing.script.segments, segments):
@@ -639,10 +642,11 @@ def change_sentence(original, timeline, sentence_id, text):
     order = [i for i, c in enumerate(timeline.cuts) if c.parent_id == parent_id]
     lines = [timeline.script.segments[i].narration_text for i in order]
     replacement = _phrases(_sanitize_for_tts_and_platform(text, original.language))
-    if len(replacement) != 1:
-        raise ValueError("Hãy nhập đúng một câu ngắn. Có thể sửa nhiều câu trong mục Lời bình.")
-    value = replacement[0]
-    if lines[order.index(index)][-1] in ".?!…" and value[-1] not in ".?!…":
+    if not replacement:
+        raise ValueError("Lời thoại đoạn cắt không được để trống.")
+    value = " ".join(replacement)
+    prev_line = lines[order.index(index)]
+    if prev_line and prev_line[-1] in ".?!…" and value and value[-1] not in ".?!…":
         value += "."
     lines[order.index(index)] = value
     parent.narration_text = " ".join(lines)
@@ -652,7 +656,10 @@ def change_sentence(original, timeline, sentence_id, text):
         part.update(text=value, visible="", pivot="", sound="")
         parent.editorial.update(original=parent.narration_text, pivot="", visible="", people="", consequence="")
     else:
-        parent.editorial = {}
+        if len(order) == 1 and (len(replacement) > 1 or parent.editorial.get("event729")):
+            parent.editorial = {"event729": True, "original": parent.narration_text}
+        else:
+            parent.editorial = {}
     note = f"Đã sửa lời ở đoạn {parent_id}. Kiểm tra lại thông tin và hình minh họa."
     checks = original.notes.setdefault("checks", [])
     if note not in checks:
@@ -689,7 +696,8 @@ def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_f
     observed = [[] for _ in lines]
     timed = [[] for _ in lines]
     ends = np.cumsum([seg.actual_audio_sec for seg in lines])
-    with tempfile.TemporaryDirectory(dir=cfg.output_dir) as folder, _ASR_LOCK:
+    from cpu738 import enabled, inference_threads, slot
+    with tempfile.TemporaryDirectory(dir=cfg.output_dir) as folder, _ASR_LOCK, slot(cancel_event):
         path = Path(folder) / "check.wav"
         with sf.SoundFile(path, "w", samplerate=24000, channels=1, subtype="PCM_16") as out:
             for seg in lines:
@@ -699,7 +707,11 @@ def verify_narration(cfg, timeline, progress=None, *, cancel_event=None, local_f
                     raise ValueError("Cần cập nhật tệp giọng đọc 24 kHz.")
                 out.write(samples)
         if engine is None:
-            engine = WhisperModel(cfg.whisper_model, device="auto", compute_type="int8", **({"local_files_only":True} if local_files_only else {}))
+            if enabled() and local_files_only:
+                from script_generator import _subtitle_whisper_engine
+                engine = _subtitle_whisper_engine(WhisperModel,cfg.whisper_model,"cpu","balanced",force_local=True)
+            else:
+                engine = WhisperModel(cfg.whisper_model, device="cpu" if enabled() else "auto", compute_type="int8", **({"cpu_threads":inference_threads()} if enabled() else {}), **({"local_files_only":True} if local_files_only else {}))
         import subprocess
 
         pcm = subprocess.run(
@@ -1055,30 +1067,39 @@ _FINAL_FREEZE_START_RE = re.compile(r"freeze_start:\s*(\d+(?:\.\d+)?)")
 _FINAL_FREEZE_END_RE = re.compile(r"freeze_end:\s*(\d+(?:\.\d+)?)")
 
 
-def _inspect_final_video_qa(media: Path) -> list[tuple[float, float, str]]:
+def _inspect_final_video_qa(media: Path, stop=None) -> list[tuple[float, float, str]]:
     """Final-video QA gate inspired by movie-narrator/qa.py (slideshow-risk & black-frame scan)."""
-    if not media.is_file() or media.stat().st_size < 4096 or not shutil.which("ffmpeg"):
+    from cpu738 import enabled
+    if enabled() and (not media.is_file() or not shutil.which("ffmpeg")):
+        raise ValueError("Không có file/FFmpeg để kiểm tra giải mã thành phẩm.")
+    if not enabled() and (not media.is_file() or media.stat().st_size < 4096 or not shutil.which("ffmpeg")):
         return []
     bad: list[tuple[float, float, str]] = []
+    from cpu738 import enabled, slot, inference_threads
     try:
-        proc = subprocess.run(
-            [
-                "ffmpeg",
-                "-hide_banner",
-                "-i",
-                str(media),
-                "-vf",
-                "blackdetect=d=0.50:pix_th=0.10,freezedetect=n=-60dB:d=0.60",
-                "-f",
-                "null",
-                "-",
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="ignore",
-            timeout=120,
-        )
+        if enabled():
+            from config import run_cancellable_subprocess
+            with slot(stop):
+                proc=run_cancellable_subprocess(["ffmpeg","-hide_banner","-nostdin","-err_detect","ignore_err","-threads",str(inference_threads()),"-filter_threads","1","-i",str(media),"-map","0:v:0","-map","0:a:0?","-vf","blackdetect=d=0.50:pix_th=0.10,freezedetect=n=-60dB:d=0.60","-f","null","-"],cancel_event=stop,timeout=max(120,get_video_duration(media)*2+60),text=True)
+        else:
+            proc = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-hide_banner",
+                    "-i",
+                    str(media),
+                    "-vf",
+                    "blackdetect=d=0.50:pix_th=0.10,freezedetect=n=-60dB:d=0.60",
+                    "-f",
+                    "null",
+                    "-",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="ignore",
+                timeout=120,
+            )
         err = proc.stderr or ""
         for m in _FINAL_BLACK_SPAN_RE.finditer(err):
             s, e = float(m.group(1)), float(m.group(2))
@@ -1097,7 +1118,7 @@ def _inspect_final_video_qa(media: Path) -> list[tuple[float, float, str]]:
                     bad.append((freeze_s, e, "khựng hình"))
                 freeze_s = None
     except Exception:
-        pass
+        if enabled():raise
     return bad
 
 
@@ -1398,14 +1419,18 @@ def export_timeline(
     has_audio = any(item["codec_type"] == "audio" for item in _probe_streams(cfg.input_video, None))
     parts = []
 
+    from cpu738 import slot, render_workers
+    from contextvars import copy_context
     def render(item):
         cut, duration = item
-        with _ENCODERS:
+        with _ENCODERS, slot(cancel_event):
             check_cancelled(cancel_event)
             return render_cut(cfg, timeline, cut, duration, has_audio, cancel_event), duration
 
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        for part in pool.map(render, zip(timeline.cuts, durations)):
+    with ThreadPoolExecutor(max_workers=render_workers()) as pool:
+        futures=[pool.submit(copy_context().run,render,item) for item in zip(timeline.cuts,durations)]
+        for future in futures:
+            part=future.result()
             parts.append(part)
             quota.units("render", len(parts), len(durations), span=3)
             if progress:
@@ -1421,21 +1446,28 @@ def export_timeline(
         time_offset_sec=review_intro_duration(cfg),
     )
     safe_name = "".join(ch if ch.isalnum() or ch in ("-", "_") else "_" for ch in cfg.movie_title)[:80] or "Review"
-    stem = safe_name + ("_nhap" if pending else "_review")
+    incomplete_evidence = bool(timeline.script.notes.get("offline736",{}).get("incomplete") or timeline.script.notes.get("gaps"))
+    stem = safe_name + ("_nhap" if pending or incomplete_evidence else "_review")
     output = cfg.output_dir / f"{stem}.mp4"
     if progress:
         progress(0.85, "Đang ghép timeline và kiểm tra thời lượng")
-    assemble_final_video(
-        cfg,
-        [],
-        timeline.script,
-        subtitles,
-        cfg.output_dir / "timeline_ffmpeg",
-        output,
-        prepared_parts=parts,
-        cancel_event=cancel_event,
-    )
-    final_bad = _inspect_final_video_qa(output)
+    with slot(cancel_event):
+        assemble_final_video(
+            cfg,
+            [],
+            timeline.script,
+            subtitles,
+            cfg.output_dir / "timeline_ffmpeg",
+            output,
+            prepared_parts=parts,
+            cancel_event=cancel_event,
+        )
+    from cpu738 import enabled
+    try:
+        final_bad = _inspect_final_video_qa(output,cancel_event) if enabled() else _inspect_final_video_qa(output)
+    except Exception:
+        if output.is_file():output.replace(output.with_name(output.stem+"_loi_decode.mp4"))
+        raise
     if final_bad and cfg.edit_profile == "lucia_story_v1":
         quota.warn("Kiểm tra hình cuối phát hiện khoảng tối/tĩnh; giữ nguyên mốc nguồn, xem lại trước khi đăng.")
     if final_bad and cfg.edit_profile != "lucia_story_v1":

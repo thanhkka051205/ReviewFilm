@@ -121,23 +121,58 @@ def reread(cfg, tl, script, sid, stop):
         review_cfg=cfg.model_copy(update={"duration_mode": "auto"}),
         output_name_prefix=uuid4().hex + "_",
     )
-    target = old.actual_audio_sec
-    if not 0.72 <= new.actual_audio_sec / target <= 1.42:
-        raise ValueError(
-            f"Câu mới dài {new.actual_audio_sec:.1f}s, mốc cũ {target:.1f}s. Hãy chỉnh lời gần hơn."
-        )
-    retime_segment_audio(
-        new, target, out_wav=folder / (uuid4().hex + ".wav"), cancel_event=stop
-    )
+    target = float(old.actual_audio_sec or new.actual_audio_sec or 1.0)
     import numpy as np
 
-    wave, sr = sf.read(new.audio_path, dtype="float32")
-    frames = round(target * sr)
-    if abs(len(wave) - frames) > 0.05 * sr:
-        raise ValueError("Không căn được câu vừa đọc. Bản cũ được giữ nguyên.")
-    dest = folder / (uuid4().hex + ".wav")
-    sf.write(dest, np.pad(wave[:frames], (0, max(0, frames - len(wave)))), sr)
-    new.audio_path, new.actual_audio_sec = str(dest), frames / sr
+    if 0.72 <= new.actual_audio_sec / max(0.1, target) <= 1.42:
+        retime_segment_audio(
+            new, target, out_wav=folder / (uuid4().hex + ".wav"), cancel_event=stop
+        )
+        wave, sr = sf.read(new.audio_path, dtype="float32")
+        frames = round(target * sr)
+        if abs(len(wave) - frames) > 0.05 * sr:
+            raise ValueError("Không căn được câu vừa đọc. Bản cũ được giữ nguyên.")
+        dest = folder / (uuid4().hex + ".wav")
+        sf.write(dest, np.pad(wave[:frames], (0, max(0, frames - len(wave)))), sr)
+        new.audio_path, new.actual_audio_sec = str(dest), frames / sr
+    else:
+        wave, sr = sf.read(new.audio_path, dtype="float32")
+        if wave.ndim > 1:
+            wave = wave.mean(axis=1)
+        dest = folder / (uuid4().hex + ".wav")
+        sf.write(dest, wave, sr)
+        new_sec = len(wave) / sr
+        new.audio_path, new.actual_audio_sec = str(dest), new_sec
+        cut = tl.cuts[idx]
+        new_source_in, new_source_out = cut.source_in, cut.source_out
+        max_dur = float(tl.source_duration or 0.0)
+        if cfg.edit_profile == "lucia_story_v1":
+            span = max(0.2, new_sec)
+            new_source_out = round(new_source_in + span, 3)
+            if max_dur > 0 and new_source_out > max_dur:
+                new_source_out = round(max_dur, 3)
+                new_source_in = round(max(0.0, new_source_out - span), 3)
+        tl.cuts[idx] = replace(
+            cut,
+            source_in=new_source_in,
+            source_out=new_source_out,
+            shots=[],
+        )
+        prev_end = new_source_out
+        for j in range(idx + 1, len(tl.cuts)):
+            c_next = tl.cuts[j]
+            if c_next.source_in < prev_end - 0.001:
+                shift = prev_end - c_next.source_in
+                n_in = round(c_next.source_in + shift, 3)
+                n_out = round(c_next.source_out + shift, 3)
+                if max_dur > 0 and n_out > max_dur:
+                    dur_j = max(0.1, c_next.source_out - c_next.source_in)
+                    n_out = round(max_dur, 3)
+                    n_in = round(max(0.0, n_out - dur_j), 3)
+                tl.cuts[j] = replace(c_next, source_in=n_in, source_out=n_out, shots=[])
+                prev_end = n_out
+            else:
+                break
     for cue in new.sub_timings:
         cue["end_offset"] = min(new.actual_audio_sec, cue["end_offset"])
     tl.script.segments[idx] = new

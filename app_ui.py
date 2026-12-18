@@ -1,5 +1,12 @@
-"""Review Studio 7.31 starts the new interface. Classic is still available separately."""
+"""Review Studio 7.41 starts the responsive workbench. /classic keeps the pro tools."""
 
+import os
+if __name__ == "__main__":
+    from cpu738 import setup
+    setup()
+    os.environ["HF_HUB_OFFLINE"]="1"
+    os.environ["TRANSFORMERS_OFFLINE"]="1"
+    os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
 from pathlib import Path
 import json
 from script_generator import ReviewScript

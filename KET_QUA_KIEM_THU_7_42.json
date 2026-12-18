@@ -1,0 +1,108 @@
+{
+  "version": "7.42",
+  "test_date": "2026-12-17",
+  "environment": "Linux CPU, CPython 3.12, FFmpeg, tesserocr 2.13.0, Chromium, Piper VAIS",
+  "unittest": {
+    "total": 651,
+    "passed": 650,
+    "skipped": [
+      "test_clone61"
+    ],
+    "seconds": 123.608,
+    "new_tests_passed": [
+      "test_all_raw_before_full_translation_and_edit",
+      "test_failed_raw_prevents_translation",
+      "test_filename",
+      "test_legacy_vse_timeout_falls_back_to_direct_raster",
+      "test_long_input_whole_document_in_every_call",
+      "test_lookup_openai_citation_and_google",
+      "test_no_cloud_permission_and_keep_original",
+      "test_offline_information",
+      "test_old_batch_migrates_without_accepting_foreign",
+      "test_plain_and_srt_script",
+      "test_real_storyboard_and_copy",
+      "test_rewrite_permission_timing_quote",
+      "test_search_rejects_unverified_and_ambiguous",
+      "test_tail_frame_real",
+      "test_vietnamese_label_and_short_word_not_sent",
+      "test_vietsub_filename_prefers_vietnamese_screen_over_foreign_track",
+      "test_wrong_id_or_language_not_accepted"
+    ]
+  },
+  "ocr": {
+    "synthetic": true,
+    "auto_languages": [
+      "vi",
+      "en",
+      "ko",
+      "zh",
+      "ja"
+    ],
+    "end_frame_test": {
+      "original": 3006,
+      "corrected": 3007
+    },
+    "repeating_video": {
+      "source_seconds": 1503.042,
+      "size": [
+        448,
+        252
+      ],
+      "frames": 3007,
+      "cache_hits": 3000,
+      "occurrences": 301,
+      "first_stage_seconds": 6.541,
+      "cached_stage_seconds": 0.007
+    }
+  },
+  "ui": {
+    "uploaded": 10,
+    "attached": 10,
+    "reload": true,
+    "profile_preserved_existing_fields": true,
+    "storyboard_to_mkv": true
+  },
+  "mux": {
+    "decoded_video_sha256_matches": 5,
+    "samples": 5,
+    "voice": "Piper VAIS",
+    "Gemini": "mock"
+  },
+  "smoke_seconds": {
+    "episodes": 12,
+    "source_seconds": 216,
+    "tts": "Piper VAIS",
+    "content": "extract",
+    "preparation": {
+      "1": 0.073,
+      "2": 8.142,
+      "3": 19.945,
+      "4": 0.044,
+      "5": 14.591,
+      "6": 0.105,
+      "7": 0.862
+    },
+    "export": {
+      "1": 0.079,
+      "2": 0.027,
+      "3": 0.021,
+      "4": 0.019,
+      "5": 0.032,
+      "6": 0.025,
+      "7": 0.032,
+      "8": 9.77
+    },
+    "links": 15,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 22.666667,
+      "audio": 22.666
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "limitations": "Synthetic clips. No Windows or GPU run. Gemini and OpenAI connections simulated. Ollama drama and real paid translation quality not established."
+}

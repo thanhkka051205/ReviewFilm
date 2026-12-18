@@ -134,9 +134,16 @@ def ensure_started(cancel=None, *, online=False):
 def voices(cancel=None, *, online=False):
     ensure_started(cancel, online=online)
     raw = request('GET', '/v1/audio/voices').json()
-    rows = raw.get('data', []) if isinstance(raw, dict) else []
-    return [dict(id=str(v['id']), name=str(v.get('name') or v['id']), language=str(v.get('language') or ''),
-                 engine=str(v.get('engine') or ''), kind=str(v.get('kind') or ''), source=str(v.get('source') or ''))
+    rows = raw.get('data',raw.get('voices',[])) if isinstance(raw,dict) else raw if isinstance(raw,list) else []
+    def label(value):
+        if isinstance(value,dict):return str(value.get("name") or value.get("id") or value.get("code") or "")
+        if isinstance(value,list):return next((label(x) for x in value if label(x).lower() in ("vi","vi-vn","vi_vn")),label(value[0]) if value else "")
+        return str(value or "")
+    def language(value):
+        s=label(value).strip().replace("_","-")
+        return "vi" if s.lower() in ("vie","vietnamese","tiếng việt") else s
+    return [dict(id=str(v['id']), name=label(v.get('name') or v.get('display_name')) or str(v['id']), language=language(v.get('language') or v.get('languages') or v.get('lang')),
+                 engine=label(v.get('engine')), kind=label(v.get('kind')), source=label(v.get('source')))
             for v in rows if isinstance(v, dict) and v.get('id')]
 
 
