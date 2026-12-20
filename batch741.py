@@ -37,6 +37,7 @@ STAGES = [
 ]
 DEFAULT = dict(
     mode="review",
+    review_profile="",
     shotcraft744="off",
     combined=False,
     workers=2,
@@ -46,7 +47,7 @@ DEFAULT = dict(
     subtitle_quality="balanced",
     subtitle_ocr="smart",
     cloud_sub=False,
-    gemini_model="auto",
+    gemini_model="",
     original_title="",
     year="",
     country="",
@@ -61,29 +62,39 @@ DEFAULT = dict(
     whisper="large-v3-turbo",
     music=True,
     genre="anime_recap",
-    duration=0,
+    duration=0.0,
+    target_seconds=0.0,
+    duration_mode="auto_content",
+    detail_level="balanced",
+    gemini_billing_mode="free",
+    gemini_free_confirmed764=False,
+    gemini_paid_confirmed764=False,
+    allow_ollama_fallback764=False,
+    gemini_vision_mode="smart",
     focus="",
     characters="",
     story_context="",
     fast740=True,
     local_vision_policy="dialogue",
     model="qwen2.5vl:3b",
-    writer="auto",
+    writer="gemini",
     engine743="acs",
-    script_mode745="auto_full",
-    subtitle_clean_mode="auto",
     perspective743="omniscient",
     focus743="",
     pace743="brisk",
-    draft743=False,
+    draft743=True,
     local743=True,
     rescue743=True,
     translation="gemini",
     speed=1.0,
     pause=180,
-    voice_provider="vieneu_tts",
-    voice_ref_audio="",
+    voice_provider="piper_tts",
+    voice_model="VieNeu-TTS v3 Turbo",
     voice="",
+    ref="",
+    reference_text="",
+    consent=False,
+    cit_threads=0,
     original=0,
     voice_gain=100,
     resize=720,
@@ -94,7 +105,13 @@ DEFAULT = dict(
     color="#ffffff",
     outline=2,
     margin=46,
-    background=False,
+    burn_sub=True,
+    normalize_loudness=False,
+    qc_auto_srt=True,
+    qc_auto_blur=False,
+    qc_use_qwen_vl=False,
+    qc_strict_block=False,
+    background=True,
     mask=False,
     title="",
     glossary="",
@@ -102,18 +119,23 @@ DEFAULT = dict(
 )
 RAW_FIELDS = "source_language subtitle_mode subtitle_quality subtitle_screen_lang subtitle_region subtitle_audio_track whisper subtitle_ocr"
 GROUPS = {
-    1: RAW_FIELDS + " gemini_model rescue743 translation glossary cloud_sub model title characters",
+    1: RAW_FIELDS + " gemini_model gemini_billing_mode gemini_free_confirmed764 gemini_paid_confirmed764 allow_ollama_fallback764 rescue743 translation glossary cloud_sub model title characters",
     2: "music subtitle_audio_track",
     3: "genre fast740 local_vision_policy model characters",
-    4: "gemini_model script_mode745 engine743 perspective743 focus743 pace743 draft743 local743 cloud_sub model writer translation glossary characters story_context focus duration rewrite permission title",
-    5: "voice_provider voice voice_ref_audio speed pause",
+    4: "gemini_model gemini_billing_mode gemini_free_confirmed764 gemini_paid_confirmed764 allow_ollama_fallback764 gemini_vision_mode review_profile duration_mode detail_level engine743 perspective743 focus743 pace743 draft743 local743 cloud_sub model writer translation glossary characters story_context focus duration target_seconds rewrite permission title",
+    5: "voice_provider voice_model voice ref reference_text consent cit_threads speed pause",
     6: "transition characters",
-    7: "shotcraft744 title combined genre format fontsize color outline margin background mask permission framing look ratio transition original_title year country genre_text sources story_context",
-    8: "shotcraft744 resize original voice_gain gpu format ratio subtitle_audio_track look framing subtitle_clean_mode",
+    7: "shotcraft744 review_profile target_seconds title combined genre format fontsize color outline margin burn_sub background mask permission framing look ratio transition original_title year country genre_text sources story_context",
+    8: "shotcraft744 review_profile target_seconds resize original voice_gain gpu format ratio subtitle_audio_track look framing normalize_loudness qc_auto_srt qc_auto_blur qc_use_qwen_vl qc_strict_block",
 }
 ENUM = {
     "shotcraft744": ["off", "fast", "deep"],
     "mode": ["review", "narration", "vietsub"],
+    "review_profile": ["", "classic", "anime_tiktok", "anime_youtube_full"],
+    "duration_mode": ["auto_content", "manual"],
+    "detail_level": ["concise", "balanced", "detailed"],
+    "gemini_billing_mode": ["free", "paid"],
+    "gemini_vision_mode": ["smart", "deep", "saver"],
     "source_language": ["auto", "vi", "ja", "zh", "en", "ko"],
     "subtitle_mode": ["speech", "screen", "auto", "both"],
     "subtitle_screen_lang": ["auto", "vi", "ja", "en", "ko", "zh"],
@@ -123,16 +145,14 @@ ENUM = {
     "translation": ["auto", "gemini", "ollama", "m2m100", "original"],
     "subtitle_ocr": ["smart", "raster", "paddle", "tesseract", "vse"],
     "look": ["neutral", "warm", "cool", "noir"],
-    "framing": ["fit", "close", "left", "right", "push"],
+    "framing": ["fit", "fill_blur", "close", "left", "right", "push"],
     "rewrite": ["auto", "none", "ollama", "gemini"],
     "whisper": ["tiny", "base", "small", "medium", "large-v3-turbo"],
     "writer": ["auto", "ollama", "gemini", "extract"],
     "engine743": ["acs", "mn", "mix", "classic"],
     "perspective743": ["omniscient", "detective", "character"],
     "pace743": ["brisk", "measured", "languid"],
-    "voice_provider": ["vieneu_tts", "vieneu_clone"],
-    "script_mode745": ["auto_full", "gemini_full", "gemini_chunk", "ollama_full", "ollama_safe", "hybrid_gemini_ollama"],
-    "subtitle_clean_mode": ["auto", "blur", "crop", "mask", "off"],
+    "voice_provider": ["piper_tts", "vieneu_tts", "vieneu_clone", "voicebox_tts"],
     "format": ["video", "srt", "both", "copy"],
     "transition": ["cut", "fade"],
     "ratio": ["source", "16:9", "9:16", "1:1"],
@@ -142,6 +162,7 @@ LIMITS = dict(
     workers=(1, 3),
     subtitle_audio_track=(0, 20),
     duration=(0, 600),
+    target_seconds=(0, 36000),
     speed=(0.7, 1.3),
     pause=(0, 1000),
     original=(0, 100),
@@ -149,9 +170,11 @@ LIMITS = dict(
     fontsize=(18, 82),
     outline=(0, 7),
     margin=(8, 290),
+    cit_threads=(0, 32),
 )
 LIVE = {}
 GUARD = threading.RLock()
+_FRESH_STAT_CACHE = {}
 
 
 def digest(*parts):
@@ -168,25 +191,38 @@ def settings(raw):
             v = v is True
         elif isinstance(default, str):
             v = str(v).strip()[
-                : (6000 if key in ("characters", "story_context", "glossary", "sources") else 150)
+                : (6000 if key in ("characters", "story_context", "glossary", "sources", "reference_text") else 150)
             ]
         else:
-            v = type(default)(v)
-        if key == "voice_provider" and v in ("piper_tts", "voicebox_tts"):
-            v = "vieneu_tts"
-        if key == "gemini_model" and v == "":
-            v = "auto"
+            if v is None or (isinstance(v, str) and not v.strip()):
+                v = default
+            else:
+                try:
+                    v = int(round(float(v))) if isinstance(default, int) else float(v)
+                except (TypeError, ValueError):
+                    raise ValueError(f"Giá trị số không hợp lệ · {key}")
         if key in ENUM and v not in ENUM[key]:
             raise ValueError("Thiết lập không hợp lệ · " + key)
         if key in LIMITS and not LIMITS[key][0] <= v <= LIMITS[key][1]:
             raise ValueError("Giá trị ngoài phạm vi · " + key)
         cfg[key] = v
-    from model_access import GEMINI_DUAL
+    from model_access import GEMINI_DUAL, GEMINI_PAID
 
-    if cfg["gemini_model"] and cfg["gemini_model"] != "auto" and cfg["gemini_model"] not in GEMINI_DUAL:
+    if cfg["gemini_model"] and cfg["gemini_model"] != "auto" and cfg["gemini_model"] not in (GEMINI_DUAL | GEMINI_PAID if cfg["gemini_billing_mode"] == "paid" else GEMINI_DUAL):
         raise ValueError("Mô hình Gemini chưa được hỗ trợ.")
     if cfg["mode"] == "vietsub":
         cfg["rewrite"] = "none"
+    if cfg.get("review_profile") == "anime_youtube_full":
+        cfg["draft743"] = False
+        if cfg.get("writer") == "extract" or cfg.get("engine743") == "classic":
+            raise ValueError(
+                "BYPASS_FORBIDDEN: Không được chọn writer='extract' hoặc engine743='classic' "
+                "cho chế độ anime_youtube_full."
+            )
+        if cfg["target_seconds"] > 0 and cfg["duration"] == 0:
+            cfg["duration"] = round(cfg["target_seconds"] / 60.0, 2)
+        elif cfg["duration"] > 0 and cfg["target_seconds"] == 0:
+            cfg["target_seconds"] = round(cfg["duration"] * 60.0, 1)
     if (
         cfg["mode"] == "review"
         and cfg["engine743"] in ("mn", "mix")
@@ -219,8 +255,13 @@ def load(bid):
     b = ui().read(location(bid) / "batch.json")
     if not b:
         raise ValueError("Không tìm thấy lô.")
+    from model_access import GEMINI_DUAL, GEMINI_PAID
+    gm = (b.get("opts") or {}).get("gemini_model", "")
+    if gm and gm != "auto" and gm not in (GEMINI_DUAL | GEMINI_PAID if (b.get("opts") or {}).get("gemini_billing_mode") == "paid" else GEMINI_DUAL):
+        b["opts"]["gemini_model"] = ""
+        b["notice744"] = f"Đã tự động chuyển mô hình Gemini cũ ({gm}) về mặc định theo .env để mở lại lô."
     old_schema = b.get("schema")
-    if int(old_schema or 0) < 742:
+    if old_schema not in (742, 743, 744):
         from movie742 import title_from_filename
 
         opts = dict(b["opts"], subtitle_ocr="smart", translation="gemini", cloud_sub=False)
@@ -253,16 +294,6 @@ def load(bid):
                 if opts.get("rewrite") == "none":
                     opts["rewrite"] = "auto"
         b.update(schema=744, opts=settings(opts))
-    if int(b.get("schema") or 0) in (744, 745) or any(k not in b.get("opts", {}) for k in ("script_mode745", "subtitle_clean_mode", "voice_ref_audio")):
-        migrated_opts = dict(DEFAULT)
-        migrated_opts.update(b.get("opts") or {})
-        migrated_opts["draft743"] = False
-        migrated_opts["script_mode745"] = "auto_full"
-        if migrated_opts.get("gemini_model") in ("", None):
-            migrated_opts["gemini_model"] = "auto"
-        if old_schema in (744, 745) and migrated_opts.get("translation") in ("auto", "gemini"):
-            migrated_opts["cloud_sub"] = True
-        b.update(schema=746, opts=settings(migrated_opts))
     if b["running"]:
         b.update(
             running=False,
@@ -272,6 +303,10 @@ def load(bid):
         for r in b["rows"]:
             if r["status"] == "running":
                 r.update(status="error", message="Bị gián đoạn")
+    opts_cur = b.get("opts")
+    if isinstance(opts_cur, dict):
+        for k, v in DEFAULT.items():
+            opts_cur.setdefault(k, v)
     return b
 
 
@@ -339,6 +374,17 @@ def view(b):
     if mode == "vietsub":
         snap["stages"][5] = "Bỏ qua giọng · Vietsub"
     snap["completed"] = sum(r.get("done", 0) >= b["stage"] for r in b["rows"])
+    snap["batch_summary"] = dict(
+        total=len(b["rows"]),
+        completed=snap["completed"],
+        errors=sum(1 for r in b["rows"] if r.get("status") == "error"),
+        running=sum(1 for r in b["rows"] if r.get("status") == "running"),
+        waiting=sum(1 for r in b["rows"] if r.get("status") == "waiting"),
+        with_raw=sum(1 for r in b["rows"] if r.get("raw_count", 0) > 0),
+        with_vi=sum(1 for r in b["rows"] if r.get("subs", 0) > 0),
+        approved_cues=sum(r.get("approved744", 0) for r in b["rows"]),
+        total_cues=sum(r.get("subs", 0) for r in b["rows"]),
+    )
     return snap
 
 
@@ -389,7 +435,7 @@ def update(b, body):
     new = settings({**b["opts"], **body.get("opts", {})})
     if new["mode"] != b["opts"]["mode"]:
         raise ValueError("Tạo lô mới để đổi chế độ.")
-    changed = {k for k in new if new[k] != b["opts"][k]}
+    changed = {k for k in new if new[k] != b["opts"].get(k, DEFAULT.get(k))}
     keys = body.get("ids", [r["id"] for r in b["rows"]])
     if not isinstance(keys, list) or not 1 <= len(keys) <= 20 or len(keys) != len(set(keys)):
         raise ValueError("Chọn 1–20 video khác nhau.")
@@ -438,7 +484,7 @@ def update(b, body):
 
 def create(body):
     b = dict(
-        schema=746,
+        schema=744,
         id=uuid4().hex,
         rev=0,
         running=False,
@@ -695,8 +741,10 @@ def write(b, p, i, plan, prev, cb, stop):
                 if o["engine743"] == "classic" and (not o["cloud_sub"] or not os.getenv("GEMINI_API_KEY"))
                 else "gemini"
             ),
-            local743=True,
+            local743=o.get("allow_ollama_fallback764", False),
         )
+    if o["writer"] == "gemini" and not o.get("allow_ollama_fallback764"):
+        o["local743"] = False
     if o["mode"] == "review" and o["writer"] == "extract" and o["rewrite"] == "auto":
         o["rewrite"] = "none"
     if o["mode"] == "review" and o["rewrite"] == "auto" and o["writer"] != "extract":
@@ -759,11 +807,17 @@ def write(b, p, i, plan, prev, cb, stop):
     opts = prepare_options(o)
     cast = copy.deepcopy(prev.get("cast", {}))
     engine_info = {}
+    if o.get("review_profile") == "anime_youtube_full" and (o["writer"] == "extract" or o["engine743"] == "classic"):
+        raise ValueError(
+            "BYPASS_FORBIDDEN: Không được dùng writer='extract' hoặc engine743='classic' "
+            "cho chế độ anime_youtube_full."
+        )
     if o["writer"] == "extract":
         words = [next(iter(references(c).values())) for c in selected]
     elif o["engine743"] != "classic":
         import writers743
 
+        ep_sm = (plan.get("story_maps") or {}).get(p.name)
         result = writers743.run(
             o,
             p,
@@ -775,6 +829,9 @@ def write(b, p, i, plan, prev, cb, stop):
             i == len(b["rows"]) - 1 or not o["combined"],
             cb,
             stop,
+            story_map=ep_sm,
+            all_events=events,
+            duration_budget=(plan.get("duration_budgets") or {}).get(p.name),
         )
         words = [r["narration_text"] for r in result["rows"]]
         engine_info = result
@@ -795,22 +852,51 @@ def write(b, p, i, plan, prev, cb, stop):
             )
             segs, _ = write_selected(*args, cast_memory=cast)
             words = [s.narration_text for s in segs]
+    kept_choices = [c for c in choices if c["keep"]]
+    if len(kept_choices) != len(words):
+        raise ValueError(
+            f"Lệch số cảnh khi ghép kịch bản (cần {len(kept_choices)} cảnh, nhận {len(words)} câu). "
+            "Không tự động ghép bằng zip()."
+        )
     lines = [
         dict(id=c["id"], a=c["a"], b=c["b"], text=t, evidence=c["evidence"])
-        for c, t in zip([c for c in choices if c["keep"]], words)
+        for c, t in zip(kept_choices, words)
     ]
-    for item, info in zip(lines, engine_info.pop("rows", [])):
-        item.update(citation=info.get("evidence_id"), draft=bool(info.get("local")))
+    row_infos = engine_info.pop("rows", [])
+    if row_infos and len(row_infos) == len(lines):
+        for item, info in zip(lines, row_infos):
+            item.update(citation=info.get("evidence_id"), draft=bool(info.get("local")))
     if o["rewrite"] != "none":
         from editing742 import rewrite
 
         lines = rewrite(lines, o, p, prev, stop, cb)
+    deep_audit = None
+    bud = (plan.get("duration_budgets") or {}).get(p.name)
+    if o.get("review_profile") == "anime_youtube_full":
+        import deep_anime753 as da754
+        src_cues = [c.get("text", "") for c in (data(b, p, 1) or {}).get("cues", []) if c.get("text")]
+        if not bud:
+            raise ValueError("Thiếu kế hoạch thời lượng của Story Map.")
+        est_sec = sum(len(str(r["text"]).split()) for r in lines) / (190.0 / 60.0)
+        deep_audit = da754.audit_pipeline_gate(
+            [r["text"] for r in lines],
+            src_cues,
+            review_profile=da754.ANIME_YT_PROFILE,
+            duration_seconds=est_sec,
+            min_seconds=bud["min_seconds"],
+            max_seconds=bud["max_seconds"],
+            story_map=engine_info.get("story_map"),
+            reviewer_result=engine_info.get("reviewer"),
+        )
+        engine_info["deep_audit"] = deep_audit
     return dict(
         lines=lines,
         cast=cast,
         tail=" ".join(r["text"] for r in lines)[-1100:],
         choices=choices,
         writer_info=engine_info,
+        deep_audit=deep_audit,
+        duration_budget=bud,
     )
 
 
@@ -868,19 +954,46 @@ def voices(b, p, o, cb, stop):
             output_name_prefix="v_",
         )
     import soundfile as sf
+    from integration764 import VERSION, text_signature
+    from subtitle732 import digest as file_sha
+    from voice_sync764 import audit_wav
+
+    def measure(segment, line):
+        f = Path(segment.audio_path)
+        info = sf.info(f)
+        duration = info.frames / info.samplerate
+        result = dict(wav=str(f.relative_to(p)), time=duration, stamp=fingerprint(f),
+                      url=ui().out(p, f), segment_id=line["id"])
+        if strict764(b["opts"]):
+            check = audit_wav(f, line["text"], duration, o["whisper"], stop)
+            result.update(asr=dict(check, version=VERSION, voice_sha256=file_sha(f),
+                                   text_hash=text_signature([line["text"]])))
+        return result
 
     rows = []
-    for s in sc.segments:
-        f = Path(s.audio_path)
-        info = sf.info(f)
-        rows.append(
-            dict(
-                wav=str(f.relative_to(p)),
-                time=info.frames / info.samplerate,
-                stamp=fingerprint(f),
-                url=ui().out(p, f),
-            )
-        )
+    for clip, line in zip(sc.segments, items, strict=True):
+        current = measure(clip, line)
+        if current.get("asr", {}).get("status") == "FAIL":
+            from dataclasses import replace
+            from uuid import uuid4
+
+            cb(0.98, "Thử tạo lại riêng câu " + str(line["id"]))
+            trial_clip = replace(clip, audio_path=None, actual_audio_sec=None, sub_timings=[])
+            trial = replace(sc, segments=[trial_clip])
+            try:
+                with quota.session(opts, p / "_ai_cache", stop, lambda m: cb(.98, m)):
+                    synthesize_script_audio(
+                        trial, cfg.omnivoice, base(b, p) / "voice_repair" / uuid4().hex, None, stop,
+                        output_name_prefix="v_",
+                    )
+                candidate = measure(trial_clip, line)
+                if candidate.get("asr", {}).get("status") == "PASS":
+                    current = dict(candidate, repaired764=True)
+            except RenderCancelledError:
+                raise
+            except Exception:
+                current["repair_failed764"] = True
+        rows.append(current)
     return dict(rows=rows)
 
 
@@ -891,20 +1004,141 @@ def make_plan(b, paths, stop):
 
     o = b["opts"]
     cats = [data(b, p, 3) for p in paths]
-    target = o["duration"] * 60
-    if not o["combined"]:
-        target *= len(paths)
-    if target == 0:
-        target = sum(ui().state(p)["target"] for p in paths)
+    import deep_anime753 as da754
+    ep_secs = [float(ui().state(p).get("seconds", 0) or 0) for p in paths]
+    story_maps = {}
+    duration_budgets = {}
+    profile = o.get("review_profile") == da754.ANIME_YT_PROFILE
+    if profile:
+        for i, (ep_p, cat) in enumerate(zip(paths, cats)):
+            zones = (data(b, ep_p, 2) or {}).get("zones", [])
+            sm = da754.build_story_map(
+                cat.get("events", []), source_seconds=ep_secs[i],
+                trim_zones=[dict(start=a, end=z) for a, z in zones],
+                episode_id=f"ep{i+1:02d}",
+            )
+            story_maps[ep_p.name] = sm
+            duration_budgets[ep_p.name] = da754.episode_duration_plan(
+                o, ep_secs[i], sum(z - a for a, z in zones), sm,
+            )
+        episode_targets = [duration_budgets[p.name]["target_seconds"] for p in paths]
+        target = sum(episode_targets)
+    else:
+        episode_targets = None
+        target = da754.resolve_target_seconds(o, episode_durations=ep_secs) if (
+            o.get("target_seconds", 0) > 0 or o.get("duration", 0) > 0
+        ) else 0
+        if target == 0:
+            target = sum(max(ui().state(p)["target"], round(ui().state(p)["seconds"] * .45)) for p in paths)
     # Playback edits must not silently change an already selected plot.
-    output = route(cats, dict(o, speed=1.0, pause=180), target, stop)
+    output = route(cats, dict(o, speed=1.0, pause=180, _episode_targets=episode_targets), target, stop)
     for i, cat in enumerate(cats):
         group = [r for r in output["rows"] if r["order"][0] == i + 1]
         if not any(r["keep"] for r in group):
             winner = max(group, key=lambda r: r["score"])
             winner["keep"] = True
             winner["why"].append("Liên kết tập trùng thoại · cần duyệt")
-    return dict(arc=output["arc"], by_id={r["id"]: r for r in output["rows"]})
+    discarded_by_ep = {}
+    if profile:
+        by_id_map = {r["id"]: r for r in output["rows"]}
+        for i, (ep_p, cat) in enumerate(zip(paths, cats)):
+            disc = []
+            for ev in cat.get("events", []):
+                cid = event_key(i + 1, ev["clip_index"])
+                if not by_id_map.get(cid, {}).get("keep"):
+                    disc.append(ev)
+            discarded_by_ep[ep_p.name] = disc
+    return dict(arc=output["arc"], by_id={r["id"]: r for r in output["rows"]}, story_maps=story_maps, duration_budgets=duration_budgets, discarded_events=discarded_by_ep)
+
+
+def strict764(o):
+    from integration764 import strict_run
+    return strict_run(o)
+
+
+def local_gate764(b, p, stage, value):
+    """Rebuild the mandatory evidence check from current data, not filenames."""
+    from deep_anime753 import evaluate_gate, audit_pipeline_gate
+    from integration764 import VERSION, signature, text_signature
+    from subtitle732 import digest as file_sha
+
+    o = b["opts"]
+    if stage == 1:
+        rep = value.get("subtitle_gate764") or {}
+        passed = rep.get("version") == VERSION and rep.get("status") == "PASS" and (
+            rep.get("output_hash") == signature(value.get("cues") or [])
+        )
+        return evaluate_gate("SUBTITLE_GATE", {"verified": passed})
+    if stage == 4:
+        if o["mode"] != "review":
+            return dict(gate="SCRIPT_GATE", status="NOT_APPLICABLE", passed=True, blockers=[])
+        lines = effective(b, p).get("lines", [])
+        texts = [r["text"] for r in lines]
+        rev = (value.get("writer_info") or {}).get("reviewer")
+        def semantic_cuts(rows):
+            return [(r.get("id"), r.get("a"), r.get("b"), r.get("evidence"), r.get("citation")) for r in rows]
+        if semantic_cuts(lines) != semantic_cuts(value.get("lines") or []):
+            rev = None
+        sources = [c.get("text", "") for c in (data(b, p, 1) or {}).get("cues", [])]
+        audit_result = audit_pipeline_gate(texts, sources, review_profile=o.get("review_profile", ""))
+        return evaluate_gate("SCRIPT_GATE", {
+            "bypass_forbidden": o.get("writer") == "extract" or o.get("engine743") == "classic",
+            "story_map_ok": bool(((value.get("writer_info") or {}).get("story_map") or {}).get("events")),
+            "script_lines": texts, "schema_errors": audit_result.get("segment_errors", []),
+            "sub_check": audit_result.get("sub_check", {}), "garbage_count": len(audit_result.get("garbage_cues") or []),
+            "reviewer": rev,
+        })
+    if stage == 5:
+        if o["mode"] == "vietsub":
+            return dict(gate="VOICE_GATE", status="NOT_APPLICABLE", passed=True, blockers=[])
+        lines = effective(b, p).get("lines", [])
+        aud = value.get("rows") or []
+        checks = [r.get("asr", {}) for r in aud]
+        covered = bool(lines) and len(lines) == len(checks) and all(
+            clip.get("segment_id") == line["id"]
+            and check.get("version") == VERSION
+            and check.get("text_hash") == text_signature([line["text"]])
+            and (p / clip["wav"]).is_file()
+            and check.get("voice_sha256") == file_sha(p / clip["wav"])
+            and check.get("status") in ("PASS", "FAIL")
+            for line, clip, check in zip(lines, aud, checks)
+        )
+        plan = (data(b, p, 4) or {}).get("duration_budget") or {}
+        return evaluate_gate("VOICE_GATE", {
+            "tts_mismatch": any(c["status"] == "FAIL" for c in checks) if covered else None,
+            "actual_seconds": sum(float(x["time"]) for x in aud) if aud else None,
+            "min_seconds": plan.get("min_seconds") if o["mode"] == "review" else .001,
+            "max_seconds": plan.get("max_seconds") if o["mode"] == "review" else row(b, p)["seconds"] * 2,
+        })
+    if stage == 6:
+        issues = value.get("issues764")
+        got = value.get("cues") or []
+        plan = (data(b, p, 4) or {}).get("duration_budget") or {}
+        rev = ((data(b, p, 4) or {}).get("writer_info") or {}).get("reviewer") or {}
+        bound = (rev.get("version") == VERSION and rev.get("status") == "CHECKED"
+                 and rev.get("script_hash") == text_signature(x["spoken"] for x in got))
+        vcount = rev.get("visual_mismatch_count") if bound else None
+        if o["mode"] != "review":
+            # These modes preserve source picture; original picture is not replaced by suggested shots.
+            vcount = 0 if got and value.get("parts") else None
+        return evaluate_gate("TIMELINE_GATE", {
+            "av_desync": bool(issues) if isinstance(issues, list) and got and value.get("parts") else None,
+            "visual_mismatch_count": vcount,
+            "actual_seconds": value.get("duration"),
+            "min_seconds": plan.get("min_seconds") if o["mode"] == "review" else .001,
+            "max_seconds": plan.get("max_seconds") if o["mode"] == "review" else row(b, p)["seconds"] + .2,
+        })
+    raise ValueError("Công đoạn không có cổng 7.64.")
+
+
+def recheck764(b, paths):
+    out = {}
+    for p in paths:
+        out[p.name] = {}
+        for stage in (1, 4, 5, 6):
+            value = data(b, p, stage) or {}
+            out[p.name][stage] = local_gate764(b, p, stage, value)
+    return out
 
 
 def run(b, end, stop, force=None, repair=None):
@@ -930,9 +1164,9 @@ def run(b, end, stop, force=None, repair=None):
                 b["stage"] = n
                 b["message"] = b["phase"] if n == 1 else STAGES[n]
                 for r in b["rows"]:
-                    r.update(status="waiting", message="Đang chờ", done=n - 1, files=[])
-                    if raw_pass:
-                        r["qc744"] = {}
+                    prior_done = r.get("done", 0)
+                    keep_done = prior_done if (raw_pass and prior_done >= 1 and initial.get(r["id"], 0) >= 1) else min(prior_done, n - 1)
+                    r.update(status="waiting", message="Đang chờ", done=keep_done, files=[])
                 t = time.monotonic()
                 save(b)
             if part == 1:
@@ -948,6 +1182,8 @@ def run(b, end, stop, force=None, repair=None):
                 hint = b["edits"].get(p.name, {})
                 local = review744.options(b, p, part)
                 token = providers742.batch_model.set(o["gemini_model"])
+                cost_token = providers742.batch_options.set(o)
+                model_token = providers742.actual_model.set("")
                 manual_force = bool(raw_pass and b.get("recognize744", {}).get(p.name))
 
                 def cb(x, msg):
@@ -961,14 +1197,37 @@ def run(b, end, stop, force=None, repair=None):
                     total = r["seconds"]
                     vid = p / r["name"]
                     subopt = hint.get("source_options", {})
-                    fields = {k: o.get(k, DEFAULT.get(k)) for k in GROUPS[n].split()}
+                    fields = {k: o[k] for k in GROUPS[n].split()}
                     if raw_pass:
-                        fields = {k: o.get(k, DEFAULT.get(k)) for k in RAW_FIELDS.split() + ["rescue743"]}
+                        fields = {k: o[k] for k in RAW_FIELDS.split() + ["rescue743"]}
                     material = [part, "v743.4" if raw_pass else "v744", o["mode"], fields]
+                    if n == 4:
+                        import deep_anime753 as da754
+                        material.append(
+                            da754.cache_fingerprint(
+                                {
+                                    "review_profile": o.get("review_profile", ""),
+                                    "video_content_hash": da754.file_content_hash(vid),
+                                    "source_hash": p.name,
+                                    "scenes_hash": digest(data(b, p, 3)),
+                                    "character_memory_hash": digest(b.get("cast744", {}).get(p.name, [])),
+                                    "subtitle_hash": (data(b, p, 1) or {}).get("identity", ""),
+                                    "mode": o.get("mode", ""),
+                                    "target_seconds": o.get("target_seconds", 0.0) or (o.get("duration", 0.0) * 60.0),
+                                    "model": o.get("gemini_model") or o.get("model") or "",
+                                    "voice_provider": o.get("voice_provider", ""),
+                                    "voice_model": o.get("voice_model", ""),
+                                    "speed": o.get("speed", 1.0),
+                                }
+                            )
+                        )
                     if n in (7, 8):
                         material.append(shotcraft744.VERSION)
                     if local.get("_regen744"):
                         material.append(local["_regen744"])
+                    from integration764 import VERSION as GATE764_VERSION
+                    if part in (1, 4, 5, 6, 7, 8):
+                        material.append(GATE764_VERSION)
                     op = None
                     chosen = None
                     if raw_pass:
@@ -1012,7 +1271,20 @@ def run(b, end, stop, force=None, repair=None):
                                 model() if o["translation"] in ("gemini", "auto") else "",
                             ]
                         )
-                        op = lambda: prepare(raw, local, p, cb, stop, patches)
+                        def op():
+                            ready = prepare(raw, local, p, cb, stop, patches)
+                            if o.get("review_profile") == "anime_youtube_full" or o.get("qc_strict_block"):
+                                from subtitle_guard764 import review_subtitles
+                                stamps = set(hint.get("checked744", []))
+                                approved_cues = {
+                                    str(c["id"]) for c, v in zip(raw["cues"], ready["cues"])
+                                    if review744.signature(c, v["source"]) in stamps
+                                }
+                                ready = review_subtitles(
+                                    raw, ready, local, vid, p, base(b, p) / "subtitle_gate764.json",
+                                    stop, cb, approved=approved_cues,
+                                )
+                            return ready
                     elif n == 2:
                         src = data(b, p, 1)
                         cues = src["cues"]
@@ -1081,6 +1353,7 @@ def run(b, end, stop, force=None, repair=None):
                                 hint.get("selection"),
                                 {k: v for k, v in plan.get("by_id", {}).items() if v["order"][0] == i + 1},
                                 prev,
+                                (plan.get("duration_budgets") or {}).get(p.name),
                             ]
                         )
                         op = lambda: write(b, p, i, plan, prev, cb, stop)
@@ -1117,10 +1390,26 @@ def run(b, end, stop, force=None, repair=None):
                             )
                             if n == 7:
                                 material.append([data(b, q, 2)["issues"] for q in chosen])
-                                op = lambda: out.preview(b, chosen, i, meta, stop)
+                                def op():
+                                    if strict764(o):
+                                        from integration764 import strict_issue_summary
+                                        reports = [g for group in recheck764(b, chosen).values() for g in group.values()]
+                                        r["repair764"] = {"phase": "VERIFY", "open": sum(not g["passed"] for g in reports),
+                                                          "repaired": sum(bool(x.get("repaired764")) for q in chosen for x in (data(b, q, 5) or {}).get("rows", []))}
+                                        if not all(g["passed"] for g in reports):
+                                            raise ValueError(strict_issue_summary(reports))
+                                    return out.preview(b, chosen, i, meta, stop)
                             else:
                                 material.extend([data(b, p, 7), [record(b, q, 6)["key"] for q in chosen]])
-                                op = lambda: out.export(b, chosen, i, cb, stop)
+                                def _guarded_export():
+                                    reports = recheck764(b, chosen) if strict764(o) else {}
+                                    if reports:
+                                        from integration764 import strict_issue_summary
+                                        gates = [g for group in reports.values() for g in group.values()]
+                                        if not all(g["passed"] for g in gates):
+                                            raise ValueError(strict_issue_summary(gates))
+                                    return out.export(b, chosen, i, cb, stop, gate_reports=reports)
+                                op = _guarded_export
                     key = digest(material)
                     old = record(b, p, part)
                     val = old.get("value", {})
@@ -1132,6 +1421,10 @@ def run(b, end, stop, force=None, repair=None):
                         and not local["_regen744"]
                         and val.get("writer_info", {}).get("drafts")
                     ):
+                        hit = False
+                    if strict764(o) and (part in (1, 7, 8) or (
+                        n == 5 and hit and any(a.get("asr", {}).get("status") != "PASS" for a in val.get("rows", []))
+                    )):
                         hit = False
                     if n == 5 and hit:
                         hit = all(
@@ -1147,6 +1440,12 @@ def run(b, end, stop, force=None, repair=None):
                             material[-1] = val["identity"]
                             key = digest(material)
                         atomic_json(work(b, p, part), dict(key=key, value=val))
+                    if strict764(o) and part in (1, 4, 5, 6):
+                        from integration764 import strict_issue_summary
+                        gate_result = local_gate764(b, p, n, val)
+                        r.setdefault("gate764", {})[str(n)] = gate_result
+                        if not gate_result.get("passed"):
+                            raise ValueError(strict_issue_summary([gate_result]))
                     if o["shotcraft744"] != "off":
                         cb(0.99, "Shotcraft · kiểm tra " + str(part))
                         # Reuse in-depth voice measurements when the signed audio files are unchanged.
@@ -1217,8 +1516,16 @@ def run(b, end, stop, force=None, repair=None):
                         if n == 1:
                             r["subs"] = 0
                         errors.append((i, msg))
+                        waiting = isinstance(exc, providers742.Limit743)
+                        if waiting:
+                            r["repair764"] = dict(phase="WAIT", reason="GEMINI_QUOTA",
+                                                  retry_after=getattr(exc, "retry_after", None))
                         r.update(status="error", message=msg, error_stage=n, done=n - 1)
                 finally:
+                    if providers742.actual_model.get():
+                        r["gemini_model_used764"] = providers742.actual_model.get()
+                    providers742.actual_model.reset(model_token)
+                    providers742.batch_options.reset(cost_token)
                     providers742.batch_model.reset(token)
                     save(b)
 
@@ -1275,6 +1582,8 @@ def run(b, end, stop, force=None, repair=None):
                 raise ValueError(f"Tập {errors[0][0]+1} · {errors[0][1]}")
             if n == 7:
                 gate = [record(b, p, 7)["key"] for p in paths]
+                if end == 8 and strict764(o):
+                    approved = digest(gate, o)
                 if end == 8 and approved != digest(gate, o):
                     raise ValueError("Dữ liệu đã thay đổi. Hãy kiểm tra lại bản mới trước khi xuất.")
         b["status"] = "ready" if end == 7 else "done" if end == 8 else "paused"
@@ -1316,7 +1625,7 @@ def begin(b, body):
     repair = body.get("repair")
     if repair and (end != 1 or force or repair.get("pid") not in [r["id"] for r in b["rows"]]):
         raise ValueError("Chọn một tập để sửa vùng phụ đề.")
-    if end == 8 and (not b["ticket"] or b["ticket"] != body.get("ticket") or force):
+    if end == 8 and not (strict764(b["opts"]) and body.get("auto764") is True) and (not b["ticket"] or b["ticket"] != body.get("ticket") or force):
         raise ValueError("Cần duyệt đúng bản vừa kiểm tra.")
     ids = [r["id"] for r in b["rows"]]
     if force and force not in ids:
@@ -1473,6 +1782,122 @@ def register(app, host):
 
     storyboard742.register(app, host)
 
+    @app.get("/api/presets750")
+    def get_presets750():
+        import preset750
+        return {"presets": preset750.list_presets(host.ROOT)}
+
+    @app.post("/api/presets750")
+    def save_preset750(body: dict):
+        import preset750
+        name = str(body.get("name", "")).strip()
+        opts = body.get("opts") if isinstance(body.get("opts"), dict) else {}
+        return {"presets": preset750.save_preset(host.ROOT, name, opts)}
+
+    @app.post("/api/presets750/delete")
+    def delete_preset750(body: dict):
+        import preset750
+        name = str(body.get("name", "")).strip()
+        return {"presets": preset750.delete_preset(host.ROOT, name)}
+
+    @app.post("/api/deep753/preset")
+    def deep753_preset():
+        import deep_anime753
+        return {
+            "name": deep_anime753.ANIME_YT_PRESET_NAME,
+            "engine_version": deep_anime753.ENGINE_VERSION,
+            "opts": dict(deep_anime753.YOUTUBE_FULL_STORY_OPTS),
+        }
+
+    @app.post("/api/deep753/budget")
+    def deep753_budget(body: dict):
+        import deep_anime753
+        return deep_anime753.compute_duration_budget(
+            source_seconds=float(body.get("source_seconds", 1380)),
+            trim_seconds=float(body.get("trim_seconds", 180)),
+            user_target_seconds=float(body.get("target_seconds", 0)),
+            wpm=float(body.get("wpm", 190)),
+        )
+
+    @app.post("/api/deep753/audit_script")
+    def deep753_audit_script(body: dict):
+        import deep_anime753
+        import viet742
+        script_lines = body.get("script_lines") or []
+        source_cues = body.get("source_cues") or []
+        if not isinstance(script_lines, list) or not isinstance(source_cues, list):
+            raise ValueError("script_lines và source_cues phải là danh sách.")
+        sub_check = deep_anime753.detect_sub_reading(script_lines, source_cues)
+        garbage = [
+            {"segment": i + 1, "text": str(x)[:80]}
+            for i, x in enumerate(script_lines)
+            if viet742.is_garbage_cue(str(x))
+        ]
+        q_payload = {
+            "sub_reading_count": sub_check["sub_reading_count"],
+            "quote_ratio": sub_check["quote_ratio"],
+            "duplicate_count": len(sub_check["duplicates"]),
+            "cliche_count": len(sub_check["cliches"]),
+            "garbage_count": len(garbage),
+        }
+        for opt_k in ("duration_ok", "hallucination_count", "character_error_count", "missing_s_events", "visual_mismatch_count", "av_desync", "video_corrupt"):
+            if opt_k in body and body[opt_k] is not None:
+                q_payload[opt_k] = body[opt_k]
+        qscore = deep_anime753.compute_quality_score(q_payload)
+        return {
+            "engine_version": deep_anime753.ENGINE_VERSION,
+            "sub_check": sub_check,
+            "garbage_cues": garbage,
+            "quality_score": qscore,
+        }
+
+    @app.post("/api/deep756/recommend_duration")
+    def deep756_recommend_duration(body: dict):
+        import deep_anime753
+        return deep_anime753.recommend_adaptive_duration(
+            source_seconds=float(body.get("source_seconds", 1380)),
+            trim_seconds=float(body.get("trim_seconds", 0)),
+            story_map=body.get("story_map") if isinstance(body.get("story_map"), dict) else None,
+            detail_level=str(body.get("detail_level", "balanced")),
+            wpm=float(body.get("wpm", 190)),
+        )
+
+    @app.get("/api/deep756/models")
+    def deep756_models(billing_mode: str = "free"):
+        import deep_anime753
+        from config import split_api_keys
+        from model_access import per_key, combined, allowed, GEMINI_URL
+
+        mode = "paid" if billing_mode == "paid" else "free"
+        keys = split_api_keys(providers742._SESSION_KEY or os.getenv("GEMINI_API_KEY", ""))
+        pools, failures = per_key("gemini", GEMINI_URL, keys)
+        available = [dict(r, capabilities={"text": True, "image": None, "video": None,
+                                           "structured_output": None})
+                     for r in combined("gemini", GEMINI_URL, pools) if allowed(mode, r["price"])]
+        return {"engine_version": deep_anime753.ENGINE_VERSION, "billing_mode": mode,
+                "models": available, "unavailable_keys": failures,
+                "note": "Danh sách API cho biết model có thể gọi; cấu hình thanh toán và khả năng chưa đo vẫn chưa xác minh."}
+
+    @app.post("/api/qc757/run")
+    def qc757_run(body: dict):
+        import quality_gate_4layer
+        video_path = str(body.get("video_path") or "").strip()
+        if not video_path:
+            raise HTTPException(400, "Thiếu đường dẫn video_path.")
+        return quality_gate_4layer.run_4layer_quality_gate(
+            video_path,
+            max_clip_sec=float(body.get("max_clip_sec", 4.5)),
+            sync_drift_ms=body.get("sync_drift_ms"),
+            hardsub_collision=body.get("hardsub_collision"),
+            op_ed_leaked=body.get("op_ed_leaked"),
+            visual_mismatches=body.get("visual_mismatches"),
+        )
+
+    @app.get("/api/qc757/clean_title")
+    def qc757_clean_title(filename: str = ""):
+        import quality_gate_4layer
+        return quality_gate_4layer.clean_movie_title(filename)
+
     @app.get("/tools739")
     def advanced():
         return FileResponse(host.BASE / "web/app739.html")
@@ -1494,179 +1919,35 @@ def register(app, host):
             providers742._SESSION_KEY = key
         return {"configured": providers742.configured(), "session": bool(key)}
 
-    @app.get("/api/system/status745")
-    def status745():
-        import aligner745, subtitle_clean745
-        return {
-            "version": "7.45",
-            "aligner": aligner745.aligner_status(),
-            "subtitle_clean": subtitle_clean745.status(),
-            "gemini_keys_configured": providers742.configured(),
-        }
-
-    @app.get("/api/batches741/{bid}/error-log")
-    def batch_error_log(bid: str):
-        import time
-        with GUARD:
-            b = load(bid)
-            lines = [
-                f"=== AUTO REVIEW STUDIO v7.45 · ERROR LOG ===",
-                f"Thời gian: {time.strftime('%Y-%m-%d %H:%M:%S')}",
-                f"Lô: {b['opts'].get('title') or b['rows'][0]['name']} ({bid})",
-                f"Chế độ: {b['opts'].get('mode')} · Model: {b['opts'].get('gemini_model', 'auto')} · Kịch bản: {b['opts'].get('script_mode745', 'auto_full')}",
-                f"Giọng: {b['opts'].get('voice_provider')} · draft743={b['opts'].get('draft743')}",
-                f"Trạng thái lô: {b.get('status')} · Thông báo: {b.get('message', '')}",
-                "",
-                "--- TRẠNG THÁI TỪNG TẬP ---",
-            ]
-            for idx, r in enumerate(b["rows"], 1):
-                if r.get("status") == "error" or r.get("message"):
-                    lines.append(f"Tập {idx}: {r.get('name')} | status={r.get('status')} | done={r.get('done')}/8 | lỗi={r.get('message', '')}")
-            errs = providers742.recent_errors(25)
-            if errs:
-                lines.append("")
-                lines.append("--- CHI TIẾT LỖI API / TTS / SCRIPT ---")
-                for e in errs:
-                    lines.append(f"[{e['ts']}] ({e['stage']} | {e['model']} | HTTP={e['http_status']}) {e['message']}")
-                    if e.get("detail"):
-                        lines.append(f"  detail: {e['detail']}")
-            return {"text": "\n".join(lines), "batch_id": bid}
-
-    @app.post("/api/batches741/{bid}/auto-setup")
-    def batch_auto_setup(bid: str):
-        import aligner745
-        with GUARD:
-            b = load(bid)
-            if b["running"]:
-                raise HTTPException(409, "Đang xử lý.")
-            res = aligner745.auto_detect_config([r["name"] for r in b["rows"]], b["opts"])
-            merged = dict(b["opts"])
-            merged.update(res["opts"])
-            b["opts"] = settings(merged)
-            b["rev"] += 1
-            b["message"] = "Đã tự thiết lập chuẩn: " + res["summary"]
-            save(b)
-            return {"summary": res["summary"], "batch": view(b)}
-
-    @app.post("/api/batches741/{bid}/sub/delete")
-    def sub_delete747(bid: str, body: dict):
-        with GUARD:
-            b = load(bid)
-            if b["running"]:
-                raise HTTPException(409, "Đang xử lý, hãy dừng lô trước khi xóa sub.")
-            pids = body.get("pids") or [r["id"] for r in b["rows"]]
-            valid_ids = {r["id"] for r in b["rows"]}
-            removed_count = 0
-            for pid in pids:
-                if pid not in valid_ids:
-                    continue
-                p = host.folder(pid)
-                folder = base(b, p)
-                for fn in ("Vietsub_theo_nguon.srt", "SRT_goc_chua_dich.srt", "1.json", "raw.json"):
-                    fp = folder / fn
-                    if fp.is_file():
-                        fp.unlink(missing_ok=True)
-                # Also remove raw/step1 caches inside _741
-                for sub_fp in folder.glob("*.json"):
-                    if sub_fp.name in ("1.json", "2.json", "3.json", "4.json", "5.json", "raw.json"):
-                        sub_fp.unlink(missing_ok=True)
-                (p / "subtitles739.json").unlink(missing_ok=True)
-                b.setdefault("recognize744", {})[pid] = True
-                invalidate(b, 1, pid)
-                removed_count += 1
-            b["rev"] += 1
-            b["message"] = f"Đã xóa phụ đề cũ cho {removed_count} tập. Sẵn sàng lấy lại từ đầu."
-            save(b)
-            return {"deleted": removed_count, "batch": view(b)}
-
-    @app.post("/api/batches741/{bid}/sub/auto-qa")
-    def sub_auto_qa747(bid: str, body: dict):
-        import sub_qa747, srt_clean746
-        from subtitle_workbench739 import _atomic_text
-        with GUARD:
-            b = load(bid)
-            if b["running"]:
-                raise HTTPException(409, "Đang xử lý, hãy dừng lô trước khi kiểm duyệt sub.")
-            pids = body.get("pids") or [r["id"] for r in b["rows"]]
-            use_gemini = bool(body.get("use_gemini", True))
-            mode = body.get("mode", "reuse_clean")
-            by_id = {r["id"]: r for r in b["rows"]}
-            results = []
-            for pid in pids:
-                r = by_id.get(pid)
-                if not r:
-                    continue
-                p = host.folder(pid)
-                folder = base(b, p)
-                if mode == "fresh":
-                    for fn in ("Vietsub_theo_nguon.srt", "SRT_goc_chua_dich.srt", "Vietsub_da_lam_sach_AI.srt", "1.json", "2.json", "3.json", "4.json", "5.json", "raw.json"):
-                        (folder / fn).unlink(missing_ok=True)
-                    (p / "subtitles739.json").unlink(missing_ok=True)
-                    b.setdefault("recognize744", {})[pid] = True
-                    invalidate(b, 1, pid)
-                    results.append({"pid": pid, "name": r["name"], "status": "queued_fresh"})
-                    continue
-                srt_path = folder / "Vietsub_theo_nguon.srt"
-                if not srt_path.is_file():
-                    srt_path = folder / "SRT_goc_chua_dich.srt"
-                if not srt_path.is_file():
-                    results.append({"pid": pid, "name": r["name"], "status": "missing_srt"})
-                    continue
-                raw_text = srt_path.read_text(encoding="utf-8", errors="ignore")
-                token = providers742.batch_model.set(b["opts"].get("gemini_model", "auto"))
-                try:
-                    clean_srt, stats = sub_qa747.auto_clean_and_qa_srt(
-                        raw_text,
-                        total_duration=r.get("seconds") or None,
-                        title=b["opts"].get("title", ""),
-                        glossary=b["opts"].get("glossary", ""),
-                        characters=b["opts"].get("characters", ""),
-                        use_gemini=use_gemini,
-                    )
-                finally:
-                    providers742.batch_model.reset(token)
-                _atomic_text(folder / "Vietsub_theo_nguon.srt", clean_srt)
-                _atomic_text(folder / "Vietsub_da_lam_sach_AI.srt", clean_srt)
-                # Update cached 1.json cues if present so downstream steps read clean subtitles immediately
-                step1 = read_json(folder / "1.json", None) if (folder / "1.json").is_file() else None
-                cleaned_cues = srt_clean746.parse_srt(clean_srt)
-                if isinstance(step1, dict) and "cues" in step1:
-                    step1["cues"] = [
-                        {"start": c.start, "end": c.end, "text": c.text, "source": c.text}
-                        for c in cleaned_cues
-                    ]
-                    atomic_json(folder / "1.json", step1)
-                r["sub_qa747"] = stats
-                invalidate(b, 2, pid)
-                results.append({"pid": pid, "name": r["name"], "status": "cleaned", "stats": stats})
-            b["rev"] += 1
-            cleaned_n = sum(1 for x in results if x["status"] == "cleaned")
-            missing_n = sum(1 for x in results if x["status"] == "missing_srt")
-            if mode == "fresh":
-                b["message"] = f"Đã xóa cache phụ đề cũ của {len(results)} tập — đang lấy lại sub từ đầu."
-            elif cleaned_n == 0 and missing_n > 0:
-                b["message"] = f"Chưa có phụ đề nào để dùng lại ({missing_n} tập chưa có SRT). Hãy bấm Lấy lại sub từ đầu."
-            else:
-                b["message"] = f"Đã tự động cắt OP/ED, lọc rác OCR & kiểm duyệt AI cho {cleaned_n} tập" + (f" ({missing_n} tập chưa có sub)." if missing_n else ".")
-            save(b)
-            return {"results": results, "batch": view(b)}
-
     @app.get("/api/batches741")
     def batches():
         with GUARD:
             rows = []
             for f in (host.ROOT / "_batches741").glob("*/batch.json"):
-                b = load(f.parent.name)
-                rows.append(
-                    dict(
-                        id=b["id"],
-                        name=b["opts"]["title"] or b["rows"][0]["name"],
-                        mode=b["opts"]["mode"],
-                        updated=b["updated"],
-                        n=len(b["rows"]),
-                        status=b["status"],
+                try:
+                    b = load(f.parent.name)
+                    rows.append(
+                        dict(
+                            id=b["id"],
+                            name=b["opts"]["title"] or (b["rows"][0]["name"] if b.get("rows") else b["id"][:8]),
+                            mode=b["opts"]["mode"],
+                            updated=b.get("updated", 0),
+                            n=len(b.get("rows", [])),
+                            status=b.get("status", "paused"),
+                        )
                     )
-                )
+                except Exception as exc:
+                    rows.append(
+                        dict(
+                            id=f.parent.name,
+                            name=f"Lô lỗi ({f.parent.name[:8]})",
+                            mode="review",
+                            updated=f.stat().st_mtime if f.is_file() else 0,
+                            n=0,
+                            status="error",
+                            error=str(exc)[:180],
+                        )
+                    )
             return sorted(rows, key=lambda x: -x["updated"])
 
     @app.post("/api/batches741")
@@ -1680,18 +1961,72 @@ def register(app, host):
             b = load(bid)
             if not b["running"] and b["status"] in ("ready", "done", "paused", "error"):
                 for r in b["rows"]:
+                    if r["done"] <= 0:
+                        continue
                     p = host.folder(r["id"])
-                    if r["done"] > 0 and data(b, p, 1).get("identity") != fresh(b, p):
+                    try:
+                        vid_p = p / r["name"]
+                        sub_p = p / "subtitles739.json"
+                        inp_p = p / "input.srt"
+                        stat_sig = (
+                            vid_p.stat().st_mtime_ns if vid_p.is_file() else 0,
+                            vid_p.stat().st_size if vid_p.is_file() else 0,
+                            sub_p.stat().st_mtime_ns if sub_p.is_file() else 0,
+                            inp_p.stat().st_mtime_ns if inp_p.is_file() else 0,
+                        )
+                    except OSError:
+                        stat_sig = None
+                    cache_key = (b["id"], r["id"])
+                    cached_entry = _FRESH_STAT_CACHE.get(cache_key)
+                    if stat_sig is not None and cached_entry and cached_entry[0] == stat_sig and cached_entry[1] == data(b, p, 1).get("identity"):
+                        continue
+                    current_fresh = fresh(b, p)
+                    saved_id = data(b, p, 1).get("identity")
+                    if saved_id != current_fresh:
+                        _FRESH_STAT_CACHE.pop(cache_key, None)
                         invalidate(b, 1, p.name)
                         b["rev"] += 1
                         save(b)
+                    elif stat_sig is not None:
+                        _FRESH_STAT_CACHE[cache_key] = (stat_sig, saved_id)
             return view(b)
 
     @app.post("/api/batches741/{bid}/{action}")
     def control(bid: str, action: str, body: dict):
         with GUARD:
             b = load(bid)
-            if action == "stop":
+            if action == "delete":
+                if bid in LIVE or b.get("running"):
+                    raise HTTPException(409, "Lô đang chạy, hãy dừng trước khi xóa.")
+                import shutil
+                folder = location(bid)
+                for k in list(_FRESH_STAT_CACHE):
+                    if k[0] == bid:
+                        _FRESH_STAT_CACHE.pop(k, None)
+                if body.get("delete_sources") is True:
+                    for r in b.get("rows", []):
+                        pid = r.get("id", "")
+                        if pid and pid not in host.locked:
+                            try:
+                                pf = host.folder(pid)
+                                if pf.is_dir():
+                                    shutil.rmtree(pf, ignore_errors=True)
+                            except Exception:
+                                pass
+                else:
+                    for r in b.get("rows", []):
+                        pid = r.get("id", "")
+                        if pid:
+                            try:
+                                bf = host.folder(pid) / "_741" / bid
+                                if bf.is_dir():
+                                    shutil.rmtree(bf, ignore_errors=True)
+                            except Exception:
+                                pass
+                if folder.is_dir():
+                    shutil.rmtree(folder, ignore_errors=True)
+                return {"deleted": True, "id": bid}
+            elif action == "stop":
                 if bid in LIVE:
                     LIVE[bid][1].set()
             elif action == "run":
@@ -1705,6 +2040,49 @@ def register(app, host):
             elif action == "reset744":
                 with host.mutex:
                     review744.reset(b, body)
+            elif action == "polish_sub":
+                if bid in LIVE or b.get("running"):
+                    raise HTTPException(409, "Lô đang chạy, hãy dừng trước khi chuẩn hóa sub.")
+                p = host.folder(body["pid"])
+                if p.name in host.locked:
+                    raise HTTPException(409, "Tập này đang bận.")
+                with host.mutex:
+                    wb = Workbench(host)
+                    doc = wb.load(p)
+                    if not doc.get("cues") or doc.get("stale_source"):
+                        raise ValueError("Chưa có phụ đề hợp lệ để chuẩn hóa. Hãy lấy sub trước.")
+                    from viet742 import polish_with_gemini, polish_with_ollama
+                    import providers742
+
+                    cues = doc["cues"]
+                    removed = 0
+                    o = dict(b["opts"], ocr_preclean=False, safe_polish764=True)
+                    mode_req = body.get("provider", "auto")
+                    if mode_req not in ("auto", "gemini", "ollama"):
+                        raise ValueError("Bộ chuẩn hóa phụ đề không hợp lệ.")
+                    via = "gemini"
+                    if mode_req == "ollama":
+                        via = "ollama"
+                        patches, fixed, total = polish_with_ollama(cues, o, p)
+                    else:
+                        token = providers742.batch_model.set(o.get("gemini_model", ""))
+                        cost_token = providers742.batch_options.set(o)
+                        try:
+                            patches, fixed, total = polish_with_gemini(cues, o, p)
+                        finally:
+                            providers742.batch_options.reset(cost_token)
+                            providers742.batch_model.reset(token)
+                    if patches:
+                        e = b["edits"].setdefault(p.name, {})
+                        cur_vi = dict(e.get("vi", {}))
+                        cur_vi.update(patches)
+                        e["vi"] = cur_vi
+                        invalidate(b, 1, p.name)
+                        b["rev"] += 1
+                        save(b)
+                out = view(b)
+                out["polish749"] = {"fixed": fixed, "total": total, "removed": removed, "via": via, "unresolved": max(0, total - len(patches))}
+                return out
             elif action == "edit":
                 p = host.folder(body["pid"])
                 with host.mutex:

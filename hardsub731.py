@@ -19,7 +19,7 @@ def sample_frames(video, output, duration, step, full_frame, stop=None, cb=None)
         marker=target/'complete.json'
         if not marker.is_file():return []
         try:
-            meta=json.loads(marker.read_text())
+            meta=json.loads(marker.read_text(encoding="utf-8"))
             count=meta['count']
             expected=meta.get('expected',math.ceil(duration/step))
             if count<max(1,expected-1):return []
@@ -58,7 +58,7 @@ def sample_frames(video, output, duration, step, full_frame, stop=None, cb=None)
         else:
             raise MediaReadError('Không trích được ảnh hardsub đầy đủ. FFmpeg: '+' | '.join(dict.fromkeys(errors)))
         check_cancelled(stop)
-        (temp/'complete.json').write_text(json.dumps({'count':len(files),'expected':expected}))
+        (temp/'complete.json').write_text(json.dumps({'count':len(files),'expected':expected}), encoding="utf-8")
         if target.exists():shutil.rmtree(target)
         target.mkdir()
         for f in files:f.replace(target/f.name)

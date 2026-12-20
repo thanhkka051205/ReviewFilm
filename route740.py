@@ -66,7 +66,8 @@ def route(catalogues,opts,target,stop=None):
     for ep,rows in enumerate(series,1):
         good=[r for r in rows if not r['duplicate']]
         if not good:continue
-        budget=wanted*totals[ep-1]/capacity
+        targets=opts.get("_episode_targets")
+        budget=min(totals[ep-1],float(targets[ep-1])) if targets else wanted*totals[ep-1]/capacity
         buckets=max(1,min(8,round(budget/max(1,totals[ep-1]/len(good))/3)))
         for i,r in enumerate(good):
             r['part']=min(buckets-1,int(i*buckets/len(good)))

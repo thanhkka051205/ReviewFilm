@@ -228,5 +228,7 @@ for ext in ('mp4','mkv','mov'):
             v=self.make(ext=ext,audio=2,fps=fps)
             self.assertTrue(source.ensure(v,self.p,'video')['ok']);self.assertTrue(source.ensure(v,self.p,'audio',1)['ok']);self.assertEqual(set(source.load(v,self.p)['streams']),{'video:0','audio:1'})
         setattr(RealMedia,f'test_actual_{ext}_{fps}fps_second_audio',test)
+del test  # drop the leftover module-level name so pytest collection doesn't
+          # try to treat it as a bare test function (it needs 'self').
 
 if __name__=='__main__':unittest.main()

@@ -82,7 +82,7 @@ def write_srt(cues,path,duration):
 def vse_paths():
     env=BASE/'.venv_vse';py=env/('Scripts/python.exe' if os.name=='nt' else 'bin/python');repo=BASE/'vendor'/'vse732'
     from setup_subtitles732 import VSE_COMMIT
-    try:ready=py.is_file() and (repo/'backend/main.py').is_file() and (env/'studio_vse.ready').read_text().strip()==VSE_COMMIT
+    try:ready=py.is_file() and (repo/'backend/main.py').is_file() and (env/'studio_vse.ready').read_text(encoding="utf-8").strip()==VSE_COMMIT
     except OSError:ready=False
     return py,repo,ready
 

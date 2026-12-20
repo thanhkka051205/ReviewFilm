@@ -1116,8 +1116,8 @@ def assemble_final_video(
         video_map = "[video_base]"
     ass_path = subtitle_paths.get("_ass_burnin")
     if cfg.subtitles.burn_in and ass_path and ass_path.exists():
-        escaped_ass = ass_path.resolve().as_posix().replace(":", "\\:")
-        fc_parts.append(f"[video_base]ass='{escaped_ass}'[vout]")
+        escaped_ass = str(ass_path.resolve()).replace("\\", "/").replace(":", r"\:").replace("'", r"'\''")
+        fc_parts.append(f"[video_base]ass=filename='{escaped_ass}'[vout]")
         video_map = "[vout]"
 
     cmd.extend(["-filter_complex", ";".join(fc_parts)])

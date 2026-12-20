@@ -35,7 +35,7 @@ def cores():
     if os.name!='nt':
         try:
             from pathlib import Path
-            quota,period=Path('/sys/fs/cgroup/cpu.max').read_text().split()
+            quota,period=Path('/sys/fs/cgroup/cpu.max').read_text(encoding="utf-8").split()
             if quota!='max':n=min(n,max(1,int(quota)//int(period)))
         except (OSError,ValueError,ZeroDivisionError):pass
     return n

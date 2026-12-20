@@ -2,6 +2,7 @@
 
 import re, math, unicodedata
 import numpy as np
+from subtitle_wrap763 import caption_layout_fits
 from config import check_cancelled, run_cancellable_subprocess, RenderCancelledError
 from cleanup740 import (
     TAIL,
@@ -50,10 +51,10 @@ def flags(text, sec, vietnamese=True):
     ):
         a.append("Có thể lẫn ngoại ngữ hoặc tên riêng")
     if len(raw.split()) <= 1 and sec <= 1.25:
-        a.append("Thoại một từ rất ngắn")
-    if sec < 0.36 or len(raw) / max(0.01, sec) > 23:
+        a.append("Thoại một từ rất ngắn (kiểm tra ngữ cảnh, không tự cắt)")
+    if sec < 0.36 or len(" ".join(raw.split())) / max(0.01, sec) > 23:
         a.append("Khó đọc kịp")
-    if sec > 12 or len(raw) > 96:
+    if sec > 12 or not caption_layout_fits(raw):
         a.append("Câu dài, xem lại ngắt dòng")
     if re.fullmatch(r"[\W\d_]+", raw):
         a.append("Dòng rời rạc")
@@ -172,7 +173,27 @@ def audit(rows, duration, lang="auto", neighbors=([], []), chapters=(), music=()
     tail = False
     edge = min(245, duration * 0.28)
 
-    def proposal(a, b, why, level="Thấp", auto=False, context="", key=None):
+    def infer_zone_type(why_text, start_t, end_t):
+        w = why_text.lower()
+        if "sau nhãn kết" in w or "hậu danh đề" in w or "kết mở" in w:
+            return "post_credit"
+        if "tập sau" in w or "giới thiệu tập tiếp" in w or "trailer" in w:
+            return "preview"
+        if "nhắc lại" in w or "tóm tắt" in w:
+            return "recap"
+        if "quảng cáo" in w or "logo" in w or "kêu gọi" in w:
+            return "ad"
+        if "danh đề" in w or "credit" in w or "nhạc" in w:
+            return "credit"
+        if "không có sub" in w:
+            return "silence_head" if start_t < 1.0 else "silence_tail"
+        if "chương" in w:
+            return "chapter"
+        if "15 câu" in w or "mở đầu" in w:
+            return "intro"
+        return "suspect_sub"
+
+    def proposal(a, b, why, level="Thấp", auto=False, context="", key=None, zone_type=None):
         a, b = max(0.0, round(a, 3)), min(duration, round(b, 3))
         if b <= a:
             return
@@ -186,6 +207,7 @@ def audit(rows, duration, lang="auto", neighbors=([], []), chapters=(), music=()
                 context=context,
                 index=key,
                 signals=[],
+                zone_type=zone_type or infer_zone_type(why, a, b),
             )
         )
 
@@ -300,7 +322,14 @@ def audit(rows, duration, lang="auto", neighbors=([], []), chapters=(), music=()
             ):
                 c.update(cut=False, confidence="Vừa", reason=c["reason"] + " · có thoại chồng mốc")
     candidates.sort(key=lambda x: x["start"])
-    return dict(candidates=candidates, issues=issues, vi=vi)
+    summary = dict(
+        auto_cut=sum(1 for c in candidates if c["cut"]),
+        review=sum(1 for c in candidates if not c["cut"]),
+        post_credit=sum(1 for c in candidates if c.get("zone_type") == "post_credit"),
+        preview=sum(1 for c in candidates if c.get("zone_type") == "preview"),
+        intro_or_recap=sum(1 for c in candidates if c.get("zone_type") in ("intro", "recap")),
+    )
+    return dict(candidates=candidates, issues=issues, vi=vi, summary=summary)
 
 
 def perform(video, rows, duration, opt, neighbors, stop, p):
@@ -353,7 +382,7 @@ def alignment(p, video, rows, lang):
         doubt=[w for w in weak if w["end"]>r["start"] and w["start"]<r["end"]]
         if doubt:
             message=", ".join(f"{w['word']} ({w['confidence']:.0%})" for w in doubt[:5])
-            alerts.append(dict(index=i+1,start=r["start"],end=r["end"],text=line(r),reason="Whisper chưa chắc · "+message))
+            alerts.append(dict(index=i,start=r["start"],end=r["end"],text=line(r),reason="Whisper chưa chắc · "+message))
         sample = " ".join(speech[n - 1]["text"] for n in pair["speech_ids"])
         if not sample or same and SequenceMatcher(None, norm(line(r)), norm(sample)).ratio() < 0.42:
             alerts.append(

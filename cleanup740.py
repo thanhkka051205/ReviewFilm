@@ -9,7 +9,7 @@ from subtitle_workbench739 import Workbench, DOCUMENT, subtitle_text, _atomic_te
 TAIL = re.compile(r'^(?:next (?:episode|time)(?: preview)?|preview of next episode|(?:giới thiệu|xem trước|đón xem) tập (?:sau|tiếp theo)|次回予告|次回[ :：]|下[一集期話话回]+预告|下集預告|예고편)',re.I)
 LABEL = re.compile(r'^(?:(?:opening|ending)(?: (?:theme|credits?|song))?|end credits?|credits?|staff roll|trailer|teaser|preview|recap|previously on|op|ed|tóm tắt tập trước|nhạc (?:mở đầu|kết thúc|đầu phim|cuối phim)|オープニング|エンディング|前回のあらすじ|片[头頭尾]曲|前情提要|上集回顾|主題歌)(?:\s*[:：\-].*)?$',re.I)
 MUSIC = re.compile(r'^(?:[♪♫♬🎵🎶]+.*|.*[♪♫♬🎵🎶]+$|music|instrumental|singing|nhạc(?: nền| không lời)?|tiếng nhạc|音楽|音乐|音樂|bgm|歌声|歌唱|歌曲)$',re.I)
-CREDIT = re.compile(r'^(?:vietsub (?:by|bởi)|encode by|subteam|biên dịch\s*[:：]|dịch bởi|phụ đề bởi|字幕组|原作[:：]|監督[:：]|作画監督[:：]|製作[:：]|动画制作[:：]|3DCG[:：])',re.I)
+CREDIT = re.compile(r'^(?:vietsub(?:\s*\(v\d+\)|\s+(?:by|bởi))?|việt\s*sắp|encode by|subteam|biên dịch\s*[:：]|dịch bởi|phụ đề bởi|xem phim(?: mới)?(?: tại)?|hoathinh3d(?:\.com)?|t[âa]n tu c[ôo] [đd][ộo]c(?: 3d)?|tập phim đã khép lại|字幕组|原作[:：]|監督[:：]|作画監督[:：]|製作[:：]|动画制作[:：]|3DCG[:：])',re.I)
 
 def mark(text):
     return re.sub(r'<[^>]+>|\{[^}]*\}', '', unicodedata.normalize('NFKC',str(text))).strip(' \t\r\n【】()[]「」…:.!-～')

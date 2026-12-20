@@ -388,11 +388,12 @@ def compute_auto_target_duration(
     coverage_pct: int = 60,
     max_cap_sec: Optional[float] = None,
 ) -> int:
-    """Soft script budget. Story emphasis is independent of runtime."""
+    """Soft script budget respecting coverage_pct (default ~50% for <=25m, scaled down gently for very long films)."""
     if video_duration <= 0 or not math.isfinite(video_duration):
         raise ValueError("Không đọc được độ dài phim.")
+    ratio = max(0.30, min(0.75, float(coverage_pct or 50) / 100.0))
     first = min(video_duration, 1500)
-    seconds = first * 0.34 + (video_duration - first) * 0.26
+    seconds = first * ratio + (video_duration - first) * max(0.28, ratio * 0.72)
     if max_cap_sec is not None:
         seconds = min(seconds, max_cap_sec)
     return max(1, round(seconds))

@@ -310,7 +310,7 @@ def voice(s, ref=None):
         openai_tts_key=None,
         elevenlabs_api_key=None,
         ref_audio=str(ref) if ref and mode in ("local", "external", "vieneu_clone") else None,
-        ref_text=s.get("reference_text") if mode == "local" else None,
+        ref_text=s.get("reference_text") if mode in ("local", "vieneu_clone") else None,
         voice_prompt_cache=None,
     )
     if mode == "gemini_tts":
@@ -508,6 +508,8 @@ def safe_error(e):
         r"key=|https?://|bearer|\bsk-|AIza|AQ\.", str(e), re.I
     ):
         return str(e)[:360]
+    if type(e).__name__ == "RenderCancelledError":
+        return "Tác vụ đã bị dừng giữa chừng (đã giữ nguyên toàn bộ kết quả đã hoàn tất)."
     return "Không hoàn thành được tác vụ (" + type(e).__name__ + "). Kiểm tra tệp, model và quyền truy cập."
 
 

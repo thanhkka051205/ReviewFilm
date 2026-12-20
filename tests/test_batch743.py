@@ -145,7 +145,7 @@ class Integration743(unittest.TestCase):
         checkpoint.write_text(json.dumps({"rows": [{"words": [{"start": 0}]}]}))
         self.assertEqual(read()[1], "vi")
         self.assertEqual(e.transcribe.call_count, 2)
-        warnings = json.loads((self.root / "latest_report.json").read_text())["warnings"]
+        warnings = json.loads((self.root / "latest_report.json").read_text(encoding="utf-8"))["warnings"]
         self.assertEqual(warnings[0]["word"], "Mẹ")
 
     def test_malformed_or_mixed_schema(self):

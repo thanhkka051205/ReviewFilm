@@ -658,8 +658,8 @@ def upload_audio(file: UploadFile = File(...), kind: str = "ref"):
             from tts_omnivoice import _reference_stats
 
             sec, *_ = _reference_stats(path)
-            if not 2.8 <= sec <= 15.01:
-                raise ValueError("Chọn mẫu 3–15 giây, tốt nhất 3–8 giây giọng rõ.")
+            if not 2.5 <= sec <= 30.0:
+                raise ValueError("Chọn mẫu 2,5–30 giây (tốt nhất 5–15 giây giọng rõ, trọn câu, không nhạc nền).")
         if kind == "ref":
             from tts_omnivoice import _reference_stats
 

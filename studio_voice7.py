@@ -1,19 +1,12 @@
-"""v7.45 Audio integration for VieNeu TTS & VieNeu Clone (enhanced vocal clarity,
-no muddy/ồm ồm artifacts, resilient sentence retry & Vietnamese text normalization).
-"""
+"""Audio integration for the bundled CIT core and external voiceovers."""
 
-from functools import lru_cache
-import json
 from pathlib import Path
-import re
 from tempfile import TemporaryDirectory
-import unicodedata
-
+from functools import lru_cache
+import json, re, unicodedata
 import numpy as np
 import soundfile as sf
-
 from config import check_cancelled, run_cancellable_subprocess
-import providers742 as provider
 import studio_quota as quota
 
 TURBO = "VieNeu-TTS v3 Turbo"
@@ -23,27 +16,6 @@ SAMPLES = json.loads(Path(__file__).with_name("genre_samples.json").read_text(en
 NATIVE = ("vieneu_tts", "vieneu_clone")
 CIT = NATIVE
 FITTED = (*CIT, "external")
-
-
-def normalize_tts_text(text):
-    """Clean narration text so VieNeu reads names, acronyms, and punctuation naturally."""
-    from srt_clean746 import sanitize_for_tts
-    t = sanitize_for_tts(str(text or ""))
-    t = re.sub(r"<[^>]*>|\{[^}]*\}", " ", t)
-    t = t.replace("“", '"').replace("”", '"').replace("…", "...")
-    t = re.sub(r"(?i)(?:đài\s+)?\bNHK\b", "đài truyền hình Nhật Bản", t)
-    t = re.sub(r"\bTV\b", "ti vi", t)
-    t = re.sub(r"\bVIP\b", "vip", t)
-    t = re.sub(r"\s*[\[\]()]\s*", " ", t)
-    t = re.sub(r"\s+", " ", t).strip()
-    return t
-
-
-def _clarity_filter(is_clone=False):
-    """Light FFmpeg vocal clarity chain: cuts low-mid muddiness ('ồm ồm') and balances loudness."""
-    if is_clone:
-        return "highpass=f=70,equalizer=f=300:t=q:w=1.2:g=-2,equalizer=f=3200:t=q:w=1.0:g=2,loudnorm=I=-16:TP=-1.5:LRA=11"
-    return "highpass=f=60,loudnorm=I=-16:TP=-1.5:LRA=11"
 
 
 def pace(samples):
@@ -74,135 +46,70 @@ def load_engine(model, threads):
     return Vieneu(mode="v3turbo", backend="onnx", device="cpu", precision="int8", threads=threads)
 
 
-def _prepare_clone_sample(ref, sample, sr, cancel):
-    """Convert user reference voice cleanly without aggressive over-denoising."""
-    run_cancellable_subprocess(
-        [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-y",
-            "-nostdin",
-            "-i",
-            str(ref),
-            "-vn",
-            "-t",
-            "15",
-            "-af",
-            "highpass=f=75,lowpass=f=12000,loudnorm=I=-16:TP=-1.5:LRA=11",
-            "-ac",
-            "1",
-            "-ar",
-            str(sr),
-            str(sample),
-        ],
-        cancel_event=cancel,
-        timeout=40,
-    )
-    info = sf.info(sample)
-    if info.duration < 2.0:
-        raise ValueError("Mẫu giọng quá ngắn (dưới 2 giây). Nên dùng 3–10 giây nói rõ, không nhạc nền.")
-    return info.duration
-
-
-def _apply_clarity_eq(src_wav, dst_wav, is_clone, cancel):
-    try:
-        run_cancellable_subprocess(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-y",
-                "-nostdin",
-                "-i",
-                str(src_wav),
-                "-af",
-                _clarity_filter(is_clone=is_clone),
-                "-ac",
-                "1",
-                "-ar",
-                "24000",
-                str(dst_wav),
-            ],
-            cancel_event=cancel,
-            timeout=30,
-        )
-        if dst_wav.is_file() and dst_wav.stat().st_size > 256:
-            return dst_wav
-    except Exception:
-        pass
-    return src_wav
-
-
 def synthesize(text, voice, ref, dest, cancel, speed=1, model=TURBO, threads=0, memory=None):
-    from tts_omnivoice import _VIENEU_LOCK, _read_audio
+    from tts_omnivoice import _read_audio, _VIENEU_LOCK
 
-    clean_text = normalize_tts_text(text)
-    if not clean_text:
-        clean_text = str(text or "").strip()
     if memory is None:
         memory = {}
     from cpu738 import enabled, inference_threads, slot
-
-    if enabled():
-        threads = inference_threads()
-    is_clone = bool(ref)
+    if enabled():threads=inference_threads()
     with _VIENEU_LOCK, slot(cancel):
         check_cancelled(cancel)
         tts = load_engine(model, threads)
         if ref:
-            key = (model, str(ref))
+            key = (model, ref)
             if key not in memory:
                 sample = dest.with_suffix(".sample.wav")
-                _prepare_clone_sample(ref, sample, tts.sample_rate, cancel)
-                # denoise=False preserves original vocal timbre/harmonics and prevents muddy ('ồm ồm') audio.
-                try:
-                    emb, code = tts.encode_reference(str(sample), denoise=False)
-                except TypeError:
-                    emb, code = tts.encode_reference(str(sample))
+                run_cancellable_subprocess(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-y",
+                        "-nostdin",
+                        "-i",
+                        str(ref),
+                        "-vn",
+                        "-t",
+                        "30",
+                        "-ac",
+                        "1",
+                        "-ar",
+                        str(tts.sample_rate),
+                        str(sample),
+                    ],
+                    cancel_event=cancel,
+                    timeout=40,
+                )
+                if sf.info(sample).duration < 2.5:
+                    raise ValueError("Mẫu quá ngắn (tối thiểu 2,5 giây). Nên dùng 5–15 giây nói rõ, trọn câu, không nhạc.")
+                emb, code = tts.encode_reference(str(sample), denoise=True)
                 memory[key] = {"speaker_emb": emb, ("style" if model == NANO else "codes"): code}
             voice = memory[key]
         elif voice not in CATALOG[model]:
             raise ValueError(
-                f"Giọng {voice} không có trong {model}. Nếu là giọng lưu riêng, hãy chọn VieNeu Clone và tải lại mẫu giọng."
+                f"Giọng {voice} không có trong {model}. Nếu là giọng lưu riêng, hãy mở đúng model trong CIT và nạp lại giọng."
             )
-
-        best_fallback = None
-        temps = (0.78, 0.68, 0.58)
-        n = max(1, len(clean_text.split()))
-        min_sec = 0.14 if n < 4 else max(0.25, n / (11.5 * max(0.7, speed)))
-        max_sec = max(2.5, n / (0.9 * max(0.7, speed)) + 1.8)
-
-        for attempt, temp in enumerate(temps):
+        for attempt in range(2):
             check_cancelled(cancel)
-            use_text = clean_text if attempt < 2 else re.sub(r"[^\w\sÀ-ỹ.,?!]", " ", clean_text)
-            data = tts.infer(use_text, voice=voice, temperature=temp)
+            data = tts.infer(text, voice=voice, temperature=0.72 if attempt else 0.8)
             check_cancelled(cancel)
             if not len(data) or not np.isfinite(data).all():
                 continue
             src = dest.with_suffix(".native.wav")
             sf.write(src, data, tts.sample_rate)
-            polished = _apply_clarity_eq(src, dest.with_suffix(".clarity.wav"), is_clone=is_clone, cancel=cancel)
-            audio, _ = _read_audio(polished, dest, cancel, tempo=speed)
+            audio, _ = _read_audio(src, dest, cancel, tempo=speed)
             try:
                 audio = pace(audio)
             except ValueError:
                 continue
             sec = len(audio) / 24000
-            if sec > 0.14:
-                best_fallback = (audio, sec)
-            if min_sec <= sec <= max_sec:
+            n = len(text.split())
+            if sec > 0.14 and (n < 5 or n / (9 * speed) <= sec <= n / (1.25 * speed) + 1):
                 return audio, sec
-
-        if best_fallback is not None:
-            return best_fallback
-
-    msg = (
-        "Đã thử lại 3 lần cho câu này, âm thanh vẫn trống hoặc lỗi. "
-        "Kiểm tra ký tự đặc biệt/tên riêng hoặc chuyển sang giọng VieNeu khác."
+    raise ValueError(
+        "Đã thử lại riêng câu này, âm thanh vẫn quá ngắn, quá dài hoặc trống. Kiểm tra cách đọc tên và câu kể."
     )
-    provider.record_error("vieneu_tts", msg, f"text={clean_text[:120]}")
-    raise ValueError(msg)
 
 
 def normalize(text):

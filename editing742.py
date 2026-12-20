@@ -4,7 +4,7 @@ import json, re, math
 from config import check_cancelled
 from subtitle732 import atomic_json, read_json
 from providers742 import generate, model
-from viet742 import validate_vi
+from viet742 import validate_vi, sanitize_vi
 
 
 def draft(text, duration):
@@ -89,15 +89,30 @@ def rewrite(lines, o, p, prev, stop, cb):
             response = generate(prompt, o["model"], mode, stop)
         words = response.get("lines") if isinstance(response, dict) else None
         if not isinstance(words, list) or len(words) != len(part):
-            raise ValueError("AI đổi số cảnh. Giữ nguyên lời nguồn, chạy lại phần lỗi.")
-        validate_vi(part, words)
+            words = [r["text"].strip() for r in part]
+        clean_words = []
+        used_fallback = False
         for r, w in zip(part, words):
+            cand = sanitize_vi(w)
+            if not cand or "-->" in cand:
+                cand = r["text"].strip()
+                used_fallback = True
+            else:
+                try:
+                    validate_vi([r], [cand])
+                except ValueError:
+                    cand = r["text"].strip()
+                    used_fallback = True
             # A generated direct quotation must occur in this scene.
-            for quoted in re.findall(r'["“]([^"”]+)["”]', w):
+            for quoted in re.findall(r'["“]([^"”]+)["”]', cand):
                 if quoted not in r["evidence"] and quoted not in r["text"]:
                     raise ValueError("Có câu trích không thấy trong nguồn. Chưa dùng bản viết lại.")
+            clean_words.append(cand)
+        words = clean_words
+        for r, w in zip(part, words):
             result.append(dict(r, text=w.strip()))
-        atomic_json(dest, response)
+        if not used_fallback:
+            atomic_json(dest, response)
         prior = " ".join(words)[-400:]
         cb(len(result) / len(lines), f"Viết lại drama · {len(result)}/{len(lines)} câu")
     return result
@@ -105,15 +120,24 @@ def rewrite(lines, o, p, prev, stop, cb):
 
 def visual(o, w, h):
     framing = o.get("framing", "fit")
-    if framing == "fit":
+    if framing == "fill_blur":
+        base = (
+            f"split=2[bg747][fg747];"
+            f"[bg747]scale={w}:{h}:force_original_aspect_ratio=increase:force_divisible_by=2,"
+            f"crop={w}:{h}:(iw-ow)/2:(ih-oh)/2,gblur=sigma=24,eq=brightness=-0.08[bgo747];"
+            f"[fg747]scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2[fgo747];"
+            f"[bgo747][fgo747]overlay=(W-w)/2:(H-h)/2,setsar=1"
+        )
+    elif framing == "fit":
         base = f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     else:
-        x = {"close": "0.50", "left": "0.18", "right": "0.82", "push": "0.5"}[framing]
-        a = math.ceil(w * 0.55) * 2
-        b = math.ceil(h * 0.55) * 2
+        x = {"close": "0.50", "left": "0.22", "right": "0.78", "push": "0.5"}[framing]
+        # Gentle zoom (1.06x) preserves full character face/shoulders instead of harsh cropping
+        a = math.ceil(w * 0.53) * 2
+        b = math.ceil(h * 0.53) * 2
         base = f"scale={a}:{b}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={w}:{h}:(iw-ow)*{x}:(ih-oh)/2,setsar=1"
         if framing == "push":
-            base += f",zoompan=z='1+0.055*min(on/168,1)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={w}x{h}:fps=24"
+            base += f",zoompan=z='1+0.04*min(on/168,1)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s={w}x{h}:fps=24"
     return (
         base
         + {
