@@ -1,0 +1,3 @@
+@echo off
+cd /d "%~dp0"
+call BAT_DAU_774.bat
