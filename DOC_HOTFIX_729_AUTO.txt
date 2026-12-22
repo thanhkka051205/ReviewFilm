@@ -1,7 +1,0 @@
-HOTFIX v7.29 - Tiep tuc xuat tu dong
-
-Chỉ áp dụng khi đang chạy Studio 7.29. Tắt Studio/CMD, sao lưu web/index.html và web/studio.js, rồi giải nén vào thư mục gốc tool, ghi đè hai file này. Mở CHAY_STUDIO.bat, Ctrl+F5. Nếu tạm dừng Duyệt hình hoặc Duyệt lời, chọn Tiếp tục xuất tự động (bản nháp). Dữ liệu đã lưu được tái sử dụng nếu còn khớp; không tự duyệt và không bỏ qua kiểm tra kỹ thuật. Giữ nguyên thiết lập model, giọng, tốc độ, nguồn và dự án. Nếu tạm dừng Căn hình, phải xử lý lỗi kỹ thuật; nút không xuất hiện.
-
-Hotfix chỉ thay UI, số phiên bản backend vẫn là 7.29. Không xóa cache. Nếu đã xuất video thì không cần chạy lại. Có thể khôi phục bằng hai file đã sao lưu.
-
-Kiểm thử: node --check, Node VM kiểm tra nút và điều kiện, 7 test test_auto_review722.py đạt (bao gồm render FFmpeg). Chưa kiểm thử trình duyệt Windows hoặc API thật. Không thay đổi thuật toán lời kể/giọng/nhịp dựng.
