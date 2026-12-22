@@ -1,0 +1,345 @@
+{
+  "before": [
+    {
+      "id": "before00108012",
+      "sec": 39.792,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    },
+    {
+      "id": "before10108012",
+      "sec": 35.466,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    },
+    {
+      "id": "before20108012",
+      "sec": 31.819,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    }
+  ],
+  "after": [
+    {
+      "id": "after00108012",
+      "sec": 16.357,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "single_encode": true,
+        "groups": 3,
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    },
+    {
+      "id": "after10108012",
+      "sec": 15.464,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "single_encode": true,
+        "groups": 3,
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    },
+    {
+      "id": "after20108012",
+      "sec": 15.796,
+      "stats": {
+        "encoder": "libx264",
+        "reused": 0,
+        "tracks": {
+          "video": 21.75,
+          "audio": 21.75
+        },
+        "size": [
+          1920,
+          1080
+        ],
+        "single_encode": true,
+        "groups": 3,
+        "loudness": {
+          "status": "PASS",
+          "before_lufs": -19.42,
+          "before_dbtp": -17.15,
+          "lufs": -14.01,
+          "true_peak_dbtp": -11.76
+        }
+      },
+      "streams": [
+        {
+          "codec_name": "h264",
+          "codec_type": "video",
+          "width": 1920,
+          "height": 1080,
+          "r_frame_rate": "24/1",
+          "duration": "21.750000",
+          "nb_frames": "522"
+        },
+        {
+          "codec_name": "aac",
+          "codec_type": "audio",
+          "r_frame_rate": "0/0",
+          "duration": "21.750000",
+          "nb_frames": "1021"
+        }
+      ]
+    }
+  ],
+  "reuse": {
+    "id": "after00108012",
+    "sec": 3.337,
+    "stats": {
+      "encoder": "libx264",
+      "reused": 12,
+      "tracks": {
+        "video": 21.75,
+        "audio": 21.75
+      },
+      "size": [
+        1920,
+        1080
+      ],
+      "single_encode": true,
+      "groups": 3,
+      "loudness": {
+        "status": "PASS",
+        "before_lufs": -19.42,
+        "before_dbtp": -17.15,
+        "lufs": -14.01,
+        "true_peak_dbtp": -11.76
+      }
+    },
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1920,
+        "height": 1080,
+        "r_frame_rate": "24/1",
+        "duration": "21.750000",
+        "nb_frames": "522"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "duration": "21.750000",
+        "nb_frames": "1021"
+      }
+    ]
+  },
+  "mix25": {
+    "id": "music0253605",
+    "sec": 4.053,
+    "stats": {
+      "encoder": "libx264",
+      "reused": 0,
+      "tracks": {
+        "video": 9.083333,
+        "audio": 9.083
+      },
+      "size": [
+        640,
+        360
+      ],
+      "single_encode": true,
+      "groups": 1,
+      "loudness": {
+        "status": "PASS",
+        "before_lufs": -18.89,
+        "before_dbtp": -10.12,
+        "lufs": -14.0,
+        "true_peak_dbtp": -5.22
+      }
+    },
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 640,
+        "height": 360,
+        "r_frame_rate": "24/1",
+        "duration": "9.083333",
+        "nb_frames": "218"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0",
+        "duration": "9.083000",
+        "nb_frames": "427"
+      }
+    ]
+  },
+  "speedup": 2.245
+}

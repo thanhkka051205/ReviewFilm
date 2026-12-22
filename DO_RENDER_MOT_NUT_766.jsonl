@@ -1,0 +1,5 @@
+{"label": "base_cold", "groups": 3, "scenes_reused": 0, "render": 5.328, "mux": 0.343, "qc_and_frame_hash": 1.973, "zip": 0.011, "frames": "40f4244f8688c1cc2528e24da9670c4c75df6098cac59a960b8a0050bf0ade4b"}
+{"label": "base_edited", "groups": 3, "scenes_reused": 0, "render": 5.15, "mux": 0.282, "qc_and_frame_hash": 1.989, "zip": 0.014, "frames": "ae1b4d803534f576e4bac7419b09a8fdb4741c98e6c188fe986cb7ff62cbab24"}
+{"label": "candidate_cold", "groups": 3, "scenes_reused": 0, "render": 5.029, "mux": 0.322, "qc_and_frame_hash": 1.983, "zip": 0.011, "frames": "40f4244f8688c1cc2528e24da9670c4c75df6098cac59a960b8a0050bf0ade4b"}
+{"label": "candidate_edited", "groups": 3, "scenes_reused": 8, "render": 2.012, "mux": 0.343, "qc_and_frame_hash": 2.066, "zip": 0.015, "frames": "ae1b4d803534f576e4bac7419b09a8fdb4741c98e6c188fe986cb7ff62cbab24"}
+{"label": "candidate_fresh_edited", "groups": 3, "scenes_reused": 0, "render": 5.415, "mux": 0.323, "qc_and_frame_hash": 2.128, "zip": 0.012, "frames": "ae1b4d803534f576e4bac7419b09a8fdb4741c98e6c188fe986cb7ff62cbab24"}

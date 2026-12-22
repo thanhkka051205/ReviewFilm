@@ -1,0 +1,3 @@
+R8 SAVE HOTFIX
+Root cause: local766.enforce forced speed_goal768 and Shotcraft fast during settings/load/run; settings and JS also overwrote options. Removed those overrides. Added independent run button.
+Verified: Python compile, node --check, settings/enforce assertions for fast true/false. Windows browser and full pipeline not tested. Other R9 requirements not implemented.

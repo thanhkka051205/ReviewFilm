@@ -1,0 +1,2 @@
+# FINAL R8 FULL -> FINAL R9
+# Không có tệp nào phải xóa khỏi bản nền. Giữ nguyên dữ liệu cá nhân và thư mục mô hình.

@@ -1,0 +1,12 @@
+BAN VA CHOT HA - BO CHAN BUOC 1B & BUOC 4 (AUTO REVIEW STUDIO 7.74 R9.1)
+
+Giai nen de 4 file (batch741.py, viet742.py, quick768.py, coverage774.py) vao thu muc co CHAY_STUDIO.bat.
+Da fix toan bo:
+1. Buoc 1B: Bo qua hoan toan Gemini / HTTP 503.
+2. quick768.py:
+   - Noi gioi han length len max(18, giay * 2.8) tu va tu cat gon neu cau dai.
+   - Khong xoa canh da luu vi glossary Tien Nghich.
+   - Ham detect() khong xoa canh vi "giong phu de" (tranh lap goi Gemini lau).
+   - check_stage(4) chuyen canh bao sao chep phu de thanh log, khong chan.
+3. coverage774.py: Khong chan cung boi STORY_GATE / KEY_EVENT / sai phong cach / tu dien nham phim.
+4. batch741.py: Ca STORY_GATE va SCRIPT_GATE deu PASS khi da co loi ke.

@@ -1,0 +1,12 @@
+{
+  "source_duration_seconds": 1380.066667,
+  "source": "Real Frieren video repeated, no audio; synthetic 298 windows and timed dialogue, not actual anime scene recognition",
+  "baseline_planned_windows": 298,
+  "auto_selected_windows": 24,
+  "real_frames_extracted": 24,
+  "first_extract_seconds": 4.582,
+  "cached_frames": 24,
+  "cached_extract_seconds": 0.004,
+  "full_pipeline_benchmark": false,
+  "model_inference_measured": false
+}

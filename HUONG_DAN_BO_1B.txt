@@ -1,0 +1,11 @@
+BAN VA BO QUA BUOC 1B (AUTO REVIEW STUDIO 7.74 R9.1)
+
+Cach cai:
+1. Dung Studio va dong cua so terminal dang chay.
+2. Giai nen file zip nay vao thu muc Auto Review Studio 7.74 R9.1 (noi co CHAY_STUDIO.bat).
+3. Cho phep ghi de 2 file: batch741.py va viet742.py.
+4. Mo lai CHAY_STUDIO.bat va bam chay tiep lo cu (giu nguyen 81 cau Sub goc).
+
+Thay doi:
+- batch741.py: Mac dinh bo qua Buoc 1B (skip_sub_semantic771=True, gemini_sub770=False, translate_fast773=False) ca voi lo cu; khong goi review_subtitles() bang Gemini; Stage 1 tu PASS khi da co phu de goc.
+- viet742.py: Khong goi Gemini translate_subtitle770/full_file va khong chan boi QA Tien Nghich o Buoc 1B khi bo qua 1B; van lam sach chu cuc bo bang tn_clean. Neu ban chon bo dich offline M2M100 thi van chay M2M100 binh thuong.

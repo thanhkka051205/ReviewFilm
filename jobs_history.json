@@ -1,0 +1,131 @@
+[
+ {
+  "id": "cce4f8a4da6e414687e56dea2d3d379a",
+  "group": "d06f299cafac467f92923cc0c2545c54",
+  "action": "extract_srt",
+  "ids": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "cccccccccccccccccccccccccccccccc"
+  ],
+  "series": false,
+  "series_mode": "independent",
+  "series_order": "name",
+  "started_at": 1797699029.3258564,
+  "done": true,
+  "combined": [
+   {
+    "name": "Phu_de_va_loi_thoai.zip",
+    "url": "/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/phu_de_hang_loat/d06f299cafac467f92923cc0c2545c54/Phu_de_va_loi_thoai.zip"
+   }
+  ],
+  "message": "Đã lấy SRT/TXT 3/3 tập. ZIP gồm các tập thành công và báo cáo.",
+  "rows": [
+   {
+    "project_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "name": "Tap 1",
+    "step": "Dùng phụ đề đã có, xuất TXT",
+    "message": "Đã lưu 1 dòng (SRT đã nhập) · Xử lý 0.0 giây",
+    "percent": 100,
+    "logs": [
+     "[23:50:29] [INFO] [Tap 1] 1% · Chuẩn bị",
+     "[23:50:29] [INFO] [Tiến trình] Studio 7.44 · CPU · 12 logical cores · 1 heavy slots · Gemini <= 3.6 (luồng cũ)",
+     "[23:50:29] [INFO] [Tap 1] 90% · Dùng phụ đề đã có, xuất TXT"
+    ],
+    "elapsed_sec": 0.0,
+    "eta_sec": 0,
+    "eta_state": "measured",
+    "eta_phase": "Xử lý · 90/100",
+    "idle_sec": 0,
+    "wait_sec": 0,
+    "unit_total": 100,
+    "unit_done": 90,
+    "calls": 0,
+    "cache": 0,
+    "retries": 0,
+    "ok": true,
+    "partial": false,
+    "elapsed": 0.0,
+    "data": {
+     "srt": "source_accurate.srt",
+     "text": "loi_phu_de.txt",
+     "cues": 1,
+     "hint": "Đã lưu 1 dòng (SRT đã nhập)",
+     "tracks": {},
+     "report": null,
+     "partial": false
+    }
+   },
+   {
+    "project_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "name": "Tap 2",
+    "step": "Dùng phụ đề đã có, xuất TXT",
+    "message": "Đã lưu 1 dòng (SRT đã nhập) · Xử lý 0.0 giây",
+    "percent": 100,
+    "logs": [
+     "[23:50:29] [INFO] [Tap 2] 1% · Chuẩn bị",
+     "[23:50:29] [INFO] [Tiến trình] Studio 7.44 · CPU · 12 logical cores · 1 heavy slots · Gemini <= 3.6 (luồng cũ)",
+     "[23:50:29] [INFO] [Tap 2] 90% · Dùng phụ đề đã có, xuất TXT"
+    ],
+    "elapsed_sec": 0.0,
+    "eta_sec": 0,
+    "eta_state": "measured",
+    "eta_phase": "Xử lý · 90/100",
+    "idle_sec": 0,
+    "wait_sec": 0,
+    "unit_total": 100,
+    "unit_done": 90,
+    "calls": 0,
+    "cache": 0,
+    "retries": 0,
+    "ok": true,
+    "partial": false,
+    "elapsed": 0.0,
+    "data": {
+     "srt": "source_accurate.srt",
+     "text": "loi_phu_de.txt",
+     "cues": 1,
+     "hint": "Đã lưu 1 dòng (SRT đã nhập)",
+     "tracks": {},
+     "report": null,
+     "partial": false
+    }
+   },
+   {
+    "project_id": "cccccccccccccccccccccccccccccccc",
+    "name": "Tap 3",
+    "step": "Dùng phụ đề đã có, xuất TXT",
+    "message": "Đã lưu 1 dòng (SRT đã nhập) · Xử lý 0.0 giây",
+    "percent": 100,
+    "logs": [
+     "[23:50:29] [INFO] [Tap 3] 1% · Chuẩn bị",
+     "[23:50:29] [INFO] [Tiến trình] Studio 7.44 · CPU · 12 logical cores · 1 heavy slots · Gemini <= 3.6 (luồng cũ)",
+     "[23:50:29] [INFO] [Tap 3] 90% · Dùng phụ đề đã có, xuất TXT"
+    ],
+    "elapsed_sec": 0.0,
+    "eta_sec": 0,
+    "eta_state": "initial",
+    "eta_phase": "Xử lý · 90/100",
+    "idle_sec": 0,
+    "wait_sec": 0,
+    "unit_total": 100,
+    "unit_done": 90,
+    "calls": 0,
+    "cache": 0,
+    "retries": 0,
+    "ok": true,
+    "partial": false,
+    "elapsed": 0.0,
+    "data": {
+     "srt": "source_accurate.srt",
+     "text": "loi_phu_de.txt",
+     "cues": 1,
+     "hint": "Đã lưu 1 dòng (SRT đã nhập)",
+     "tracks": {},
+     "report": null,
+     "partial": false
+    }
+   }
+  ]
+ }
+]

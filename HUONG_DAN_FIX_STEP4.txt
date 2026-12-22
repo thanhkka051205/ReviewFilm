@@ -1,0 +1,10 @@
+BAN VA FIX LOI BUOC 4 ({9: 'length'}) - AUTO REVIEW STUDIO 7.74 R9.1
+
+Cach cai:
+1. Giai nen file zip nay vao thu muc Auto Review Studio 7.74 R9.1 (noi co CHAY_STUDIO.bat).
+2. Cho phep ghi de cac file: quick768.py (fix loi length Buoc 4), kem batch741.py va viet742.py (giu nguyen ban bo qua Buoc 1B).
+3. Tat/mo lai CHAY_STUDIO.bat roi bam "Thu lai buoc loi" de dung lai 8 canh da luu va xong canh 9 ngay.
+
+Thay doi trong quick768.py:
+- Noi gioi han so tu moi canh tu max(6, giay * 1.25) len max(18, giay * 2.8) cho phu hop voi giong ke tieng Viet tu nhien.
+- Neu cau Gemini van hoi dai trong luot sua rieng (hoac vuot nhe), tu dong cat gon theo ranh gioi tu thay vi chan cung bang loi {id: 'length'}.

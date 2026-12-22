@@ -1,0 +1,31 @@
+# Auto Review Studio 7.25 CIT — Bộ lọc model theo chi phí
+
+## Cập nhật
+- PATCH dành cho bản 7.24: dừng Studio và CMD, sao lưu thư mục, giải nén các file trong PATCH vào đúng thư mục chương trình, ghi đè. Giữ .env, .venv, du_an, phim gốc, WAV, cache. FULL dành cho cài mới bằng setup_windows.bat.
+- Mở CHAY_STUDIO.bat, Ctrl+F5. Vào Kết nối AI, chọn dịch vụ, nhập khóa, chọn Nhóm model / chi phí, bấm Nạp danh sách. Nếu dùng Gemini miễn phí, chỉ xác nhận checkbox khi mọi khóa thực sự thuộc dự án Free Tier chưa bật thanh toán. Không lưu xác nhận theo dự án; xác nhận lại khi mở dự án/đổi khóa/nhóm.
+- Auto chọn model mới nhất trước; danh sách chọn thủ công riêng cho model viết và đọc hình. Tìm nhanh theo mã. Danh sách hiển thị tổng số theo nhóm, số khóa lỗi, nhãn giá, hỗ trợ ảnh (nếu có dữ liệu). Chuyển nhóm không gọi sinh văn bản. Kiểm tra kết nối sẽ gọi AI thật, khác với Nạp danh sách.
+- Không thay đổi preset Mẫu review anime TikTok, thời lượng Auto, tốc độ nguồn, render, giọng TTS, các sửa lỗi của v7.24. Các lần chạy bằng giao diện 7.25 có bộ lọc; chương trình CLI/classic và client cũ không gửi billing_mode vẫn dùng cơ chế legacy để tương thích.
+
+## Phân loại và thứ tự
+- Miễn phí: chỉ nhóm Free Tier / giá công bố bằng 0 / local. Trả phí: nhóm có gói Paid, gồm cả model hai gói; không bao gồm model chỉ miễn phí/local hoặc chưa rõ giá. Tất cả: mọi model tương thích còn được API liệt kê, kể cả chưa rõ giá. Không tự suy từ tên Flash/Lite hay hậu tố :free.
+- Gemini: lấy toàn bộ trang ListModels theo từng khóa, chỉ model generateContent phù hợp công việc chữ/ảnh. Sắp xếp họ model mới trước, theo phiên bản/ngày phát hành đã biết; Gemma là nhóm dự phòng riêng sau Gemini. Bảng giá theo thông tin công bố kiểm tra ngày 2026-12-15, không phải trường do ListModels cung cấp. Bảng trong model_access.py. Các mã chính xác như gemini-4-hydrogen, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash(-lite), gemini-3.1-flash-lite được xếp hai gói; gemini-4-neon/carbon/argon, gemini-3.1-pro-preview vào nhóm trả phí. Gemma 4 nhóm miễn phí theo bảng công bố, khả năng ảnh/JSON còn phụ thuộc phiên bản. Mã mới, alias, preview chưa có thông tin giá xác minh được đưa vào Tất cả. Gemini 2.5 Flash/Pro đã ngừng theo thông báo; Flash Lite dành dự án cũ nếu vẫn được liệt kê, chưa khẳng định giá. Danh sách thực tế phải là giao của bảng phân loại và API còn liệt kê.
+- OpenAI: lấy /v1/models, chọn nhóm GPT tương thích Chat Completions (không lấy model Responses-only/specialized, ảnh/giọng/embedding, đã ngừng). Sắp theo created khi có; không suy miễn phí từ gói ChatGPT. API OpenAI nằm nhóm trả phí. OpenRouter: lấy /models với output text, đọc metadata giá từng model (prompt, completion và các khoản phí khác), khả năng input ảnh, created; loại alias router động để tránh đổi giá ngầm. Giới hạn max_price bằng 0 khi gọi OpenRouter ở nhóm miễn phí. Groq/Mistral/custom: chỉ phân loại Free/Paid khi API cung cấp giá hợp lệ; nếu không thì Tất cả, không suy đoán quota/gói. Localhost được xếp chạy trên PC, proxy local vẫn có thể gọi dịch vụ ngoài tùy cấu hình của bạn.
+- Lọc ngừng hoạt động, loại model đã biết ngừng và loại chuyên dụng không tương thích. Không khẳng định tất cả model do nhà cung cấp bán đều chạy được trong Studio: chỉ model tương thích được liệt kê, chưa chứng minh quyền gọi, quota, JSON/vision hoặc vùng hỗ trợ. Lấy danh sách không gửi lượt sinh token. Cache tối đa 5 phút; Nạp danh sách làm mới. Nếu lỗi không dùng danh sách giả định. Model chưa rõ giá không được gọi ở Miễn phí/Trả phí. Thứ tự OpenRouter/OpenAI dùng created do API cung cấp (ngày đăng catalog không nhất thiết là ngày phát hành).
+
+## Giới hạn chi phí
+- Bộ lọc áp dụng vào đường gọi viết, đọc ảnh, OCR, sửa lời, dịch và metadata chữ qua bộ điều phối. Miễn phí không chuyển nhà cung cấp dự phòng; khi hết hạn mức sẽ báo dừng hoặc lỗi thay vì gọi model trả phí/chưa rõ giá. Auto vẫn ưu tiên mới nhất trong nhóm và luân phiên khóa, giữ cooldown của v7.23. Paid/All có thể dùng nhà cung cấp dự phòng đã cấu hình, vẫn lọc theo nhóm.
+- Gemini có thể tính tiền cùng một model nếu dự án đã bật billing. ListModels không xác minh loại gói hay quota của API key. Xác nhận Free Tier là trách nhiệm của người dùng, không phải kiểm tra billing tự động. OpenRouter dùng giới hạn giá API nhưng các khoản phí tài khoản riêng không do Studio kiểm soát. Cài TTS riêng; chọn model viết miễn phí không đồng nghĩa TTS/ASR/dịch vụ khác miễn phí. Không bật tìm kiếm AI tính phí trong nhóm Miễn phí. Đường tra cứu tên qua Gemini trực tiếp và tạo ảnh minh họa trực tiếp kiểu cũ được tắt với các nhóm mới để tránh vượt bộ lọc; các tác vụ chữ/ảnh phân tích phim vẫn dùng router chính.
+- Nếu danh sách trống: kiểm tra khóa, vùng, quota và nhóm, bấm Nạp danh sách. Chỉ chọn Trả phí/Tất cả khi chấp nhận chi phí. Chế độ Trả phí không tự bật billing hay đảm bảo mọi model truy cập được.
+
+## Nguồn đối chiếu (15/12/2026)
+- Google Gemini API pricing: https://ai.google.dev/gemini-api/docs/pricing
+- Google Gemini Models API: https://ai.google.dev/api/models
+- Google Cloud lifecycle/model versions: https://docs.cloud.google.com/gemini/platform/models/model-versions
+- Google AI Developers Forum: https://discuss.ai.google.dev/ (thông báo/hướng dẫn Free Tier và Gemini 2.5 tháng 11–12/2026).
+- OpenAI API pricing: https://developers.openai.com/api/docs/pricing
+- OpenAI model catalog và deprecations: https://developers.openai.com/api/docs/models và https://developers.openai.com/api/docs/deprecations
+- OpenRouter Models API: https://openrouter.ai/docs/api/api-reference/models/get-models
+- OpenRouter provider routing: https://openrouter.ai/docs/guides/routing/provider-selection
+
+## Kiểm thử
+203 mục kiểm thử chạy trên mã cuối trong 57,199 giây: 199 đạt, 4 skip, 0 failure/error. 13 test mới đều đạt. Xem KIEM_THU_7_25.log và KIEM_THU_BROWSER_7_25.log. Test giá/model sử dụng dữ liệu API giả lập, không có key thật và không phát sinh lượt sinh token. Chromium chạy HTML/JS thật, nối FastAPI qua bridge kiểm thử do môi trường chặn localhost. Không thử billing/quota thật, SDK thật hoặc Windows; 4 skip cũ gồm 3 test cần Google SDK và bộ clone CPU v6.1 không thuộc mã hiện hành. Không tự động xác minh toàn bộ thông tin giá của model mới xuất hiện; cập nhật bảng giá khi nhà cung cấp thay đổi.

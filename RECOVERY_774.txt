@@ -1,0 +1,1 @@
+7.74 recovery patch: bounded automatic script retries, targeted repair, successful-model preference. Five targeted tests passed; Gemini mocked. Legacy bundle tests fail with missing video fixture. No real Windows GPU or full episode benchmark.

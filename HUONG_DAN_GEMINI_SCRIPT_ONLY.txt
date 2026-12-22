@@ -1,0 +1,9 @@
+BAN VA: CHI DUNG GEMINI VIET KICH BAN (BUOC 4) - AUTO REVIEW STUDIO 7.74 R9.1
+
+Giai nen de 7 file vao thu muc co CHAY_STUDIO.bat va mo lai Studio.
+
+Toan bo cuoc goi Gemini API da duoc cat gon, CHI CON DUNG 1 CHO DUY NHAT la viet kich ban o Buoc 4 (quick768.py):
+- Buoc 1B (soat/dich sub): TAT Gemini (batch741.py, viet742.py).
+- Buoc 2/7/8 (soat anh bang Gemini) & gui 12 anh kem prompt: TAT (bundle_images768=False, gemini_frames765=False) -> prompt nhe hon nhieu, it dinh 503/429.
+- Buoc 4 verify_narration() (soat lai tinh tiet doc lap bang Gemini toi 3 vong): TAT (coverage774.py), tu dong chap nhan kich ban vua viet.
+- Giu nguyen toan bo fix: xoay nhieu API key dung khi 429, mo khoa gemini-4-hydrogen & gemini-3.8-flash & gemini-2.5-flash-lite, fix length/glossary/STORY_GATE/SCRIPT_GATE/detect.

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Review Studio 7.64 • Bàn dựng</title>
+    <link rel="icon" href="/web/app739.svg" />
+    <link rel="stylesheet" href="/web/app741.css?v=762" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <strong><span class="logo">▶</span> Review Studio <small>7.64</small></strong>
+        <nav>
+          <button data-a="home">Lô của tôi</button><a href="/tools739" target="_blank">Công cụ nâng cao</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section id="home"></section>
+      <section id="desk" hidden>
+        <div class="bar">
+          <div>
+            <span class="eyebrow" id="mode"></span>
+            <h1 id="project"></h1>
+          </div>
+          <div class="actions" id="actions"></div>
+        </div>
+        <div id="progress"></div>
+        <div class="grid">
+          <aside>
+            <div class="bar">
+              <h2 id="count"></h2>
+              <button data-a="more">+ Thêm</button>
+            </div>
+            <div id="cards"></div>
+          </aside>
+          <article>
+            <div id="tabs"></div>
+            <div id="panel"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <div role="status" id="notice" hidden></div>
+    <dialog id="viewer">
+      <div class="bar"><b id="caption"></b><button data-a="close">Đóng ×</button></div>
+      <video controls playsinline></video>
+      <div id="timing"></div>
+    </dialog>
+    <dialog id="import">
+      <div class="bar">
+        <h2 id="heading"></h2>
+        <button data-a="close">Đóng ×</button>
+      </div>
+      <div class="drop">
+        <input
+          type="file"
+          id="uploads"
+          multiple
+          accept=".mp4,.mkv,.mov,.webm,.avi,.m4v,.srt,.vtt,.ass"
+          hidden
+        />
+        <button data-a="pick" class="main">Chọn video và phụ đề</button>
+        <p>Giữ Ctrl để chọn nhiều tập. Đặt tên SRT trùng tên video để tự ghép theo tập.</p>
+      </div>
+      <details id="fromText" hidden>
+        <summary>Dựng phim từ kịch bản và ảnh của bạn</summary>
+        <p>Mỗi ảnh minh họa một nhóm câu liên tiếp. Ảnh xếp theo tên tệp. Dùng ảnh bạn có quyền sử dụng.</p>
+        <label class="field">Tên phim<input id="storyName" maxlength="84" placeholder="Tên phim" /></label>
+        <label class="field"
+          >Kịch bản thô<textarea
+            id="storyLines"
+            rows="6"
+            maxlength="200000"
+            placeholder="Mỗi câu một dòng"
+          ></textarea>
+        </label>
+        <label class="field"
+          >Ảnh JPG, PNG, WebP<input id="storyImages" type="file" multiple accept=".jpg,.jpeg,.png,.webp"
+        /></label>
+        <button data-a="story" class="main">Tạo video nguồn từ ảnh</button>
+        <div id="storyStatus" role="status"></div>
+      </details>
+      <div id="uploaded"></div>
+      <details>
+        <summary>Dùng lại video trong dự án cũ</summary>
+        <div id="old"></div>
+      </details>
+      <div class="bar">
+        <small id="summary"></small><button class="main" data-a="create">Mở bàn dựng</button>
+      </div>
+    </dialog>
+    <input type="file" id="srt" accept=".srt,.ass,.vtt" hidden />
+    <script src="/web/app741.js?v=762"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+BAN VA FULL: LUAT CAT <=14s / CACH >=8s + NEN MO PHU DE + FIX COVERAGE 60% (R9.1)
+
+Giai nen de 8 file vao thu muc co CHAY_STUDIO.bat va mo lai Studio.
+
+Tinh nang moi them (hoc tu Review Film Studio v0.2.0):
+- review_fx774.py:
+  1. Luat cat canh highlight: moi canh nguon <= 14.0s, cach canh truoc >= 8.0s (tu dong dieu chinh trong gioi han canh de khong pha kiem tra Stage 6).
+  2. Nen mo ban trong suot (&H99000000, BorderStyle=3, Outline=4) sau phu de .ass tieng Viet de chong de hardsub goc.
+- batch741.py: Tu dong kich hoat ca hai mac dinh (clip_rule_14_8=True, sub_backdrop774=True) va giu day du canh o luot dau.
+- Giu nguyen toan bo fix truoc: fix goc re muc_tieu_tu dat >=60% timeline o Buoc 4, chi dung Gemini viet kich ban text-only, bo qua Buoc 1B (HTTP 503), bo chan whisper_error Buoc 2, mo khoa gemini-4-hydrogen & 3.8-flash & 2.5-flash-lite, xoay nhieu API key khi 429.

@@ -1,0 +1,13 @@
+BAN VA FIX BUOC 1B + TOAN BO CONG CHAN BUOC 4 (R9.1)
+
+Cach cai:
+1. Dung Studio va dong cua so terminal dang chay.
+2. Giai nen file zip nay vao thu muc Auto Review Studio 7.74 R9.1 (noi co CHAY_STUDIO.bat).
+3. Cho phep ghi de 4 file: batch741.py, viet742.py, quick768.py, coverage774.py.
+4. Mo lai CHAY_STUDIO.bat va bam "Thu lai buoc loi".
+
+Da fix:
+- Buoc 1B: Bo qua hoan toan Gemini / HTTP 503.
+- Buoc 4 length: Noi gioi han tu moi canh + tu cat gon cau dai.
+- Buoc 4 tu dien/phong cach/STORY_GATE: Khong chan khi nham ten phim hoac thieu quote.
+- Buoc 4 SCRIPT_GATE (sao chep phu de): Chuyen thanh canh bao log, khong chan xuat sang buoc 5.

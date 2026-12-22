@@ -1,0 +1,17 @@
+BAN VA FULL: FIX BUOC 3 + TICH HOP SHUOHAO-SKILLS + CAPCUT/CATCUT (R9.1)
+
+Giai nen de 9 file vao thu muc co CHAY_STUDIO.bat va mo lai Studio.
+
+Thay doi moi:
+1. studio_server.py (dong 1104): Fix loi "Nhap loi dan, moi cau tren mot dong." — neu o loi dan tay de trong thi tu dong chuyen sang AI (Gemini) viet kich ban thay vi crash Buoc 3.
+2. quick768.py: Tich hop nguyen tac viet kich ban tu github.com/eternityspring/shuohao-skills:
+   - Cold open 3 nhip dau (vao thang xung dot, cam chao/intro/ket mo/CTA).
+   - Luong nhip (Beat Flow): Hanh dong -> Quyet dinh -> He qua/Dao chieu.
+   - Nhat quan biet hieu/ten nhan vat (Character Alias Lock).
+   - Tinh thoi luong sat theo muc_tieu_tu tung canh de dat 65-80% ngay lan dau.
+3. Giu nguyen toan bo fix truoc:
+   - CapCut/CatCut FX (nen mo .ass + \fad(80,80), goi xuat _catcut_kit/, FFmpeg zoom+mau/xfade).
+   - Luat cat <=14s / cach >=8s.
+   - Tu xac nhan Giu nguyen 100% (0s/0s) o check_trims().
+   - Bo qua Buoc 1B (HTTP 503), bo chan whisper_error Buoc 2, Gemini chi viet kich ban text-only.
+   - Mo khoa gemini-4-hydrogen, gemini-3.8-flash, gemini-2.5-flash-lite + xoay nhieu API key khi 429.

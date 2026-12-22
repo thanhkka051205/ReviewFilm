@@ -1,0 +1,252 @@
+{
+  "film": {
+    "production_pass": false,
+    "mode": "production",
+    "source": "Tru Tiên Tập 102  Vietsub.mp4",
+    "trim": {
+      "mode": "skip",
+      "confirmed": true,
+      "cut_head_s": 0.0,
+      "cut_tail_s": 0.0,
+      "duration": 459.3,
+      "source": "283f132ed90a0edecb0adae703eff5b2d3761af880c82f32c79f16b40c5d166b",
+      "first_frame": 0.0,
+      "last_frame": 459.266667,
+      "policy": "774.9-confirm"
+    },
+    "timings_s": {
+      "1": 40.797,
+      "2": 3.889
+    },
+    "phase_times_s": {
+      "raw": 40.77,
+      "1": 0.027,
+      "2": 3.889
+    },
+    "steps": {
+      "raw": {
+        "seconds": 40.759,
+        "cache": false,
+        "detail": "Đã xong · OCR trên hình"
+      },
+      "1": {
+        "seconds": 0.021,
+        "cache": false,
+        "detail": "Đã xong · OCR trên hình · Đã có tiếng Việt · Đạt kỹ thuật; chưa soát nghĩa"
+      }
+    },
+    "status": "error",
+    "checkpoint": null,
+    "subtitles": 81,
+    "model": null,
+    "coverage": null,
+    "raw_count": 81,
+    "elapsed": 44.729,
+    "failure": "Tập 1 · Không thể xác minh khoảng thiếu phụ đề · {'gap': {'position': 'head', 'start': 0.0, 'end': 167.5, 'duration_s': 167.5}, 'status': 'whisper_not_installed', 'error': 'thiếu whisper-cli · chưa nạp được model CPU large-v3-turbo offline'}",
+    "wall_seconds": 46.944
+  },
+  "resume": {
+    "production_pass": false,
+    "mode": "production",
+    "source": "Tru Tiên Tập 102  Vietsub.mp4",
+    "trim": {
+      "mode": "skip",
+      "confirmed": true,
+      "cut_head_s": 0.0,
+      "cut_tail_s": 0.0,
+      "duration": 459.3,
+      "source": "283f132ed90a0edecb0adae703eff5b2d3761af880c82f32c79f16b40c5d166b",
+      "first_frame": 0.0,
+      "last_frame": 459.266667,
+      "policy": "774.9-confirm"
+    },
+    "timings_s": {
+      "1": 0.027,
+      "2": 2.592
+    },
+    "phase_times_s": {
+      "raw": 0.018,
+      "1": 0.009,
+      "2": 2.592
+    },
+    "steps": {
+      "raw": {
+        "seconds": 0.006,
+        "cache": true,
+        "detail": "Dùng lại · OCR trên hình"
+      },
+      "1": {
+        "seconds": 0.006,
+        "cache": true,
+        "detail": "Dùng lại · OCR trên hình · Đã có tiếng Việt · Đạt kỹ thuật; chưa soát nghĩa"
+      }
+    },
+    "status": "error",
+    "checkpoint": null,
+    "subtitles": 81,
+    "model": null,
+    "coverage": null,
+    "raw_count": 81,
+    "elapsed": 2.645,
+    "engine": null,
+    "asr_device": null,
+    "story": null,
+    "rights": null,
+    "attempt_history": [
+      {
+        "stage": 1,
+        "phase": "1A · Thu lời nguồn cả lô",
+        "seconds": 40.77,
+        "workers": 1,
+        "ok": 1,
+        "total": 1,
+        "errors": 0
+      },
+      {
+        "stage": 1,
+        "phase": "1B · Dịch và kiểm tra tiếng Việt",
+        "seconds": 0.027,
+        "workers": 1,
+        "ok": 1,
+        "total": 1,
+        "errors": 0
+      },
+      {
+        "stage": 2,
+        "phase": "Kiểm tra đầu và đuôi",
+        "seconds": 3.889,
+        "workers": 1,
+        "ok": 0,
+        "total": 1,
+        "errors": 1
+      },
+      {
+        "stage": 1,
+        "phase": "1A · Thu lời nguồn cả lô",
+        "seconds": 0.018,
+        "workers": 1,
+        "ok": 1,
+        "total": 1,
+        "errors": 0
+      },
+      {
+        "stage": 1,
+        "phase": "1B · Dịch và kiểm tra tiếng Việt",
+        "seconds": 0.009,
+        "workers": 1,
+        "ok": 1,
+        "total": 1,
+        "errors": 0
+      },
+      {
+        "stage": 2,
+        "phase": "Kiểm tra đầu và đuôi",
+        "seconds": 2.592,
+        "workers": 1,
+        "ok": 0,
+        "total": 1,
+        "errors": 1
+      }
+    ],
+    "failure": "Tập 1 · Không thể xác minh khoảng thiếu phụ đề · {'gap': {'position': 'head', 'start': 0.0, 'end': 167.5, 'duration_s': 167.5}, 'status': 'whisper_not_installed', 'error': 'thiếu whisper-cli · chưa nạp được model CPU large-v3-turbo offline'}",
+    "wall_seconds": 3.963,
+    "process_memory_bytes": {
+      "rss": 208683008,
+      "peak_working_set": null
+    }
+  },
+  "bounds": {
+    "test": "decoded luma 96x54",
+    "frames": 13779,
+    "checks": [
+      {
+        "head": 90,
+        "tail": 120,
+        "first_pts": 90.0,
+        "last_pts": 339.266667,
+        "start": "90.000000",
+        "length": "249.300000",
+        "expected": 7479,
+        "actual": 7479,
+        "first_equal": true,
+        "last_equal": true,
+        "all_equal": true
+      },
+      {
+        "head": 1.735,
+        "tail": 2.067,
+        "first_pts": 1.766667,
+        "last_pts": 457.2,
+        "start": "1.766667",
+        "length": "455.466333",
+        "expected": 13664,
+        "actual": 13664,
+        "first_equal": true,
+        "last_equal": true,
+        "all_equal": true
+      }
+    ],
+    "wall": 46.853
+  },
+  "simulated_services": {
+    "is_real_film": false,
+    "disclaimer": "Synthetic 9 s, mock Gemini, ASR verification and synthesized tone, real FFmpeg",
+    "phase_times_s": {
+      "raw": 0.038,
+      "1": 0.009,
+      "2": 0.301,
+      "3": 2.986,
+      "4": 0.847,
+      "5": 0.026,
+      "6": 0.013,
+      "7": 0.672,
+      "8": 10.472
+    },
+    "engine": "libx264",
+    "final_probe": {
+      "duration": 6.0,
+      "audio_seconds": 6.0,
+      "ratio": "16:9",
+      "decode": "OK",
+      "peak_db": -13.0,
+      "codec": "h264",
+      "minimum": 5.3999999999999995,
+      "expected": 6.0
+    },
+    "wall_seconds": 16.664
+  },
+  "unittest": {
+    "r8_774": {
+      "total": 159,
+      "passed": 122,
+      "failed": 28,
+      "errors": 9,
+      "skipped": 0,
+      "seconds": 9.053
+    },
+    "r9_774": {
+      "total": 165,
+      "passed": 165,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": 14.474
+    },
+    "r8_all": {
+      "total": 1044,
+      "passed": 907,
+      "failed": 76,
+      "errors": 58,
+      "skipped": 3,
+      "seconds": 186.449
+    },
+    "r9_all": {
+      "total": 1050,
+      "passed": 992,
+      "failed": 25,
+      "errors": 30,
+      "skipped": 3,
+      "seconds": 187.558
+    }
+  }
+}

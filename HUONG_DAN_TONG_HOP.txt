@@ -1,0 +1,12 @@
+BAN VA TONG HOP CUOI CUNG - AUTO REVIEW STUDIO 7.74 R9.1
+
+Giai nen de 7 file vao thu muc co CHAY_STUDIO.bat va mo lai Studio.
+
+Toan bo loi da fix:
+1. Sub (Buoc 1B): Bo qua luot goi Gemini / HTTP 503, giu nguyen phu de goc (co the chon M2M100 neu muon dich offline).
+2. Gemini chi dung DUY NHAT de viet kich ban o Buoc 4 (text-only, tat bundle_images768, tat gemini_frames765, tat verify_narration 3 vong trong coverage774.py).
+3. Khong bam video nho (3s) & khong lap 4 vong auto-expand goi Gemini lai (batch741.py: nang nguong 12s, cat vong lap re-chop).
+4. Khong bao loi thieu sub cho canh ngan/intro (quick768.py: tu chon cau phu de gan nhat thay vi crash).
+5. Noi gioi han length (max(18, giay*2.8) tu + tu cat gon), bo chan tu dien nham phim, bo chan STORY_GATE / SCRIPT_GATE / detect loop.
+6. Mo khoa model Free Tier moi: gemini-4-hydrogen, gemini-3.8-flash, gemini-2.5-flash-lite; bo alias gemini-3.5-flash trung 3.6; nang max_tries len 8; sua loi 429 chi khoa dung 1 key va xoay dung qua cac tai khoan.
+7. Chuan YouTube review (quick768.py PROMPT): vao thang dien bien, cam chao/intro/ket mo/CTA.

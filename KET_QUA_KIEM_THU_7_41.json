@@ -1,0 +1,72 @@
+{
+  "version": "7.41",
+  "environment": "Linux CPU / Python 3.12",
+  "unittest": {
+    "total": 634,
+    "passed": 633,
+    "skipped": [
+      "test_clone61"
+    ],
+    "duration_seconds": 83.711,
+    "test_batch741_passed": [
+      "test_approval_cannot_use_changed_source",
+      "test_approval_required_and_revision",
+      "test_barrier_retry_and_cache",
+      "test_ocr_splice_real",
+      "test_real_embedded_all_then_reuse_and_sync",
+      "test_refresh_one_and_voice_change",
+      "test_separate_hashtag_and_tags",
+      "test_sync_after_script_voice_cut",
+      "test_untouched_translation_cache",
+      "test_ass_text",
+      "test_dialogue_priority",
+      "test_end_not_eof",
+      "test_foreign_and_timing",
+      "test_music_chapter_protects_dialogue",
+      "test_restore_and_validate"
+    ]
+  },
+  "chromium": {
+    "upload": 10,
+    "srt": 10,
+    "mobile_width": 393,
+    "page_errors": []
+  },
+  "smoke_seconds": {
+    "episodes": 12,
+    "source_seconds": 216,
+    "tts": "Piper VAIS",
+    "content": "extract",
+    "preparation": {
+      "1": 0.039,
+      "2": 3.928,
+      "3": 9.38,
+      "4": 0.02,
+      "5": 4.612,
+      "6": 0.035,
+      "7": 0.732
+    },
+    "export": {
+      "1": 0.029,
+      "2": 0.02,
+      "3": 0.018,
+      "4": 0.022,
+      "5": 0.017,
+      "6": 0.019,
+      "7": 0.026,
+      "8": 5.807
+    },
+    "links": 14,
+    "encoder": "libx264",
+    "reused": 0,
+    "tracks": {
+      "video": 22.833333,
+      "audio": 22.833
+    },
+    "size": [
+      640,
+      360
+    ]
+  },
+  "scope": "Synthetic clips, existing SRT and extractive script. No benchmark on full episodes, Windows, GPU, neural translation or LLM writing."
+}

@@ -1,0 +1,5 @@
+# Install only in .venv_omnivoice, never in .venv with VibeVoice 1.0.0.
+# Published releases on 2026-12-15. The installer must pass pip check and import smoke test.
+omnivoice==0.2.1
+transformers==5.27.1
+kernels==0.19.1

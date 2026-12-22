@@ -1,0 +1,11 @@
+BAN VA FULL PRO: CAPCUT/CATCUT FX + LUAT CAT 14s/8s + FIX COVERAGE 60% (R9.1)
+
+Giai nen de 8 file vao thu muc co CHAY_STUDIO.bat va mo lai Studio.
+
+Tinh nang CapCut/CatCut da tich hop:
+1. Nen mo ban trong suot (&H99000000, BorderStyle=3, Outline=4) + hieu ung chu \fad(80,80) tu dong cho moi file .ass tieng Viet.
+2. Goi xuat hau ky CatCut (_catcut_kit/): gom san video/, audio/, subtitles/ + README_CATCUT.txt de keo tha thang vao CatCut (github.com/datnvpnp/CatCut).
+3. Helper FFmpeg capcut_vf_filter() (zoom nhe 1.05x + chinh mau nhe) va capcut_xfade_filter() (fade 0.3s) trong review_fx774.py.
+4. Luat cat <=14s / cach >=8s (review_fx774.py + batch741.py).
+5. Tu dong xac nhan Giu nguyen 100% (0s/0s) neu chua bam xac nhan dau/duoi.
+6. Giu nguyen toan bo fix truoc: fix goc re muc_tieu_tu >=60% timeline Buoc 4, chi dung Gemini viet kich ban text-only, bo qua Buoc 1B (HTTP 503), bo chan whisper_error Buoc 2, mo khoa gemini-4-hydrogen & 3.8-flash & 2.5-flash-lite, xoay nhieu API key khi 429.

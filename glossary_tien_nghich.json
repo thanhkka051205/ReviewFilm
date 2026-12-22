@@ -1,0 +1,51 @@
+{
+  "title": "Tiên Nghịch",
+  "version": "R9.1",
+  "characters": {
+    "王林": "Vương Lâm",
+    "李慕婉": "Lý Mộ Uyển",
+    "司徒南": "Tư Đồ Nam",
+    "藤化元": "Đằng Hóa Nguyên"
+  },
+  "realms": {
+    "凝气": "Ngưng Khí",
+    "筑基": "Trúc Cơ",
+    "结丹": "Kết Đan",
+    "元婴": "Nguyên Anh",
+    "化神": "Hóa Thần",
+    "婴变": "Anh Biến",
+    "问鼎": "Vấn Đỉnh"
+  },
+  "techniques": {
+    "禁幡": "Cấm Phiên",
+    "极识": "Cực Thức",
+    "黄泉升窍诀": "Hoàng Tuyền Thăng Khí Quyết"
+  },
+  "aliases": {
+    "Wang Lin": "Vương Lâm",
+    "Li Muwan": "Lý Mộ Uyển",
+    "Li Mu Wan": "Lý Mộ Uyển",
+    "Situ Nan": "Tư Đồ Nam",
+    "Teng Huayuan": "Đằng Hóa Nguyên",
+    "Đằng Hoá Nguyên": "Đằng Hóa Nguyên",
+    "凝氣": "Ngưng Khí", "築基": "Trúc Cơ", "結丹": "Kết Đan",
+    "元嬰": "Nguyên Anh", "嬰變": "Anh Biến", "問鼎": "Vấn Đỉnh",
+    "極識": "Cực Thức",
+    "黄泉升窍决": "Hoàng Tuyền Thăng Khí Quyết",
+    "黃泉升竅訣": "Hoàng Tuyền Thăng Khí Quyết",
+    "黄泉升气诀": "Hoàng Tuyền Thăng Khí Quyết"
+  },
+  "address": {
+    "我 / 你": "Ta – Ngươi, tùy vai vế và quan hệ",
+    "前辈 / 晚辈": "Tiền bối – Vãn bối",
+    "道友": "Đạo hữu",
+    "师尊": "Sư tôn",
+    "师兄 / 师弟": "Sư huynh – Sư đệ",
+    "师姐 / 师妹": "Sư tỷ – Sư muội"
+  },
+  "forbidden": ["tôi", "bạn", "cậu", "tớ", "anh ấy", "cô ấy", "anh", "em"],
+  "exceptions": ["Nguyên Anh", "Anh Biến", "anh hùng", "anh kiệt", "anh linh", "anh tài", "anh tuấn", "anh dũng", "anh minh", "tinh anh", "anh khí"],
+  "max_cps": 17,
+  "group_size": 24,
+  "previous_cues": 3
+}

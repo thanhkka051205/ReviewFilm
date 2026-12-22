@@ -1,0 +1,137 @@
+Auto Review Studio 7.74 · Desktop /tmp/ar/AutoReviewStudio_773
+[1A] Faster Whisper CPU · đã tắt Vulkan
+/opt/pyvenv/lib/python3.13/site-packages/websockets/legacy/__init__.py:6: DeprecationWarning: websockets.legacy is deprecated; see https://websockets.readthedocs.io/en/stable/howto/upgrade.html for upgrade instructions
+  warnings.warn(  # deprecated in 14.0 - 2024-11-09
+/opt/pyvenv/lib/python3.13/site-packages/uvicorn/protocols/websockets/websockets_impl.py:17: DeprecationWarning: websockets.server.WebSocketServerProtocol is deprecated
+  from websockets.server import WebSocketServerProtocol
+.[Studio] 1A · Thu lời nguồn cả lô · 1 tập
+[1A] Film.mp4 · nguồn auto
+[1A] Film.mp4 · Dùng lại · SRT
+[Studio] 1A · Thu lời nguồn cả lô · 0.0s · 0 lỗi
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 1 tập
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 0.0s · 0 lỗi
+[Studio] Kiểm tra đầu và đuôi · 1 tập
+[Studio] Kiểm tra đầu và đuôi · 0.2s · 0 lỗi
+[Studio] Phân tích cảnh · 1 tập
+[04:17:46] [INFO] [Tiến trình] Góc máy: 1 khoảng hình ứng viên; nhóm dữ liệu theo mốc chuyển thật.
+[04:17:47] [INFO] [Tiến trình] Đọc hình hoàn tất trong 0.0s · 1 nhóm cảnh (gồm dữ liệu đã lưu).
+[04:17:47] [INFO] [Tiến trình] Mạch sự kiện 7.29 · 1 cửa sổ hình → 1 vùng kể; giữ mốc gốc và thoại.
+[Studio] Phân tích cảnh · 0.8s · 0 lỗi
+[Studio] Viết lời hoặc dịch · 1 tập
+[Gemini] Đang thử gemini-3.6-flash
+[Gemini] 429 · gemini-3.6-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] OK · gemini-3.5-flash-lite
+[Studio] Viết lời hoặc dịch · 0.1s · 0 lỗi
+[Studio] Tạo giọng · 1 tập
+[Studio] Tạo giọng · 0.0s · 0 lỗi
+[Studio] Đồng bộ timeline · 1 tập
+[Studio] Đồng bộ timeline · 0.0s · 0 lỗi
+[Studio] Kiểm tra trước xuất · 1 tập
+[Studio] Kiểm tra trước xuất · 0.5s · 0 lỗi
+[Studio] Xuất thành phẩm · 1 tập
+[04:17:48] [INFO] [Dựng hình] Bộ mã hóa video: libx264 (CPU)
+[8] Encoder · libx264
+[Studio] Xuất thành phẩm · 3.7s · 0 lỗi
+.[Gemini] Đang thử gemini-3.5-flash
+[Gemini] 429 · gemini-3.5-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.6-flash
+[Gemini] 429 · gemini-3.6-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] 429 · gemini-3.5-flash-lite · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.1-flash-lite
+[Gemini] 429 · gemini-3.1-flash-lite · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash
+[Gemini] 429 · gemini-3.5-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.6-flash
+[Gemini] 429 · gemini-3.6-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] 429 · gemini-3.5-flash-lite · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.1-flash-lite
+[Gemini] 429 · gemini-3.1-flash-lite · xét model tiếp theo cùng nhóm phí
+..[Gemini] Đang thử gemini-3.5-flash
+.[Gemini] Đang thử gemini-3.5-flash
+[Gemini] 429 · gemini-3.5-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.6-flash
+[Gemini] 429 · gemini-3.6-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] 429 · gemini-3.5-flash-lite · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.1-flash-lite
+[Gemini] OK · gemini-3.1-flash-lite
+[Gemini] Đang thử gemini-3.5-flash
+[Gemini] 429 · gemini-3.5-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.6-flash
+[Gemini] 429 · gemini-3.6-flash · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] 429 · gemini-3.5-flash-lite · xét model tiếp theo cùng nhóm phí
+[Gemini] Đang thử gemini-3.1-flash-lite
+[Gemini] OK · gemini-3.1-flash-lite
+.[OPENROUTER] 429 · first:free · thử model khác
+.[1A] Thu Vulkan 0-30s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 0-30s · 1 câu
+[1A] Thu Vulkan 30-60s
+[1A] 30-60s · CPU dự phòng · nhiễu
+[1A] CPU · 30-60s · 2 câu
+[1A] Thu Vulkan 60-65s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 60-65s · 3 câu
+[1A] Xong · CPU + Vulkan · 3 câu
+[1A] cache Vulkan · 0-30s · 1 câu
+[1A] Thu Vulkan 30-60s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 30-60s · 2 câu
+[1A] cache Vulkan · 60-65s · 3 câu
+[1A] Xong · Vulkan · 3 câu
+[1A] cache Vulkan · 0-30s · 1 câu
+[1A] cache Vulkan · 30-60s · 2 câu
+[1A] cache Vulkan · 60-65s · 3 câu
+[1A] Xong · Vulkan · 3 câu
+[1A] Thu Vulkan 0-30s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 0-30s · 1 câu
+[1A] cache Vulkan · 30-60s · 2 câu
+[1A] cache Vulkan · 60-65s · 3 câu
+[1A] Xong · Vulkan · 3 câu
+.[Studio] 1A · Thu lời nguồn cả lô · 1 tập
+[1A] Tập 1.mp4 · nguồn speech
+[1A] Tập 1.mp4 · speech · accurate
+[1A] Thu Vulkan 0-5s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 0-5s · 1 câu
+[1A] Xong · Vulkan · 1 câu
+[1A] Tập 1.mp4 · Đã xong · Whisper Vulkan · mốc đoạn
+[Studio] 1A · Thu lời nguồn cả lô · 0.4s · 0 lỗi
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 1 tập
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 0.0s · 0 lỗi
+[Studio] 1A · Thu lời nguồn cả lô · 1 tập
+[1A] Tập 1.mp4 · nguồn speech
+[1A] Tập 1.mp4 · Dùng lại · Whisper Vulkan · mốc đoạn
+[Studio] 1A · Thu lời nguồn cả lô · 0.0s · 0 lỗi
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 1 tập
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 0.0s · 0 lỗi
+[Studio] 1A · Thu lời nguồn cả lô · 1 tập
+[1A] Tập 1.mp4 · nguồn speech
+[1A] Tập 1.mp4 · speech · accurate
+[1A] Thu Vulkan 0-5s
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan · 0-5s · 1 câu
+[1A] Xong · Vulkan · 1 câu
+[1A] Tập 1.mp4 · Đã xong · Whisper Vulkan · mốc đoạn
+[Studio] 1A · Thu lời nguồn cả lô · 0.2s · 0 lỗi
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 1 tập
+[Studio] 1B · Dịch và kiểm tra tiếng Việt · 0.0s · 0 lỗi
+.[1A] Vulkan · model.bin · AMD Radeon RX 6550M · chờ xác minh
+[1A] GPU: ggml_vulkan: 0 = AMD Radeon RX 6550M (AMD proprietary driver) | uma: 0
+[1A] Vulkan OK · thử khởi tạo thành công, chưa đo tốc độ phim
+[1A] Vulkan · model.bin · AMD Radeon RX 6550M · chờ xác minh
+[1A] Thử GPU thất bại · Không xác nhận được GPU Vulkan gốc · Microsoft Direct3D12 (AMD Radeon RX 6550M) (Dozen) (AMD proprietary driver)
+..[Gemini] Đang thử gemini-3.6-flash
+[Gemini] gemini-3.6-flash không khả dụng · xét model khác
+[Gemini] Đang thử gemini-3.5-flash-lite
+[Gemini] OK · gemini-3.5-flash-lite
+...
+----------------------------------------------------------------------
+Ran 14 tests in 7.486s
+
+OK

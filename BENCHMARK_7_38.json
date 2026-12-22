@@ -1,0 +1,19 @@
+{
+  "source": "23-minute repeated Frieren sample (not unique episode)",
+  "scope": "FFmpeg full scene scan only, not end-to-end; first earlier bounded run timed out, retest below",
+  "results": [
+    {
+      "mode": "v737_default",
+      "seconds": 17.405,
+      "code": 0,
+      "cut_count": 121
+    },
+    {
+      "mode": "v738_bounded",
+      "seconds": 15.721,
+      "code": 0,
+      "cut_count": 121
+    }
+  ],
+  "same_timestamps": true
+}

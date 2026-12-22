@@ -1,0 +1,245 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "lucia_story_v1",
+  "display_name": "Kể nối cảnh · mẫu 3:29",
+  "purpose": "Hợp đồng cấu hình tham chiếu để ánh xạ vào tool thật; không phải project import trực tiếp.",
+  "integration_status": "specification_only",
+  "target_tool_versions": {
+    "v16": "not_inspected",
+    "v17": "not_inspected"
+  },
+  "reference_evidence": {
+    "url": "https://www.tiktok.com/@lucia_2d1/video/7697261744678260020",
+    "title": "Seraph of the End",
+    "creator": "Lucia / @lucia_2d1",
+    "review_date": "2026-12-15",
+    "measured_media": {
+      "download_duration_sec": 212.95,
+      "content_end_sec": 208.866667,
+      "width": 1024,
+      "height": 576,
+      "fps": 30,
+      "aspect_ratio": "16:9"
+    },
+    "estimated_cuts": {
+      "candidate_count": 84,
+      "interval_count": 85,
+      "median_interval_sec": 1.833333,
+      "mean_interval_sec": 2.457255,
+      "p10_interval_sec": 0.713333,
+      "p90_interval_sec": 4.74,
+      "method": "FFmpeg scene score, 384x216, 30 fps, threshold 0.15, merge < 0.4 s",
+      "uncertainty": "Đổi ngưỡng 0.12–0.20 cho 96–72 ứng viên. Chớp sáng, phép thuật và chuyển động có thể bị nhận nhầm; đây không phải số nhát cắt đã xác minh."
+    },
+    "speech_evidence": {
+      "source": "Các đoạn phụ đề tự động đọc trên trang TikTok; đối chiếu khung hình theo mốc.",
+      "direct_audio_audition": false,
+      "voice_identity": null,
+      "voice_speed": null,
+      "word_rate": null,
+      "music_identity": null,
+      "note": "Chưa xác minh toàn bộ lời nói hoặc nhạc bằng nghe trực tiếp. Không nhận dạng/nhân bản giọng tác giả. Phụ đề tự động có lỗi tên riêng."
+    }
+  },
+  "video_design": {
+    "aspect_ratio": "16:9",
+    "fps_num": 30,
+    "fps_den": 1,
+    "suggested_preview_size": [
+      1280,
+      720
+    ],
+    "suggested_export_size": [
+      1920,
+      1080
+    ],
+    "respect_user_resolution": true,
+    "fit_policy": "fit_or_pad_without_stretch",
+    "transition": "hard_cut",
+    "intro_card": false,
+    "outro_card": false,
+    "decorative_zoom_pan": false,
+    "mirror": false,
+    "automatic_color_change": false,
+    "automatic_crop_or_face_reframe": false,
+    "copy_reference_watermark": false
+  },
+  "source_selection_design": {
+    "minimum_gap_sec": 0,
+    "keep_causal_order": true,
+    "allow_unassigned_adjacent_fill": false,
+    "allow_random_order": false,
+    "allow_loop_to_fill": false,
+    "allow_freeze_to_fill": false,
+    "advisory_min_video_speed": 0.85,
+    "advisory_max_video_speed": 1.2,
+    "missing_picture_action": "Shorten narration or assign an evidenced related interval; then remeasure final audio."
+  },
+  "narration_design": {
+    "language": "vi",
+    "person": "third",
+    "one_opening_per_story": true,
+    "sentence_units_advisory": [
+      12,
+      26
+    ],
+    "unit_definition": "whitespace-separated Vietnamese syllable-like units",
+    "default_sentence_pause_ms": 120,
+    "ordinary_pause_range_ms_advisory": [
+      0,
+      300
+    ],
+    "longer_meaningful_pause_allowed": true,
+    "voice_provider": null,
+    "voice_id": null,
+    "voice_speed": null,
+    "voice_configuration_policy": "preserve_user_choice",
+    "reference_voice_measured": false,
+    "reference_voice_clone": false
+  },
+  "writing_modes": {
+    "grounded": {
+      "default": true,
+      "optional_conservative_mode": true,
+      "rule": "one sentence, one assigned scene, one evidence reference; no parts"
+    },
+    "advanced_parts": {
+      "enabled_only_if_supported_and_requested": true,
+      "max_parts_advisory": 3,
+      "rule": "Each meaningful clause uses a real assigned scene; exact concatenation equals narration_text."
+    }
+  },
+  "timing_design": {
+    "reference_timestamps_are_movie_timestamps": false,
+    "unknown_time_value": null,
+    "output_timing_basis": "measured_final_audio_with_pauses",
+    "boundary_rule": "body_start_frame + round(output_fps * cumulative_final_audio_seconds)",
+    "output_interval_convention": "[in_frame, out_frame)",
+    "speed_formula": "(source_out_sec-source_in_sec)/output_duration_sec",
+    "word_sync_requires_verified_alignment": true,
+    "subtitles_policy": "preserve_user_choice; time only after final audio"
+  },
+  "genre_profiles": {
+    "anime_recap": {
+      "min_shot_sec_advisory": 0.7,
+      "target_shot_sec_advisory": 2.2,
+      "max_shot_sec_advisory": 5.0,
+      "editorial_rule_vi": "Hành động → người chịu tác động → phản ứng. Giữ cảnh thể hiện quy tắc sức mạnh, không bịa tên chiêu.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "donghua_3d": {
+      "min_shot_sec_advisory": 0.8,
+      "target_shot_sec_advisory": 2.4,
+      "max_shot_sec_advisory": 5.5,
+      "editorial_rule_vi": "Người ra chiêu → biểu hiện → mục tiêu → kết quả. Giữ đủ hiệu ứng để thấy đòn có trúng hay không.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "action": {
+      "min_shot_sec_advisory": 0.6,
+      "target_shot_sec_advisory": 1.8,
+      "max_shot_sec_advisory": 4.0,
+      "editorial_rule_vi": "Giữ vị trí, hướng di chuyển, nguyên nhân và kết quả của đòn đánh; không bỏ khung phản ứng quan trọng.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "wuxia": {
+      "min_shot_sec_advisory": 1.0,
+      "target_shot_sec_advisory": 2.6,
+      "max_shot_sec_advisory": 6.0,
+      "editorial_rule_vi": "Giữ người chất vấn, bằng chứng, người đáp và quyết định. Tên phái/chiêu phải có căn cứ.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "romance": {
+      "min_shot_sec_advisory": 1.4,
+      "target_shot_sec_advisory": 3.4,
+      "max_shot_sec_advisory": 7.0,
+      "editorial_rule_vi": "Ưu tiên ánh nhìn, cử chỉ, vật kỷ niệm và phản ứng có thật. Không suy diễn yêu/ghét chỉ từ một nét mặt.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "mystery": {
+      "min_shot_sec_advisory": 1.0,
+      "target_shot_sec_advisory": 3.0,
+      "max_shot_sec_advisory": 6.0,
+      "editorial_rule_vi": "Cho thấy manh mối trước suy luận. Không gọi lời khai là sự thật; không tiết lộ thủ phạm trước nguồn.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "horror": {
+      "min_shot_sec_advisory": 1.0,
+      "target_shot_sec_advisory": 3.2,
+      "max_shot_sec_advisory": 7.0,
+      "editorial_rule_vi": "Giữ khoảng chờ có ý nghĩa và hướng nguy hiểm; không cắt mọi khoảng lặng hoặc dồn hiệu ứng giật mình.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "drama": {
+      "min_shot_sec_advisory": 1.4,
+      "target_shot_sec_advisory": 3.5,
+      "max_shot_sec_advisory": 7.5,
+      "editorial_rule_vi": "Giữ quyết định và phản ứng; giảm đổi hình ở lời thú nhận, lựa chọn hoặc mất mát.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "comedy": {
+      "min_shot_sec_advisory": 0.8,
+      "target_shot_sec_advisory": 2.4,
+      "max_shot_sec_advisory": 6.0,
+      "editorial_rule_vi": "Giữ phần chuẩn bị, điểm gây cười và phản ứng. Không kể trước câu chốt hoặc chèn đùa ngoài nguồn.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "fantasy": {
+      "min_shot_sec_advisory": 1.0,
+      "target_shot_sec_advisory": 2.8,
+      "max_shot_sec_advisory": 6.0,
+      "editorial_rule_vi": "Giải thích quy tắc đúng lúc nó chi phối hành động, không bổ sung lore chưa được nguồn xác nhận.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "short_drama": {
+      "min_shot_sec_advisory": 0.7,
+      "target_shot_sec_advisory": 2.1,
+      "max_shot_sec_advisory": 5.0,
+      "editorial_rule_vi": "Mở ở mâu thuẫn hiện tại, nối những lần đổi thế; bỏ nhắc lại nhưng giữ căn cứ của mỗi lần lật tình huống.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "documentary": {
+      "min_shot_sec_advisory": 1.5,
+      "target_shot_sec_advisory": 3.8,
+      "max_shot_sec_advisory": 8.0,
+      "editorial_rule_vi": "Giữ người phát biểu, mốc thời gian và nguồn; không biến cảnh minh họa thành bằng chứng sự kiện.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "gaming_story": {
+      "min_shot_sec_advisory": 0.8,
+      "target_shot_sec_advisory": 2.3,
+      "max_shot_sec_advisory": 5.5,
+      "editorial_rule_vi": "Giữ mục tiêu, lựa chọn và kết quả nhiệm vụ; tách giao diện khỏi sự kiện trong câu chuyện.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    },
+    "movie_review": {
+      "min_shot_sec_advisory": 0.8,
+      "target_shot_sec_advisory": 2.5,
+      "max_shot_sec_advisory": 6.0,
+      "editorial_rule_vi": "Nhận diện thể loại theo từng đoạn và ưu tiên tính dễ hiểu, không ép mọi phim chạy cùng một nhịp.",
+      "origin": "authored_starting_values_not_reference_measurements"
+    }
+  },
+  "required_input_before_movie_render": [
+    "actual_movie_source",
+    "source_version_and_duration",
+    "scene_evidence",
+    "source_intervals",
+    "final_narration_audio"
+  ],
+  "outputs_requested": [
+    "narration.txt",
+    "source_to_output.csv",
+    "source_to_output.json",
+    "review.mp4",
+    "timed_subtitles.srt",
+    "effective_setup.json",
+    "verification_notes.txt"
+  ],
+  "remaining_unknowns": [
+    "v16_v17_source_code",
+    "new_movie_source",
+    "reference_voice_and_music_identity",
+    "full_reference_speech_verification"
+  ],
+  "credentials": "No credentials are included or required in this specification."
+}
